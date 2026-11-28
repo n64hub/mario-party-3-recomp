@@ -132,6 +132,16 @@ func = "func_80055024_main"
 before_vram = 0x80055024
 text = "{ void mp_hud_hand_group(uint8_t*, gpr); mp_hud_hand_group(rdram, (gpr)(int32_t)MEM_W((int16_t)ctx->r4 * 4, (gpr)(int32_t)0x800CDD70)); }"
 
+# A minigame's corner HUD made as sprite groups (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group). Rockin'
+# Raceway's func_8010A5E4_rockin_raceway(player, ...) makes each player's portrait and carrots as one group of 7
+# (HuSprGrpCreate(7, 0), its index back in v0 at 0x8010A664) round the 4:3 corner its table at 0x80111330 gives the
+# player, x in s3: drawn at the side of the window that x is on, so the panels sit in a wide window's corners, not
+# over the scene (the bottom right one was over the standings board).
+[[patches.hook]]
+func = "func_8010A5E4_rockin_raceway"
+before_vram = 0x8010A664
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int16_t)ctx->r19); }"
+
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
 # (func_8006231C_main(gfx, alpha), out through 0x800623E8), and a shape wipe's rectangles around its square
 # (func_800636D8_main, with gfx in t0, from 0x80063F68, where it has set their colour).
