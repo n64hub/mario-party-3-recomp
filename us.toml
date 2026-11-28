@@ -220,6 +220,21 @@ func = "func_8001B0B4_main"
 before_vram = 0x8001BC88
 text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_sides(rdram, ctx->r2); }"
 
+# A stage's grid cells to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_cull_widen): each
+# camera's func_80020E94_main draws a cell only where a corner lies in a triangle on the ground at the camera's yaw plus
+# and minus half the field of view its record holds (a0, the field of view at 0xC, as omOutView and omOutViewMulti
+# write it), sized for 4:3, so Cheep Cheep Chase's walls, floor and water stopped just past 4:3's edges. Widened at its
+# start by as much as the picture is wider, and put back before its one return.
+[[patches.hook]]
+func = "func_80020E94_main"
+before_vram = 0x80020E94
+text = "{ void mp_cull_widen(uint8_t*, gpr); mp_cull_widen(rdram, ctx->r4 + 0xC); }"
+
+[[patches.hook]]
+func = "func_80020E94_main"
+before_vram = 0x80021510
+text = "{ void mp_cull_restore(uint8_t*); mp_cull_restore(rdram); }"
+
 # Board Movement and Map Scrolling (lib/mario-party-engine/src/board_options.cpp), Original by default.
 # Fast board movement: the game's own walking speed (GwSystem's walk_speed, 0x800CD06D: 0 Fast, 1 Normal, 2 Slow, as
 # the pause menu sets it) read as Fast where a walk takes its pace from it, whatever it holds: the board's MBMain (a
