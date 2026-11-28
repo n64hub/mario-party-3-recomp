@@ -221,10 +221,11 @@ before_vram = 0x8001BC88
 text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_sides(rdram, ctx->r2); }"
 
 # A stage's grid cells to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_cull_widen): each
-# camera's func_80020E94_main draws a cell only where a corner lies in a triangle on the ground at the camera's yaw plus
-# and minus half the field of view its record holds (a0, the field of view at 0xC, as omOutView and omOutViewMulti
-# write it), sized for 4:3, so Cheep Cheep Chase's walls, floor and water stopped just past 4:3's edges. Widened at its
-# start by as much as the picture is wider, and put back before its one return.
+# camera's func_80020E94_main draws a model's cell only where a corner lies in a triangle on the ground at the camera's
+# yaw plus and minus half the field of view its record holds, its sides as long as the record says (a0: the field of
+# view at 0xC, the length at 0x10, as omOutView and omOutViewMulti write them), sized for 4:3, so Cheep Cheep Chase's
+# walls, floor and water stopped just past 4:3's edges. Stretched sideways at its start by as much as the picture is
+# wider, and put back before its one return.
 [[patches.hook]]
 func = "func_80020E94_main"
 before_vram = 0x80020E94
