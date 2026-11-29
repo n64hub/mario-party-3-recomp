@@ -220,21 +220,28 @@ func = "func_8001B0B4_main"
 before_vram = 0x8001BC88
 text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_sides(rdram, ctx->r2); }"
 
-# A stage's grid cells to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_cull_widen): each
-# camera's func_80020E94_main draws a model's cell only where a corner lies in a triangle on the ground at the camera's
-# yaw plus and minus half the field of view its record holds, its sides as long as the record says (a0: the field of
-# view at 0xC, the length at 0x10, as omOutView and omOutViewMulti write them), sized for 4:3, so Cheep Cheep Chase's
-# walls, floor and water stopped just past 4:3's edges. Stretched sideways at its start by as much as the picture is
-# wider, and put back before its one return.
+# Cheep Cheep Chase's course to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening):
+# each frame the minigame shows a piece of its course (wall, floor and water) only once it is within 700 of the
+# camera's target along the course (0x800D6AC4), and a prop within 1000, which ends just past 4:3's sides, so a wider
+# window showed black past them. Those two reaches stretched by as much as the picture is wider; the ones past which
+# a piece or prop is hidden again, which also move the course on, are left as they are.
+# func_80108F78_cheep_cheep_chase, the course's pieces: 700.0 in f22.
 [[patches.hook]]
-func = "func_80020E94_main"
-before_vram = 0x80020E94
-text = "{ void mp_cull_widen(uint8_t*, gpr); mp_cull_widen(rdram, ctx->r4 + 0xC); }"
+func = "func_80108F78_cheep_cheep_chase"
+before_vram = 0x80108FE8
+text = "{ float mp_picture_widening(void); ctx->f22.fl *= mp_picture_widening(); }"
 
+# func_801090E0_cheep_cheep_chase, its last piece: 700.0 in f2.
 [[patches.hook]]
-func = "func_80020E94_main"
-before_vram = 0x80021510
-text = "{ void mp_cull_restore(uint8_t*); mp_cull_restore(rdram); }"
+func = "func_801090E0_cheep_cheep_chase"
+before_vram = 0x80109140
+text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); }"
+
+# func_80106AA0_cheep_cheep_chase, its props: 1000.0 in f2.
+[[patches.hook]]
+func = "func_80106AA0_cheep_cheep_chase"
+before_vram = 0x80106D68
+text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); }"
 
 # Board Movement and Map Scrolling (lib/mario-party-engine/src/board_options.cpp), Original by default.
 # Fast board movement: the game's own walking speed (GwSystem's walk_speed, 0x800CD06D: 0 Fast, 1 Normal, 2 Slow, as
