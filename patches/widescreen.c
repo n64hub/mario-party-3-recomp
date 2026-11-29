@@ -2,9 +2,12 @@
 // the window's edges, its 3D moving with the board under it. The engine's patches/camera_view.c says how; here are
 // Mario Party 3's two functions that start a camera's view, src/camera.c's func_80012640_main (its viewport and
 // projection) and func_800127C4_main (its scissor). A board pans its 3D by moving its camera's viewport
-// (src/overlays/ovl_80_shared_board/FA250.c, beside MBBackOffsetSet).
+// (src/overlays/ovl_80_shared_board/FA250.c, beside MBBackOffsetSet). A scene that splits the screen between players
+// (split_scenes) has each piece widened to the window's side, its 3D on the engine's split screen's projection and its
+// scissor in a pass of RT64's own (split_scissor); any other split screen stays inside 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
+#include "rt64_extended_gbi.h"
 #include "game/camera.h"
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
@@ -16,11 +19,25 @@ extern u8 D_800CC0A8_main;
 extern s32 D_800A0AE8_main[][2];
 
 s32 recomp_camera_list_ends(void);
+f32 mp_aspect_ratio(void);
+
+// Whether the scene playing draws its screen split between players with each piece widened to the window's side
+// (split_scenes, widescreen_overlay).
+static s32 split_scene = FALSE;
+
+// A camera that is a piece of a split screen widened to the window's side (camera_view_split): an edge at the screen's
+// side and the other inside it, or one on the screen's middle, in a scene of split_scenes. A picture no wider than 4:3
+// (Original, or a window of 4:3) keeps the game's pieces, as a TV showed them.
+static s32 split_piece(HuCamera* camera) {
+    return split_scene && (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) &&
+           camera_view_split((s32)camera->screenLeft, (s32)camera->screenRight);
+}
 
 RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
     HuCamMtxs* camMtx = &camera->mtxs[D_800D418E_main];
     Vp* viewport = &camera->viewports[D_800D418E_main];
+    s32 view;
 
     viewport->vp.vscale[0] = (s16)camera->screenScale.x;
     viewport->vp.vscale[1] = (s16)camera->screenScale.y;
@@ -29,15 +46,72 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     viewport->vp.vtrans[1] = (s16)camera->screenPos.y;
     viewport->vp.vtrans[2] = (s16)camera->screenPos.z;
 
-    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
-    camera_view_projection(dispList, camIndex, viewport, camera->perspNorm, &camMtx->perspMtx,
-                           camera_view_widened(camera->screenLeft, camera->screenRight));
+    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection; a piece of a split
+    // screen widened to the window's side (split_piece) on the engine's split screen's viewport from the window's centre.
+    view = camera_view_widened(camera->screenLeft, camera->screenRight);
+    if (!view && split_piece(camera)) {
+        view = CAMERA_VIEW_SPLIT;
+    }
+    camera_view_projection(dispList, camIndex, viewport, camera->perspNorm, &camMtx->perspMtx, view);
     gSPMatrix((*dispList)++, OS_PHYSICAL_TO_K0(&camMtx->lookAtMtx), G_MTX_LOAD);
+}
+
+// The depth image the game draws its 3D with (func_8001BF90_main, which gameman.c and objmain.c call with it).
+#define DEPTH_IMAGE 0x003D0800
+
+// The screen's width in whole pixels (macros.h's SCREEN_WIDTH is a float).
+#define SPLIT_W 320
+
+// The pass RT64 draws in ended, and a new one started at the next thing drawn: RT64 starts one where the depth image
+// changes, as it does where the game clears the depth buffer. The depth image, set away and back, is the same.
+static void new_pass(Gfx** gfx) {
+    gDPPipeSync((*gfx)++);
+    gDPSetDepthImage((*gfx)++, 0);
+    gDPSetDepthImage((*gfx)++, DEPTH_IMAGE);
+}
+
+// An edge of a piece of a split screen as gEXSetScissor takes it: from the window's centre, as far from the screen's
+// middle as across the console's screen times how much wider than 4:3 the pieces are drawn (the window's, or the
+// scene's widest where that is narrower, as the engine's projection takes it); at the screen's side, while they are as
+// wide as the window, the window's edge itself. 319, the last column, as the screen's right side.
+static s32 split_edge(s32 x, f32 times, f32 window, u16* origin) {
+    if (x == SPLIT_W - 1) {
+        x = SPLIT_W;
+    }
+    if ((times >= window) && ((x == 0) || (x == SPLIT_W))) {
+        *origin = (x == 0) ? G_EX_ORIGIN_LEFT : G_EX_ORIGIN_RIGHT;
+        return 0;
+    }
+    *origin = G_EX_ORIGIN_CENTER;
+    return (s32)((x - SPLIT_W / 2) * times);
+}
+
+// A piece of a split screen cut at its edges as the engine's split screen cuts one (camera_view_split_scissor), but in
+// a pass of its own (new_pass) rather than after the engine's triangle of no area under the whole screen's scissor
+// (camera_view_scissor's split_whole), so that RT64 widens each piece's 3D with its own scissor's width.
+static void split_scissor(Gfx** gfx, s32 left, s32 top, s32 right, s32 bottom) {
+    f32 window = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 widest = board_back_widest() / (4.0f / 3.0f);
+    f32 times = ((widest > 1.0f) && (widest < window)) ? widest : window;
+    u16 left_origin, right_origin;
+    s32 left_x = split_edge(left, times, window, &left_origin);
+    s32 right_x = split_edge(right, times, window, &right_origin);
+
+    new_pass(gfx);
+    gEXEnable((*gfx)++);
+    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, left_origin, right_origin, left_x, top, right_x, bottom);
 }
 
 RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
 
+    // @recomp A piece of a split screen (split_piece) to the window's side, its edges on the screen's middle where the
+    // game has them.
+    if (split_piece(camera)) {
+        split_scissor(dispList, (s32)camera->screenLeft, (s32)camera->screenTop, (s32)camera->screenRight,
+                      (s32)camera->screenBottom);
+        return;
+    }
     // @recomp The whole screen, or the border (in the board's sideways wipe between turns too), to the window's edges.
     camera_view_scissor(dispList, camera->screenLeft, camera->screenTop, camera->screenRight, camera->screenBottom);
     // @recomp The camera's list func_8001B0B4_main writes for the models on a board, which each model calls before it
@@ -189,6 +263,12 @@ static const OverscanScene overscan_scenes[] = {
     { 0x25, { 0, 0, 0, 2 } },
 };
 
+// The scenes that split the screen between players whose pieces reach a wide window's sides (split_piece), each
+// piece's 3D seeing further to its outer side and the lines between them the game's, rather than drawn inside 4:3 with
+// black at the window's sides.
+// - 0x24, Frigid Bridges: its four players' quarters, 0 to 160 and 160 to 320 across.
+static const u8 split_scenes[] = { 0x24 };
+
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
     const u8* edges = none;
@@ -208,6 +288,12 @@ void widescreen_overlay(s32 overlay) {
     for (i = 0; i < sizeof(overscan_scenes) / sizeof(overscan_scenes[0]); i++) {
         if (overscan_scenes[i].overlay == overlay) {
             edges = overscan_scenes[i].edges;
+        }
+    }
+    split_scene = FALSE;
+    for (i = 0; i < sizeof(split_scenes); i++) {
+        if (split_scenes[i] == overlay) {
+            split_scene = TRUE;
         }
     }
     board_back_scene_widest(widest);
