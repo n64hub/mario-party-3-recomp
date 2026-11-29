@@ -146,6 +146,25 @@ func = "func_8010A5E4_rockin_raceway"
 before_vram = 0x8010A664
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int16_t)ctx->r19); }"
 
+# Parasol Plummet's vines and coin counters, basic sprites (lib/marioparty3's esprite.c: InitEspriteSlot, its index
+# back in v0; the sprites, 0x24 bytes each, at the pointer at 0x800CD1DC, each one a group of the sprite manager, its
+# index at 0x4 and its x at 0xA). func_801089E0_parasol_plummet makes the two vines up the screen's sides, three
+# pieces each, piece i (s2) the left one's for i < 3, centred at x 24, and the right one's at 296: drawn at the side of
+# the window their x is on (mp_hud_side_group), so in a wide window they climb its edges, not 4:3's, with no bare wall
+# outside them and their outer leaves no longer cut off at 4:3's edges. func_8010A160_parasol_plummet makes each
+# player's face, coin, x and three digits at a corner of 4:3 and puts them there (their indexes at 0x8010ACCA,
+# 0x8010ACD4, 0x8010ACDE, four of each, and the digits' at 0x8010ACA8, twelve), drawn at the window's corners
+# (mp_hud_side_sprites) from 0x8010A430, after its last player.
+[[patches.hook]]
+func = "func_801089E0_parasol_plummet"
+before_vram = 0x80108AF0
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)ctx->r18 < 3 ? 24 : 296); } }"
+
+[[patches.hook]]
+func = "func_8010A160_parasol_plummet"
+before_vram = 0x8010A430
+text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACCA, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACD4, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACDE, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACA8, 12, basic, groups, 0x10); }"
+
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
 # (func_8006231C_main(gfx, alpha), out through 0x800623E8), and a shape wipe's rectangles around its square
 # (func_800636D8_main, with gfx in t0, from 0x80063F68, where it has set their colour).
