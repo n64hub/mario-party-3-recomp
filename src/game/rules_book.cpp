@@ -10,6 +10,12 @@
 // 3039). Each is moved to x 38, so each strip reaches half a unit under its neighbour and the joins close; the
 // cover's own edges (x 0 at s 2298 and x 37 at s 0) stay where they are. The game builds the buffers once and doesn't
 // write them again, so the vertices are moved at the first frame, and later frames find them moved.
+//
+// The same walk mends the frame of the minigame's preview window, its corners at x 70 or -70, y 0 and z 53 or -53:
+// its texture of 48 rows is mirrored about the frame's middle, t from -1536 to 1536 (48 texels), which reaches a texel
+// past its last row, 47 (1504). Drawn bigger than the console's 320x240, RT64's filtering reads past that row, a dashed
+// white line along the frame's bottom edge (in a 3840x2160 window, 42 to 48 dashes in a row under it); t at 1504 or
+// -1504 keeps it to the texture's own rows, and the line is gone.
 
 #include "recomp.h"
 #include "librecomp/helpers.hpp"
