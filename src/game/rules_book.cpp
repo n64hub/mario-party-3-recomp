@@ -10,6 +10,12 @@
 // 3039). Each is moved to x 38, so each strip reaches half a unit under its neighbour and the joins close; the
 // cover's own edges (x 0 at s 2298 and x 37 at s 0) stay where they are. The game builds the buffers once and doesn't
 // write them again, so the vertices are moved at the first frame, and later frames find them moved.
+//
+// The same walk mends the frame of the minigame's preview window, its corners at x 70 or -70, y 0 and z 53 or -53:
+// its texture of 48 rows is mirrored about the frame's middle, t from -1536 to 1536 (48 texels), which reaches a texel
+// past its last row, 47 (1504). Drawn bigger than the console's 320x240, RT64's filtering reads past that row, a dashed
+// white line along the frame's bottom edge (in a 3840x2160 window, 42 to 48 dashes in a row under it); t at 1504 or
+// -1504 keeps it to the texture's own rows, and the line is gone.
 
 #include "recomp.h"
 #include "librecomp/helpers.hpp"
@@ -31,6 +37,14 @@ namespace {
     constexpr int16_t JOIN = 9 * 32;
     constexpr int16_t LAST_JOIN = 7 * JOIN;
     constexpr int16_t BOTTOM = 3039;
+
+    // The minigame preview window bezel (x +-70, y 0, z +-53): its mirrored 48-texel texture reaches t = +-1536
+    // (48.0 * 32), one texel past row 47 (1504), causing RT64 bilinear filtering to wrap into the white interior
+    // along the bottom edge.
+    constexpr int16_t BEZEL_HALF_W = 70;
+    constexpr int16_t BEZEL_HALF_H = 53;
+    constexpr int16_t BEZEL_T_OVER = 48 * 32;
+    constexpr int16_t BEZEL_T_CLAMP = 47 * 32;
 
     bool in_rdram(gpr address) {
         return ((uint32_t)address >= 0x80000000u) && ((uint32_t)address < 0x80800000u);
@@ -71,6 +85,10 @@ extern "C" void mp_model_walked(uint8_t* rdram, gpr data) {
             if ((x == EDGE) && (y == 0) && ((z == HALF_DEPTH) || (z == -HALF_DEPTH)) && (s > 0) && (s <= LAST_JOIN) &&
                 ((s % JOIN) == 0) && ((t == 0) || (t == BOTTOM))) {
                 MEM_H(0, v) = EDGE + 1;
+            } else if (((x == BEZEL_HALF_W) || (x == -BEZEL_HALF_W)) && (y == 0) &&
+                       ((z == BEZEL_HALF_H) || (z == -BEZEL_HALF_H)) &&
+                       ((t == BEZEL_T_OVER) || (t == -BEZEL_T_OVER))) {
+                MEM_H(10, v) = (t > 0) ? BEZEL_T_CLAMP : -BEZEL_T_CLAMP;
             }
         }
     }
