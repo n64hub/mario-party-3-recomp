@@ -94,6 +94,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (`us.toml`, the engine's `src/wipe.cpp`), under a scissor the desktop build needs `RT64_SCISSOR_INSIDE_FRAMEBUFFER`
   for, as the page has it (`CMakeLists.txt` says why). A minigame whose 3D ends short of a wide window's edges (Spotlight Swim's
   floor, Curtain Call's backdrop) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with black
-  bars only past that.
+  bars only past that. Cheep Cheep Chase shows its course's pieces and props only within a distance of the camera sized for
+  4:3, which `us.toml`'s hooks stretch with the engine's `mp_picture_widening` (`src/aspect_ratio.cpp`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
