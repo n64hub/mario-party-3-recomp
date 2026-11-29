@@ -32,6 +32,14 @@ namespace {
     constexpr int16_t LAST_JOIN = 7 * JOIN;
     constexpr int16_t BOTTOM = 3039;
 
+    // The minigame preview window bezel (x +-70, y 0, z +-53): its mirrored 48-texel texture reaches t = +-1536
+    // (48.0 * 32), one texel past row 47 (1504), causing RT64 bilinear filtering to wrap into the white interior
+    // along the bottom edge.
+    constexpr int16_t BEZEL_HALF_W = 70;
+    constexpr int16_t BEZEL_HALF_H = 53;
+    constexpr int16_t BEZEL_T_OVER = 48 * 32;
+    constexpr int16_t BEZEL_T_CLAMP = 47 * 32;
+
     bool in_rdram(gpr address) {
         return ((uint32_t)address >= 0x80000000u) && ((uint32_t)address < 0x80800000u);
     }
@@ -71,6 +79,10 @@ extern "C" void mp_model_walked(uint8_t* rdram, gpr data) {
             if ((x == EDGE) && (y == 0) && ((z == HALF_DEPTH) || (z == -HALF_DEPTH)) && (s > 0) && (s <= LAST_JOIN) &&
                 ((s % JOIN) == 0) && ((t == 0) || (t == BOTTOM))) {
                 MEM_H(0, v) = EDGE + 1;
+            } else if (((x == BEZEL_HALF_W) || (x == -BEZEL_HALF_W)) && (y == 0) &&
+                       ((z == BEZEL_HALF_H) || (z == -BEZEL_HALF_H)) &&
+                       ((t == BEZEL_T_OVER) || (t == -BEZEL_T_OVER))) {
+                MEM_H(10, v) = (t > 0) ? BEZEL_T_CLAMP : -BEZEL_T_CLAMP;
             }
         }
     }
