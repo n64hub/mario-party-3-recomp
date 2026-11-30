@@ -315,6 +315,17 @@ func = "func_80106AA0_cheep_cheep_chase"
 before_vram = 0x80106D68
 text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); }"
 
+# A board's models to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening): each
+# frame a board model (a player, a coin, a gate, a prop) is hidden while its middle is off the screen, more than 50
+# past 4:3's sides (x below -50 or above 370 of MBCamera3Dto2D's 320), so a wider window showed it pop in and out
+# well inside its edges. Its projected x, at 0x10($sp) and read only by that check, is moved toward the screen's
+# middle (160) by as much as the picture is wider, so the check's reach stretches with it; its y is left as it is.
+# func_800D93C0_shared_board_000ECFE0, just after MBCamera3Dto2D (0x800E9940) returns.
+[[patches.hook]]
+func = "func_800D93C0_shared_board_000ECFE0"
+before_vram = 0x800D951C
+text = "{ float mp_picture_widening(void); union { uint32_t u; float f; } x; x.u = MEM_W(0x10, ctx->r29); x.f = 160.0f + (x.f - 160.0f) / mp_picture_widening(); MEM_W(0x10, ctx->r29) = x.u; }"
+
 # Board Movement and Map Scrolling (lib/mario-party-engine/src/board_options.cpp), Original by default.
 # Fast board movement: the game's own walking speed (GwSystem's walk_speed, 0x800CD06D: 0 Fast, 1 Normal, 2 Slow, as
 # the pause menu sets it) read as Fast where a walk takes its pace from it, whatever it holds: the board's MBMain (a
