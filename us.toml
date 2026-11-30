@@ -100,6 +100,16 @@ func = "func_800579E4_main"
 before_vram = 0x800579E4
 text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
 
+# func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
+# at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
+# 4:3 is drawn, where its corners reach between the window's edges in its x (mp_hud_sprite_left and
+# mp_hud_sprite_right, which count its x moved or not): Story Mode's setup parks its Lakitus' clouds past the screen's
+# sides, and in a widescreen picture the one on the right was not drawn at all.
+[[patches.hook]]
+func = "func_800579E4_main"
+before_vram = 0x80057AA8
+text = "if (ctx->r2 == 0) { float mp_hud_sprite_left(uint8_t*); float mp_hud_sprite_right(uint8_t*); float left = mp_hud_sprite_left(rdram), right = mp_hud_sprite_right(rdram); if ((left < 0.0f) || (right > 320.0f)) { float lo_x = 1e9f, hi_x = -1e9f, lo_y = 1e9f, hi_y = -1e9f; for (int i = 0; i < 4; i++) { union { uint32_t u; float f; } cx, cy; cx.u = (uint32_t)MEM_W(i * 8, (gpr)(int32_t)0x800BD810); cy.u = (uint32_t)MEM_W(i * 8 + 4, (gpr)(int32_t)0x800BD810); lo_x = (cx.f < lo_x) ? cx.f : lo_x; hi_x = (cx.f > hi_x) ? cx.f : hi_x; lo_y = (cy.f < lo_y) ? cy.f : lo_y; hi_y = (cy.f > hi_y) ? cy.f : hi_y; } if ((hi_x >= left) && (lo_x < right) && (hi_y >= 0.0f) && (lo_y < 240.0f)) { ctx->r2 = 1; } } }"
+
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800589B8
