@@ -429,6 +429,16 @@ func = "func_80108DE8_ridiculous_relay"
 before_vram = 0x801093F8
 text = "ctx->r9 &= ~(gpr)3;"
 
+# The same function draws the A button's bubble beside each player (from 0x8010998C), a picture as wide as s2 and as
+# tall as s3, shrunk to three quarters. Its tile (the gDPSetTileSize it stores at 0x30 of a0) runs from 0 to s2 and
+# to s3, one pixel past the picture's right and bottom edges, where the bytes after it are not the picture. The console
+# never shows that pixel; RT64, filtering the shrunk bubble at a higher resolution, blends it in along the bubble's
+# bottom as a dashed pink and blue line that flickers as the bubble moves. Its tile ends on the picture's last pixel.
+[[patches.hook]]
+func = "func_80108DE8_ridiculous_relay"
+before_vram = 0x80109A78
+text = "if ((ctx->r18 > 0) && (ctx->r19 > 0)) { MEM_W(0x34, ctx->r4) = (int32_t)(((((uint32_t)ctx->r18 - 1) & 0x3FF) << 14) | ((((uint32_t)ctx->r19 - 1) & 0x3FF) << 2)); }"
+
 # River Raiders' river is three models (0x2A0001-3), each placed 1875 down the river from the one before it: at 0, -1875
 # and -3750 (func_801060BC_river_raiders, from 0x8010D3C4), and each moved 17 towards the camera a frame and put back
 # 1875 behind the last once it is 1875 past the start (func_80105FA0_river_raiders). Each one's water is a unit short
