@@ -17,10 +17,17 @@ extern s32 D_800A0AE8_main[][2];
 
 s32 recomp_camera_list_ends(void);
 
+void guMtxL2F(float mf[4][4], Mtx* m);
+void guMtxF2L(float mf[4][4], Mtx* m);
+f32 mp_aspect_ratio(void);
+static s32 current_overlay = -1;
+static Mtx mstory3_proj;
+
 RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
     HuCamMtxs* camMtx = &camera->mtxs[D_800D418E_main];
     Vp* viewport = &camera->viewports[D_800D418E_main];
+    Mtx* proj = &camMtx->perspMtx;
 
     viewport->vp.vscale[0] = (s16)camera->screenScale.x;
     viewport->vp.vscale[1] = (s16)camera->screenScale.y;
@@ -29,8 +36,20 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     viewport->vp.vtrans[1] = (s16)camera->screenPos.y;
     viewport->vp.vtrans[2] = (s16)camera->screenPos.z;
 
+    if (current_overlay == 0x6D) {
+        f32 m[4][4];
+        f32 stretch = mp_aspect_ratio() / (4.0f / 3.0f);
+        s32 i;
+        guMtxL2F(m, proj);
+        for (i = 0; i < 4; i++) {
+            m[i][0] *= stretch;
+        }
+        guMtxF2L(m, &mstory3_proj);
+        proj = &mstory3_proj;
+    }
+
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
-    camera_view_projection(dispList, camIndex, viewport, camera->perspNorm, &camMtx->perspMtx,
+    camera_view_projection(dispList, camIndex, viewport, camera->perspNorm, proj,
                            camera_view_widened(camera->screenLeft, camera->screenRight));
     gSPMatrix((*dispList)++, OS_PHYSICAL_TO_K0(&camMtx->lookAtMtx), G_MTX_LOAD);
 }
@@ -136,14 +155,14 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x58, the boot logos: the Nintendo 64, Nintendo and Hudson Soft logos before the opening are each a 2D picture of
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
 //   as the window is.
-// - 0x6C-0x6F, Story Mode's star stamp card: the card and its background are a 2D picture of the screen's size, with the
+// - 0x6E-0x6F, Story Mode's star stamp card: the card and its background are a 2D picture of the screen's size, with the
 //   stamps and characters drawn over it. Stretched over a wide window, the card stretched wider than its stamps.
 // - 0x7A, the opening and the title: the story's pictures and the title's, its logo and the characters, are 2D pictures
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
 static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13,
                                    0x14, 0x16, 0x17, 0x1D, 0x1E, 0x25, 0x27, 0x28, 0x2A, 0x2B, 0x30, 0x31, 0x32, 0x33,
-                                   0x34, 0x35, 0x36, 0x38, 0x39, 0x3A, 0x3B, 0x3D, 0x3E, 0x42, 0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
+                                   0x34, 0x35, 0x36, 0x38, 0x39, 0x3A, 0x3B, 0x3D, 0x3E, 0x42, 0x43, 0x45, 0x4F, 0x58, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -193,6 +212,7 @@ static const OverscanScene overscan_scenes[] = {
 
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
+    current_overlay = overlay;
     const u8* edges = none;
     f32 widest = 0.0f;
     u32 i;
