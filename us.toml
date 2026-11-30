@@ -454,3 +454,17 @@ text = "if ((uint32_t)ctx->r7 == 0x005553F0u) { ctx->r7 = 0x005543F0; }"
 func = "func_8001B0B4_main"
 before_vram = 0x8001BA80
 text = "{ void mp_model_walked(uint8_t*, gpr); mp_model_walked(rdram, ctx->r18); }"
+
+# Story Mode's setup flies two Lakitus in from the sides with the character and difficulty menus (their cloud sprites
+# are placed where the Lakitus' bones project, func_8010F43C_msetup). Each Lakitu flies a path of four points from a
+# table the overlay keeps per menu (func_80117A3C_msetup reads it at 0x80117B70, the menu's index at 0xE of its data
+# in s7); the first point is where it waits, past the 4:3 picture's side (x -1030 on the left, 1130 on the right; the
+# third menu waits above, x -30). A wide window shows past that side, so the waiting Lakitus and their menus sat in
+# the window's sides. Scaling the waiting point's x by the window's widening puts them as far past the wide window's
+# side as they are past the 4:3 side, and they fly in on the game's own path from there. The table lives in the
+# overlay's data and is loaded again when the overlay is, so the original x is kept: a table still holding the x we
+# wrote is scaled from the kept original, not twice.
+[[patches.hook]]
+func = "func_80117A3C_msetup"
+before_vram = 0x80117B78
+text = "{ float mp_picture_widening(void); static uint32_t written[3]; static float original[3]; int menu = (int16_t)MEM_H(0xE, ctx->r23); if (menu >= 0 && menu < 3) { union { uint32_t u; float f; } x; x.u = MEM_W(0x0, ctx->r2); if (x.u != written[menu]) { original[menu] = x.f; } if (original[menu] < -500.0f || original[menu] > 500.0f) { x.f = original[menu] * mp_picture_widening(); MEM_W(0x0, ctx->r2) = x.u; written[menu] = x.u; } } }"
