@@ -228,6 +228,22 @@ func = "func_8010ADB0_vine_with_me"
 before_vram = 0x8010CEA0
 text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0, (uint32_t)MEM_W(0, (gpr)(int32_t)0x80115604)); }"
 
+# Chance Time's machine drawn without lines as it drops in (lib/mario-party-engine/src/hud.cpp, mp_hud_loaded_start
+# and mp_hud_loaded_end). func_8010C994_chancetime(gfx) draws it through the display list's pointer at gfx (a0), 172
+# pixels wide in strips of 4 rows of 8-bit colour indices, and sizes each strip's tile a row taller than it loads: in
+# the frames between the game's, RT64 filtered each strip's last line with that row, leftover TMEM, and a magenta line
+# ran across the machine at every strip. Its span of the list has each tile cut to what it loaded: a hook at its start,
+# and one at its one return.
+[[patches.hook]]
+func = "func_8010C994_chancetime"
+before_vram = 0x8010C994
+text = "{ void mp_hud_loaded_start(uint8_t*, gpr); mp_hud_loaded_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010C994_chancetime"
+before_vram = 0x8010CF70
+text = "{ void mp_hud_loaded_end(uint8_t*); mp_hud_loaded_end(rdram); }"
+
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
 # (func_8006231C_main(gfx, alpha), out through 0x800623E8), and a shape wipe's rectangles around its square
 # (func_800636D8_main, with gfx in t0, from 0x80063F68, where it has set their colour).
