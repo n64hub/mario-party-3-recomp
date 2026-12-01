@@ -4,11 +4,11 @@
 // projection) and func_800127C4_main (its scissor). A board pans its 3D by moving its camera's viewport
 // (src/overlays/ovl_80_shared_board/FA250.c, beside MBBackOffsetSet). A scene that splits the screen between players
 // (split_scenes) has each piece widened to the window's side (split_piece), its 3D on the engine's split screen's
-// projection and its scissor in a pass of RT64's own (split_scissor); any other split screen stays inside 4:3, as
-// camera_view.c keeps it.
+// projection and its scissor in a pass of RT64's own (camera_view_split_scissor), its edges as origins, so an edge short
+// of the screen's middle (Motor Rooter's halves, 8 pixels short of it) is drawn where the piece's widened 3D ends; any
+// other split screen stays inside 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
-#include "rt64_extended_gbi.h"
 #include "game/camera.h"
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
@@ -33,8 +33,9 @@ static s32 split_scene = FALSE;
 // right edges in whole pixels: one edge at the screen's side and the other inside it. The game draws Frigid Bridges'
 // quarters 1 pixel inside the screen, x 1 to 159 and 161 to 319, so an edge within 1 pixel of the screen's side is at
 // it; the engine's camera_view_split takes only an edge at the side itself or on the screen's middle, which takes the
-// right quarters alone. A picture no wider than 4:3 (Original, or a window of 4:3) keeps the game's pieces, as a TV
-// showed them, and so does a scene drawn at 4:3 (board_back_4x3).
+// right quarters alone, so its split screen (camera_view_split_scissor) is given the edges moved there. A picture no
+// wider than 4:3 (Original, or a window of 4:3) keeps the game's pieces, as a TV showed them, and so does a scene drawn
+// at 4:3 (board_back_4x3).
 static s32 split_piece(HuCamera* camera, s32* left, s32* right) {
     if (!split_scene || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
         return FALSE;
@@ -73,46 +74,6 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     gSPMatrix((*dispList)++, OS_PHYSICAL_TO_K0(&camMtx->lookAtMtx), G_MTX_LOAD);
 }
 
-// The depth image the game draws its 3D with (func_8001BF90_main, which gameman.c and objmain.c call with it).
-#define DEPTH_IMAGE 0x003D0800
-
-// The pass RT64 draws in ended, and a new one started at the next thing drawn: RT64 starts one where the depth image
-// changes, as it does where the game clears the depth buffer. The depth image, set away and back, is the same.
-static void new_pass(Gfx** gfx) {
-    gDPPipeSync((*gfx)++);
-    gDPSetDepthImage((*gfx)++, 0);
-    gDPSetDepthImage((*gfx)++, DEPTH_IMAGE);
-}
-
-// An edge of a piece of a split screen as gEXSetScissor takes it: from the window's centre, as far from the screen's
-// middle as across the console's screen times how much wider than 4:3 the pieces are drawn (the window's, or the
-// scene's widest where that is narrower, as the engine's projection takes it); at the screen's side, while they are as
-// wide as the window, the window's edge itself.
-static s32 split_edge(s32 x, f32 times, f32 window, u16* origin) {
-    if ((times >= window) && ((x == 0) || (x == SPLIT_W))) {
-        *origin = (x == 0) ? G_EX_ORIGIN_LEFT : G_EX_ORIGIN_RIGHT;
-        return 0;
-    }
-    *origin = G_EX_ORIGIN_CENTER;
-    return (s32)((x - SPLIT_W / 2) * times);
-}
-
-// A piece of a split screen cut at its edges as the engine's split screen cuts one (camera_view_split_scissor), but in
-// a pass of its own (new_pass) rather than after the engine's triangle of no area under the whole screen's scissor
-// (camera_view_scissor's split_whole), so that RT64 widens each piece's 3D with its own scissor's width.
-static void split_scissor(Gfx** gfx, s32 left, s32 top, s32 right, s32 bottom) {
-    f32 window = mp_aspect_ratio() / (4.0f / 3.0f);
-    f32 widest = board_back_widest() / (4.0f / 3.0f);
-    f32 times = ((widest > 1.0f) && (widest < window)) ? widest : window;
-    u16 left_origin, right_origin;
-    s32 left_x = split_edge(left, times, window, &left_origin);
-    s32 right_x = split_edge(right, times, window, &right_origin);
-
-    new_pass(gfx);
-    gEXEnable((*gfx)++);
-    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, left_origin, right_origin, left_x, top, right_x, bottom);
-}
-
 RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
     s32 left, right;
@@ -120,7 +81,7 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     // @recomp A piece of a split screen (split_piece) to the window's side, its edges by the screen's middle where the
     // game has them.
     if (split_piece(camera, &left, &right)) {
-        split_scissor(dispList, left, (s32)camera->screenTop, right, (s32)camera->screenBottom);
+        camera_view_split_scissor(dispList, left, (s32)camera->screenTop, right, (s32)camera->screenBottom);
         return;
     }
     // @recomp The whole screen, or the border (in the board's sideways wipe between turns too), to the window's edges.
@@ -160,7 +121,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   so is the tray the players' buttons sit in. Stretched over a wide window, the path's hiding places moved out from
 //   the stump, the rock and the house standing on them, and the tray from its buttons.
 // - 0x07, Ridiculous Relay: a 2D course of the screen's size, and the Bullet Bills and the hang glider past it.
-// - 0x08, Thwomp Pull: two halves side by side, the pole between them, and the Thwomps past 4:3.
 // - 0x09, River Raiders: the riverbanks' far edge is narrower than 4:3, and past 4:3 the river's near part went on
 //   beside black corners as wide as the window.
 // - 0x0B, Eatsa Pizza: the plate, the table and the cutlery around the 3D pizza are a 2D picture of the screen's size.
@@ -168,9 +128,7 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x0C, Baby Bowser Broadside: the lava floor's far edge ends a little past 4:3's, and its near part went on past it
 //   beside black corners as wide as the window.
 // - 0x0D, Pump Pump Away: a 2D sky of the screen's size, and the stage under it past 4:3.
-// - 0x0E, Hyper Hydrants: two halves side by side, and the hoses' spray past 4:3.
 // - 0x0F, Picking Panic: a team's half above the other's, and past 4:3 the tree's branches and the players' lines.
-// - 0x10, Cosmic Coaster: two tracks side by side, and the rocks and the Bowser panels past 4:3.
 // - 0x11, Puddle Paddle: the sand board is built about as wide as 4:3, and past it only a strip of water at its sides.
 // - 0x12, Etch 'n' Catch: the notebook is a 2D picture of the screen's size, and the lines the players draw are drawn
 //   into it. Stretched over a wide window, each line showed further from the middle than the player drawing it.
@@ -197,16 +155,12 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves.
 // - 0x32, Popgun Pickoff: its sky and hills are a 2D picture of the screen's size, and a darker box behind the castle
 //   is drawn at 4:3. Stretched over a wide window, the box showed in the sky, its sides at 4:3's.
-// - 0x33, End of the Line: two views side by side inside 4:3, then a finish shot across the window with a black
-//   column at 4:3's left edge, where the screen's first column is.
 // - 0x34, Bowser Toss: a player's half above the other's, and the wall between them past 4:3.
 // - 0x35, Baby Bowser Bonkers: the lava pit under the cage is built about as wide as 4:3.
-// - 0x36, Motor Rooter: two views side by side inside 4:3, and its clear white past them.
 // - 0x38, Crowd Cover: the desk, the paper and the paints are a 2D picture of the screen's size, the players at the
 //   paper's corners. Stretched over a wide window, the paper went on far past them.
 // - 0x39, Tick Tock Hop: the clock's face is a 2D picture of the screen's size, and its hand and the players on it
 //   are 3D. Stretched over a wide window, the 3 and the 9 moved out past the hand's reach.
-// - 0x3A, Fowl Play: two halves side by side, and past 4:3 a strip of their sky and hills over black.
 // - 0x3B, Winner's Wheel: a black stage of the screen's size, and past 4:3 rows of Piranha Plants and a player seen
 //   close, cut off at its edge.
 // - 0x3D, Bobbing Bow-loons: the brick wall behind it is as wide as 4:3, and past it the left tower and clouds over
@@ -226,10 +180,9 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x7A, the opening and the title: the story's pictures and the title's, its logo and the characters, are 2D pictures
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13,
-                                   0x14, 0x16, 0x17, 0x1D, 0x1E, 0x25, 0x27, 0x28, 0x2A, 0x2B, 0x30, 0x31, 0x32, 0x33,
-                                   0x34, 0x35, 0x36, 0x38, 0x39, 0x3A, 0x3B, 0x3D, 0x3E, 0x42, 0x43, 0x45, 0x4F, 0x58,
-                                   0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
+static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x09, 0x0B, 0x0C, 0x0D, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16, 0x17,
+                                   0x1D, 0x1E, 0x25, 0x27, 0x28, 0x2A, 0x2B, 0x30, 0x31, 0x32, 0x34, 0x35, 0x38, 0x39,
+                                   0x3B, 0x3D, 0x3E, 0x42, 0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -280,8 +233,15 @@ static const OverscanScene overscan_scenes[] = {
 // The scenes that split the screen between players whose pieces reach a wide window's sides (split_piece), each
 // piece's 3D seeing further to its outer side and the lines between them the game's, rather than drawn inside 4:3 with
 // black at the window's sides.
+// - 0x08, Thwomp Pull: SPLIT08
+// - 0x0E, Hyper Hydrants: SPLIT0E
+// - 0x10, Cosmic Coaster: SPLIT10
 // - 0x24, Frigid Bridges: its four players' quarters, x 1 to 159 and 161 to 319, y 1 to 119 and 121 to 239.
-static const u8 split_scenes[] = { 0x24 };
+// - 0x33, End of the Line: SPLIT33
+// - 0x36, Motor Rooter: the solo player's half, x 0 to 152, and the team's, 168 to 320, the game's 16 pixels of black
+//   between them kept in the window's middle.
+// - 0x3A, Fowl Play: SPLIT3A
+static const u8 split_scenes[] = { 0x08, 0x0E, 0x10, 0x24, 0x33, 0x36, 0x3A };
 
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
