@@ -363,6 +363,16 @@ func = "func_8001B0B4_main"
 before_vram = 0x8001BC88
 text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_sides(rdram, ctx->r2); }"
 
+# A 3D model's texture loaded no further than its own last column and row (lib/mario-party-engine/src/model_textures.cpp
+# says why). func_800260F0_main sets a textured part up as the model engine draws it, and for a part that loads only
+# the texels its vertices reach it finds them from 0x800265CC: the least and most of their s and t, in whole texels by
+# 0x800266BC, in s4 and s5 (columns) and s6 and s7 (rows), with the texture's record in s0. The RESULTS after a
+# minigame (mgresultboard) draws each rank box as two halves of a 64x48 texture, and the bottom half's rows reached 48.
+[[patches.hook]]
+func = "func_800260F0_main"
+before_vram = 0x800266BC
+text = "{ void mp_model_tile_bounds(uint8_t*, gpr, gpr, gpr*, gpr, gpr*); mp_model_tile_bounds(rdram, ctx->r16, ctx->r20, &ctx->r21, ctx->r22, &ctx->r23); }"
+
 # Cheep Cheep Chase's course to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening):
 # each frame the minigame shows a piece of its course (wall, floor and water) only once it is within 700 of the
 # camera's target along the course (0x800D6AC4), and a prop within 1000, which ends just past 4:3's sides, so a wider
