@@ -98,8 +98,9 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # Story Mode's and Party Mode's setups (omovl 0x78, the word at 0x800CE200) fly their Lakitus' cloud menus in and out,
 # each a puff, a green border and a row of stars drawn as dozens of sprites of a few pictures, by about 11 pixels a
 # frame and growing as they come: RT64 paired many with a look-alike beside them, so between the game's frames a menu's
-# border stood apart from it, a column of its stars out of line and a white line through it (#148). Each sprite drawn
-# there is marked for mp_hud_sprite_unpair_moved, which unpairs it from the frame before each time it moves.
+# border stood apart from it, a column of its stars out of line, a white line through it and a cloud's puff out of its
+# outline (#148). Each sprite drawn there is marked for mp_hud_sprite_unpair_moved: a game frame in which one moves far
+# or changes scale unpairs all that moved from the frame before, and a pixel's size jitter is kept out.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
