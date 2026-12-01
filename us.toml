@@ -136,10 +136,35 @@ func = "MBStatusItemPosSet"
 before_vram = 0x800F688C
 text = "{ void mp_hud_item_at(uint8_t*, int32_t, gpr, gpr); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); mp_hud_item_at(rdram, p, s, s + 0x48); } }"
 
+# Character Models (src/game/character_models.cpp): DataRead, DataReadTemp and DataReadNum(file, ...) read a character's
+# high detail model in place of its low or medium one, and the high one's face animation for the low one's, in a scene
+# set up with the option at High Detail. DataRead's hook then goes on with the hand above.
 [[patches.hook]]
 func = "DataRead"
 before_vram = 0x80009C10
-text = "{ void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int8_t p = (int8_t)MEM_B(0, (gpr)(int32_t)0x800CD067); if (file >= 0x6A && file <= 0x71 && p >= 0 && p < 4 && MEM_BU(p * 0x38 + 3, (gpr)(int32_t)0x800D1108) == file - 0x6A) mp_hud_hand_read(rdram, p); }"
+text = "{ uint32_t mp3_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp3_character_model_file(rdram, (uint32_t)ctx->r4); void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int8_t p = (int8_t)MEM_B(0, (gpr)(int32_t)0x800CD067); if (file >= 0x6A && file <= 0x71 && p >= 0 && p < 4 && MEM_BU(p * 0x38 + 3, (gpr)(int32_t)0x800D1108) == file - 0x6A) mp_hud_hand_read(rdram, p); }"
+
+# Character Models: a scene setting its 3D up (func_800222B0_main) has its models swapped or not by the option from
+# then, and HmfAnimCreate(model, data, 0, name) looks for the high model's face texture in place of the low one's.
+[[patches.hook]]
+func = "func_800222B0_main"
+before_vram = 0x800222B0
+text = "{ void mp3_character_models_setup(void); mp3_character_models_setup(); }"
+
+[[patches.hook]]
+func = "HmfAnimCreate"
+before_vram = 0x800323CC
+text = "{ gpr mp3_character_face_name(uint8_t*, gpr); ctx->r7 = mp3_character_face_name(rdram, ctx->r7); }"
+
+[[patches.hook]]
+func = "DataReadTemp"
+before_vram = 0x80009C74
+text = "{ uint32_t mp3_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp3_character_model_file(rdram, (uint32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "DataReadNum"
+before_vram = 0x80009CD8
+text = "{ uint32_t mp3_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp3_character_model_file(rdram, (uint32_t)ctx->r4); }"
 
 [[patches.hook]]
 func = "func_80055024_main"
@@ -506,3 +531,4 @@ text = "{ void mp_model_walked(uint8_t*, gpr); mp_model_walked(rdram, ctx->r18);
 func = "func_80117A3C_msetup"
 before_vram = 0x80117B78
 text = "{ float mp_picture_widening(void); static uint32_t written[3]; static float original[3]; int menu = (int16_t)MEM_H(0xE, ctx->r23); if (menu >= 0 && menu < 3) { union { uint32_t u; float f; } x; x.u = MEM_W(0x0, ctx->r2); if (x.u != written[menu]) { original[menu] = x.f; } if (original[menu] < -500.0f || original[menu] > 500.0f) { x.f = original[menu] * mp_picture_widening(); MEM_W(0x0, ctx->r2) = x.u; written[menu] = x.u; } } }"
+
