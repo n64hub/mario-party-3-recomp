@@ -563,6 +563,22 @@ func = "func_80108494_mpiq"
 before_vram = 0x801084FC
 text = "ctx->f0.fl *= 1.11f;"
 
+# A model's texture clamped where its triangles' part of it ends (lib/mario-party-engine/src/model_tiles.cpp says
+# why): the Mode Select castle's windows are on a sheet of pictures, and at their bottom edge the filter mixed in the
+# picture under them, a thin grey line under each above the console's resolution. func_800260F0_main writes a batch
+# of a part's triangles at the display list whose next-command pointer is 0x800D1FF4, after the texture they are
+# drawn with when it isn't the one it last loaded (0x800D0440), their vertices in the buffer at 0x800D5308 (the
+# commands' segment 1, an index into it); its batch is written at 0x80029F74.
+[[patches.hook]]
+func = "func_800260F0_main"
+before_vram = 0x800260F0
+text = "{ void mp_model_tiles_start(uint8_t*, gpr, gpr); mp_model_tiles_start(rdram, (gpr)(int32_t)0x800D1FF4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D0440)); }"
+
+[[patches.hook]]
+func = "func_800260F0_main"
+before_vram = 0x80029F74
+text = "{ void mp_model_tiles_end(uint8_t*, gpr, gpr, gpr); mp_model_tiles_end(rdram, (gpr)(int32_t)0x800D1FF4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D0440), (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D5308)); }"
+
 # A model's part that hides what is behind it without showing (Ice Rink Risk's rink, under its picture drawn on the
 # screen behind it): func_8002A358_main gives such a material (flag 0x80000 of 0x800C9940) the render mode 0x005553F0,
 # which keeps the screen's colour but writes the depth. Its coverage is multiplied by its alpha (CVG_X_ALPHA), and its

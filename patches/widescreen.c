@@ -4,9 +4,9 @@
 // projection) and func_800127C4_main (its scissor). A board pans its 3D by moving its camera's viewport
 // (src/overlays/ovl_80_shared_board/FA250.c, beside MBBackOffsetSet). A scene that splits the screen between players
 // (split_scenes) has each piece widened to the window's side (split_piece), its 3D on the engine's split screen's
-// projection and its scissor in a pass of RT64's own (camera_view_split_scissor), its edges as origins, so an edge
-// short of the screen's middle (Motor Rooter's halves, 8 pixels short of it) is drawn where the piece's widened 3D
-// ends; any other split screen stays inside 4:3, as camera_view.c keeps it.
+// projection and its scissor the engine's split screen's (camera_view_split_scissor, a pass of RT64's own with its edges
+// as origins), so an edge short of the screen's middle (Motor Rooter's halves, 8 pixels short of it) is drawn where the
+// piece's widened 3D ends; any other split screen stays inside 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
 #include "game/camera.h"
