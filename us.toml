@@ -95,10 +95,16 @@ func = "func_80052330_main"
 before_vram = 0x80052330
 text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 
+# Story Mode's and Party Mode's setups (omovl 0x78, the word at 0x800CE200) fly their Lakitus' cloud menus in and out,
+# each a puff, a green border and a row of stars drawn as dozens of sprites of a few pictures, by about 11 pixels a
+# frame and growing as they come: RT64 paired many with a look-alike beside them, so between the game's frames a menu's
+# border stood apart from it, a column of its stars out of line, a white line through it and a cloud's puff out of its
+# outline (#148). Each sprite drawn there is marked for mp_hud_sprite_unpair_moved: a game frame in which one moves far
+# or changes scale unpairs all that moved from the frame before, and a pixel's size jitter is kept out.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -356,6 +362,17 @@ text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x
 func = "func_8001B0B4_main"
 before_vram = 0x8001BC88
 text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_sides(rdram, ctx->r2); }"
+
+# A 3D model's texture loaded no further than its own last column and row (lib/mario-party-engine/src/model_textures.cpp
+# says why). func_800260F0_main sets a textured part up as the model engine draws it, and for a part that loads only
+# the texels its vertices reach it finds them from 0x800265CC: the least and most of their s and t, in whole texels by
+# 0x800266BC, in s4 and s5 (columns) and s6 and s7 (rows), with the texture's record in s0. The RESULTS after a
+# minigame (mgresultboard) draws each rank box as two halves of a 64x48 texture, and the bottom half's rows reached 48.
+# patches/rank_uv_fix.c keeps the 1st to 4th boxes' models off that row too; the WON! box is this hook's alone.
+[[patches.hook]]
+func = "func_800260F0_main"
+before_vram = 0x800266BC
+text = "{ void mp_model_tile_bounds(uint8_t*, gpr, gpr, gpr*, gpr, gpr*); mp_model_tile_bounds(rdram, ctx->r16, ctx->r20, &ctx->r21, ctx->r22, &ctx->r23); }"
 
 # Cheep Cheep Chase's course to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening):
 # each frame the minigame shows a piece of its course (wall, floor and water) only once it is within 700 of the
