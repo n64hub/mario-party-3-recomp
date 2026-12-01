@@ -1,6 +1,3 @@
 **Fixed:**
 
-- Opening the Mini-Game Records in the castle's Data Room crashed the game to the desktop (since v0.2.31). The records now open and stay up.
-- In Cheep Cheep Chase, a widescreen picture showed black past the 4:3 middle at its left and right edges, where the castle walls, floor and water had not appeared yet. The course now reaches the window's edges.
-- In minigames that open with the flying START letters (Boulder Ball and others), a widescreen picture cut the letters off at the 4:3 middle's edges as they flew in. They now fly in from the window's edges.
-- On a minigame's rules screen, a dashed white line showed along the bottom of the preview window's frame at high resolutions. The frame's edge is now clean.
+- In Frigid Bridges, a thin dark line showed across the ice bridge where one of its blocks met the next, in frames drawn between the game's, in a window above 30 fps. A block that moved a hair and turned back was taken as having jumped and drawn at its new place while the block beside it was drawn partway, so the two came apart for that frame. The bridge now stays in one piece ([#135](https://github.com/n64hub/mario-party-3-recomp/issues/135)).

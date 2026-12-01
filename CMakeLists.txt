@@ -256,6 +256,7 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/survey.cpp
     ${CMAKE_SOURCE_DIR}/src/game/camera_list.cpp
     ${CMAKE_SOURCE_DIR}/src/game/rules_book.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
 )
 if (MP_PATCHES)
     target_sources(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
