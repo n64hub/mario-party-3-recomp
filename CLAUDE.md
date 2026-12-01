@@ -97,7 +97,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   bars only past that. Cheep Cheep Chase shows its course's pieces and props only within a distance of the camera sized for
   4:3, which `us.toml`'s hooks stretch with the engine's `mp_picture_widening` (`src/aspect_ratio.cpp`). A board hides
   each of its models (a player, a coin, a gate) while the model's middle is more than 50 past 4:3's sides, a reach
-  `us.toml`'s hook in func_800D93C0_shared_board_000ECFE0 stretches the same way.
+  `us.toml`'s hook in func_800D93C0_shared_board_000ECFE0 stretches the same way. Tidal Toss's knocked-out players
+  slide out to a round wall around the arena and lie inside it, just past 4:3's sides, a wall `us.toml`'s hook in
+  func_80106514_tidal_toss stretches the same way, so they lie past the window's own.
 - **Character models.** Each character has a high, a medium and a low detail model, which a scene picks from main's
   table at 0x800A178C. The General tab's Character Models set to High Detail has `us.toml`'s hooks at the start of
   DataRead, DataReadTemp and DataReadNum read the high one's file for the other two, and the high one's face animation

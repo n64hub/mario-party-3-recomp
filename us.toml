@@ -350,6 +350,17 @@ func = "func_80106AA0_cheep_cheep_chase"
 before_vram = 0x80106D68
 text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); }"
 
+# Tidal Toss's knocked-out players past a wide window's sides (lib/mario-party-engine/src/aspect_ratio.cpp,
+# mp_picture_widening): a player knocked over the arena's rim (radius 690) slides on outward until it meets a round
+# wall the minigame sets up around it, 1380 out with its floor at -800 (func_800E1404_minigame), and lies there for the
+# rest of the minigame and its results, 60 inside the wall. Off to the sides that is just past 4:3's sides, so a wider
+# window showed them lying in its margins. The wall stretched by as much as the picture is wider, so they slide on
+# past the window's own sides. func_80106514_tidal_toss: 1380.0 in a2.
+[[patches.hook]]
+func = "func_80106514_tidal_toss"
+before_vram = 0x8010658C
+text = "{ float mp_picture_widening(void); union { uint32_t u; float f; } reach; reach.u = (uint32_t)ctx->r6; reach.f *= mp_picture_widening(); ctx->r6 = (gpr)(int32_t)reach.u; }"
+
 # A board's models to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening): each
 # frame a board model (a player, a coin, a gate, a prop) is hidden while its middle is off the screen, more than 50
 # past 4:3's sides (x below -50 or above 370 of MBCamera3Dto2D's 320), so a wider window showed it pop in and out
