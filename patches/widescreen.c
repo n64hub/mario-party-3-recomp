@@ -4,8 +4,8 @@
 // projection) and func_800127C4_main (its scissor). A board pans its 3D by moving its camera's viewport
 // (src/overlays/ovl_80_shared_board/FA250.c, beside MBBackOffsetSet). A scene that splits the screen between players
 // (split_scenes) has each piece widened to the window's side (split_piece), its 3D on the engine's split screen's
-// projection and its scissor in a pass of RT64's own (split_scissor); any other split screen stays inside 4:3, as
-// camera_view.c keeps it.
+// projection and its scissor the engine's split screen's (camera_view_split_scissor, a pass of RT64's own with its edges
+// as origins); any other split screen stays inside 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
 #include "rt64_extended_gbi.h"
@@ -73,46 +73,6 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     gSPMatrix((*dispList)++, OS_PHYSICAL_TO_K0(&camMtx->lookAtMtx), G_MTX_LOAD);
 }
 
-// The depth image the game draws its 3D with (func_8001BF90_main, which gameman.c and objmain.c call with it).
-#define DEPTH_IMAGE 0x003D0800
-
-// The pass RT64 draws in ended, and a new one started at the next thing drawn: RT64 starts one where the depth image
-// changes, as it does where the game clears the depth buffer. The depth image, set away and back, is the same.
-static void new_pass(Gfx** gfx) {
-    gDPPipeSync((*gfx)++);
-    gDPSetDepthImage((*gfx)++, 0);
-    gDPSetDepthImage((*gfx)++, DEPTH_IMAGE);
-}
-
-// An edge of a piece of a split screen as gEXSetScissor takes it: from the window's centre, as far from the screen's
-// middle as across the console's screen times how much wider than 4:3 the pieces are drawn (the window's, or the
-// scene's widest where that is narrower, as the engine's projection takes it); at the screen's side, while they are as
-// wide as the window, the window's edge itself.
-static s32 split_edge(s32 x, f32 times, f32 window, u16* origin) {
-    if ((times >= window) && ((x == 0) || (x == SPLIT_W))) {
-        *origin = (x == 0) ? G_EX_ORIGIN_LEFT : G_EX_ORIGIN_RIGHT;
-        return 0;
-    }
-    *origin = G_EX_ORIGIN_CENTER;
-    return (s32)((x - SPLIT_W / 2) * times);
-}
-
-// A piece of a split screen cut at its edges as the engine's split screen cuts one (camera_view_split_scissor), but in
-// a pass of its own (new_pass) rather than after the engine's triangle of no area under the whole screen's scissor
-// (camera_view_scissor's split_whole), so that RT64 widens each piece's 3D with its own scissor's width.
-static void split_scissor(Gfx** gfx, s32 left, s32 top, s32 right, s32 bottom) {
-    f32 window = mp_aspect_ratio() / (4.0f / 3.0f);
-    f32 widest = board_back_widest() / (4.0f / 3.0f);
-    f32 times = ((widest > 1.0f) && (widest < window)) ? widest : window;
-    u16 left_origin, right_origin;
-    s32 left_x = split_edge(left, times, window, &left_origin);
-    s32 right_x = split_edge(right, times, window, &right_origin);
-
-    new_pass(gfx);
-    gEXEnable((*gfx)++);
-    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, left_origin, right_origin, left_x, top, right_x, bottom);
-}
-
 RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
     s32 left, right;
@@ -120,7 +80,7 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     // @recomp A piece of a split screen (split_piece) to the window's side, its edges by the screen's middle where the
     // game has them.
     if (split_piece(camera, &left, &right)) {
-        split_scissor(dispList, left, (s32)camera->screenTop, right, (s32)camera->screenBottom);
+        camera_view_split_scissor(dispList, left, (s32)camera->screenTop, right, (s32)camera->screenBottom);
         return;
     }
     // @recomp The whole screen, or the border (in the board's sideways wipe between turns too), to the window's edges.
