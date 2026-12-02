@@ -208,6 +208,10 @@ jobs:
             echo "attempt $i failed"; sleep $((i * 15))
           done
           exit 1
+      # A patch replaces its function whole, so a us.toml hook in that function is never reached, with no word from the
+      # build (Mario Party 3 v0.2.43's DataRead patch dropped its Character Models hook, and the Star Lift crashed).
+      - name: No patch replaces a function us.toml hooks
+        run: python -I lib/mario-party-engine/tools/check_patch_hooks.py
       # The web support (CLAUDE.md, "How it fits together"): N64Recomp-browser's patches/ holds each of its forks as a
       # patch on the upstream commit the fork is on, which its patches/patches.txt names, so the submodules here, and
       # plume, hlslpp and N64Recomp inside them, pin those commits.
