@@ -1,0 +1,3 @@
+**Fixed:**
+
+- In Frigid Bridges, each player's quarter of the screen now reaches the window's left and right edges with the default HUD placement (16:9) in a window wider than 16:9. Before, the quarters stopped at the 16:9 sides, leaving black bars (72 pixels on each side at 2340x1234), and only HUD placement Expand filled them. The renderer fits a quarter, which has the screen's own shape, to the HUD's width, so its sides are now given from the window's centre, which the HUD placement doesn't move. Measured at 2340x1234: 0 pixels of black at either side with HUD placement 16:9 or Expand, and the picture between the old bars unchanged ([#135](https://github.com/n64hub/mario-party-3-recomp/issues/135)).
