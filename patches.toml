@@ -14,6 +14,9 @@ use_absolute_symbols = true
 func_reference_syms_file = "syms/marioparty3.us.syms.toml"
 data_reference_syms_files = [ "syms/marioparty3.us.datasyms.toml" ]
 
+# The game's config: a patch over a function one of its [[patches.hook]] entries hooks fails this run, naming it.
+hook_configs = [ "us.toml" ]
+
 # Written by the recompiler rather than objcopy, so that it can patch the MIPS32 relocations.
 output_binary_path = "patches/patches.bin"
 
