@@ -77,7 +77,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   own, through lib/mario-party-engine's `src/model_ids.cpp`, and RT64 pairs whatever else the game draws by itself,
   a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. A textured part
   loads its piece of a texture no further than the texture's last column and row, through `us.toml`'s hook in
-  func_800260F0_main and the engine's `src/model_textures.cpp` (the RESULTS WON! box's bevel; the 1st to 4th boxes' models' coordinates are also pulled inside their edge as DataRead reads them, by `us.toml`'s hook and `src/game/rank_boxes.cpp`). The
+  func_800260F0_main and the engine's `src/model_textures.cpp` (the RESULTS rank boxes' bevel, 1st to 4th and WON!). The
   game draws a frame in several RSP tasks, which RT64 interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on
   with Emscripten and in `CMakeLists.txt` on the desktop too. It draws a picture wider than 4:3 with Aspect Ratio
   Expand: `patches/widescreen.c` takes a camera's view to the window's edges and `patches/background.c` a board's
