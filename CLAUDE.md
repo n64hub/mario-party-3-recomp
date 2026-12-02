@@ -75,7 +75,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 -  **Drawing.** RT64 interpolates the game's frames to the display's rate. The game's display lists have no tags of
   their own: `us.toml`'s hooks in the model walk and the draw of its queue tag each 3D model's parts with an ID of their
   own, through lib/mario-party-engine's `src/model_ids.cpp`, and RT64 pairs whatever else the game draws by itself,
-  a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. The
+  a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. A textured part
+  loads its piece of a texture no further than the texture's last column and row, through `us.toml`'s hook in
+  func_800260F0_main and the engine's `src/model_textures.cpp` (the RESULTS WON! box's bevel; the 1st to 4th boxes' models are also patched by `patches/rank_uv_fix.c`). The
   game draws a frame in several RSP tasks, which RT64 interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on
   with Emscripten and in `CMakeLists.txt` on the desktop too. It draws a picture wider than 4:3 with Aspect Ratio
   Expand: `patches/widescreen.c` takes a camera's view to the window's edges and `patches/background.c` a board's
@@ -95,6 +97,16 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   for, as the page has it (`CMakeLists.txt` says why). A minigame whose 3D ends short of a wide window's edges (Spotlight Swim's
   floor, Curtain Call's backdrop) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with black
   bars only past that. Cheep Cheep Chase shows its course's pieces and props only within a distance of the camera sized for
-  4:3, which `us.toml`'s hooks stretch with the engine's `mp_picture_widening` (`src/aspect_ratio.cpp`).
+  4:3, which `us.toml`'s hooks stretch with the engine's `mp_picture_widening` (`src/aspect_ratio.cpp`). A board hides
+  each of its models (a player, a coin, a gate) while the model's middle is more than 50 past 4:3's sides, a reach
+  `us.toml`'s hook in func_800D93C0_shared_board_000ECFE0 stretches the same way. Tidal Toss's knocked-out players
+  slide out to a round wall around the arena and lie inside it, just past 4:3's sides, a wall `us.toml`'s hook in
+  func_80106514_tidal_toss stretches the same way, so they lie past the window's own.
+- **Character models.** Each character has a high, a medium and a low detail model, which a scene picks from main's
+  table at 0x800A178C. The General tab's Character Models set to High Detail has `us.toml`'s hooks at the start of
+  DataRead, DataReadTemp and DataReadNum read the high one's file for the other two, and the high one's face animation
+  for the low one's, and its hook at HmfAnimCreate's start the high one's face texture name, which the low model's
+  would not find in it (`src/game/character_models.cpp`). A scene keeps the option's value from when it sets its 3D up
+  (func_800222B0_main).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.

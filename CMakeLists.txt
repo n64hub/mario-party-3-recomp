@@ -251,11 +251,14 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/aspect_ratio.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/board_options.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_ids.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_tiles.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_textures.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/launcher_background.cpp
     ${CMAKE_SOURCE_DIR}/src/game/recomp_api.cpp
     ${CMAKE_SOURCE_DIR}/src/game/survey.cpp
     ${CMAKE_SOURCE_DIR}/src/game/camera_list.cpp
     ${CMAKE_SOURCE_DIR}/src/game/rules_book.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
 )
 if (MP_PATCHES)
     target_sources(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
