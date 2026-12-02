@@ -1,6 +1,6 @@
 **New:**
 
-- In End of the Line, Motor Rooter and Fowl Play, in a window wider than 4:3 with Aspect Ratio Expand, each side's half now reaches the window's left or right edge, its view seeing further to its outer side, where both halves were drawn inside 4:3 with black bars at the window's sides, and End of the Line's finish shot fills the window without the black line it had near 4:3's left edge. What the game draws between the halves stays in the window's middle. Original and a 4:3 window show them as the console does.
+- In Motor Rooter and Fowl Play, in a window wider than 4:3 with Aspect Ratio Expand, each side's half now reaches the window's left or right edge, its view seeing further to its outer side, where both halves were drawn inside 4:3 with black bars at the window's sides. What the game draws between the halves (Motor Rooter's lightning strip, Fowl Play's wooden post) stays in the window's middle. Original and a 4:3 window show them as the console does.
 
 **Fixed:**
 
