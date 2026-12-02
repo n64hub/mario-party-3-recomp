@@ -129,6 +129,12 @@ set(RT64_FILTER_BY_ALPHA ON)
 # a file in the file select, one 32-pixel rect, slid to the next file 22 pixels a game frame, 30 steps a second, while
 # the stars behind it moved at the display's rate.
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A scene of the game frame before is paired with one of this frame only where their first projections' matrix groups
+# have the same ID, as with Emscripten (RT64_PAIR_SCENES_BY_ID): each piece of a split screen has its camera's own
+# (the engine's camera_view.c), and paired by whichever camera differed least, a frame between the game's in Frigid
+# Bridges drew Luigi's quarter halfway to another quarter's camera and place, the course from lower down with black
+# over its top.
+set(RT64_PAIR_SCENES_BY_ID ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
