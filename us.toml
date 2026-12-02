@@ -367,6 +367,17 @@ func = "func_8001B0B4_main"
 before_vram = 0x8001BC88
 text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_sides(rdram, ctx->r2); }"
 
+# A 3D model's texture loaded no further than its own last column and row (lib/mario-party-engine/src/model_textures.cpp
+# says why). func_800260F0_main sets a textured part up as the model engine draws it, and for a part that loads only
+# the texels its vertices reach it finds them from 0x800265CC: the least and most of their s and t, in whole texels by
+# 0x800266BC, in s4 and s5 (columns) and s6 and s7 (rows), with the texture's record in s0. The RESULTS after a
+# minigame (mgresultboard) draws each rank box (1st to 4th, WON!) as two halves of a 64x48 texture, and the bottom
+# half's rows reached 48.
+[[patches.hook]]
+func = "func_800260F0_main"
+before_vram = 0x800266BC
+text = "{ void mp_model_tile_bounds(uint8_t*, gpr, gpr, gpr*, gpr, gpr*); mp_model_tile_bounds(rdram, ctx->r16, ctx->r20, &ctx->r21, ctx->r22, &ctx->r23); }"
+
 # Cheep Cheep Chase's course to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening):
 # each frame the minigame shows a piece of its course (wall, floor and water) only once it is within 700 of the
 # camera's target along the course (0x800D6AC4), and a prop within 1000, which ends just past 4:3's sides, so a wider
@@ -555,6 +566,22 @@ text = "ctx->f0.fl -= 5.0f;"
 func = "func_80108494_mpiq"
 before_vram = 0x801084FC
 text = "ctx->f0.fl *= 1.11f;"
+
+# A model's texture clamped where its triangles' part of it ends (lib/mario-party-engine/src/model_tiles.cpp says
+# why): the Mode Select castle's windows are on a sheet of pictures, and at their bottom edge the filter mixed in the
+# picture under them, a thin grey line under each above the console's resolution. func_800260F0_main writes a batch
+# of a part's triangles at the display list whose next-command pointer is 0x800D1FF4, after the texture they are
+# drawn with when it isn't the one it last loaded (0x800D0440), their vertices in the buffer at 0x800D5308 (the
+# commands' segment 1, an index into it); its batch is written at 0x80029F74.
+[[patches.hook]]
+func = "func_800260F0_main"
+before_vram = 0x800260F0
+text = "{ void mp_model_tiles_start(uint8_t*, gpr, gpr); mp_model_tiles_start(rdram, (gpr)(int32_t)0x800D1FF4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D0440)); }"
+
+[[patches.hook]]
+func = "func_800260F0_main"
+before_vram = 0x80029F74
+text = "{ void mp_model_tiles_end(uint8_t*, gpr, gpr, gpr); mp_model_tiles_end(rdram, (gpr)(int32_t)0x800D1FF4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D0440), (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D5308)); }"
 
 # A model's part that hides what is behind it without showing (Ice Rink Risk's rink, under its picture drawn on the
 # screen behind it): func_8002A358_main gives such a material (flag 0x80000 of 0x800C9940) the render mode 0x005553F0,

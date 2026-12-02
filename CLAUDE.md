@@ -75,7 +75,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 -  **Drawing.** RT64 interpolates the game's frames to the display's rate. The game's display lists have no tags of
   their own: `us.toml`'s hooks in the model walk and the draw of its queue tag each 3D model's parts with an ID of their
   own, through lib/mario-party-engine's `src/model_ids.cpp`, and RT64 pairs whatever else the game draws by itself,
-  a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. The
+  a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. A textured part
+  loads its piece of a texture no further than the texture's last column and row, through `us.toml`'s hook in
+  func_800260F0_main and the engine's `src/model_textures.cpp` (the RESULTS rank boxes' bevel, 1st to 4th and WON!). The
   game draws a frame in several RSP tasks, which RT64 interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on
   with Emscripten and in `CMakeLists.txt` on the desktop too. It draws a picture wider than 4:3 with Aspect Ratio
   Expand: `patches/widescreen.c` takes a camera's view to the window's edges and `patches/background.c` a board's
@@ -90,7 +92,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (`patches/background.c` and `patches/duel_background.c`, with the engine's `src/aspect_ratio.cpp`). A map no wider than 320 (a board's opening,
   opboard's, 5x5 tiles) keeps black at its sides, the game having nothing beside it to draw, and its 3D and the HUD keep
   inside 4:3 with it (`board_back.c`). So does a scene `patches/widescreen.c` lists as drawn at 4:3 (a board's results
-  on the star stage, the opening and title and forty minigames), black drawn over the window's sides at each frame's end
+  on the star stage, the opening and title and thirty-eight minigames), black drawn over the window's sides at each frame's end
   (`us.toml`, the engine's `src/wipe.cpp`), under a scissor the desktop build needs `RT64_SCISSOR_INSIDE_FRAMEBUFFER`
   for, as the page has it (`CMakeLists.txt` says why). A minigame whose 3D ends short of a wide window's edges (Spotlight Swim's
   floor, Curtain Call's backdrop) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with black
