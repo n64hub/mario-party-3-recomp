@@ -101,8 +101,10 @@ on in the Mods list. The page in a browser loads no mods. How to make one, and w
 
 ## Thanks
 
-Thanks to [jajdp](https://github.com/jajdp) and [91-cell](https://github.com/91-cell) for testing it and reporting
-what they found, from minigames and boards squeezed or stretched in a wide window to sprites and wipes drawn wrong.
+Thanks to [jajdp](https://github.com/jajdp), [91-cell](https://github.com/91-cell) and
+[clintosfan](https://github.com/clintosfan) for testing it and reporting what they found, from minigames and boards
+squeezed or stretched in a wide window to sprites and wipes drawn wrong and a crash after the players are chosen.
+clintosfan also sent fixes for several of them.
 
 ## License
 
