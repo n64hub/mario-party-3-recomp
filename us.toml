@@ -170,6 +170,15 @@ func = "DataRead"
 before_vram = 0x80009C10
 text = "{ uint32_t mp3_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp3_character_model_file(rdram, (uint32_t)ctx->r4); void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int8_t p = (int8_t)MEM_B(0, (gpr)(int32_t)0x800CD067); if (file >= 0x6A && file <= 0x71 && p >= 0 && p < 4 && MEM_BU(p * 0x38 + 3, (gpr)(int32_t)0x800D1108) == file - 0x6A) mp_hud_hand_read(rdram, p); }"
 
+# The RESULTS rank boxes' bottom edge (src/game/rank_boxes.cpp): once DataRead has decoded a file, before its jump to the
+# return (0x80009C58), v0 holds the file's data and s0 its number in the directory DataDirInit read. A hook, not a
+# patch replacing DataRead: a patched function loses its hooks, and in v0.2.43 one did, the Character Models hook above
+# with it, so a scene at High Detail read a character's low model and looked for the high one's face texture in it.
+[[patches.hook]]
+func = "DataRead"
+before_vram = 0x80009C58
+text = "{ void mp3_rank_boxes_read(uint8_t*, gpr, gpr); mp3_rank_boxes_read(rdram, ctx->r2, ctx->r16); }"
+
 # Character Models: a scene setting its 3D up (func_800222B0_main) has its models swapped or not by the option from
 # then, and HmfAnimCreate(model, data, 0, name) looks for the high model's face texture in place of the low one's.
 [[patches.hook]]
@@ -368,7 +377,7 @@ text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_si
 # the texels its vertices reach it finds them from 0x800265CC: the least and most of their s and t, in whole texels by
 # 0x800266BC, in s4 and s5 (columns) and s6 and s7 (rows), with the texture's record in s0. The RESULTS after a
 # minigame (mgresultboard) draws each rank box as two halves of a 64x48 texture, and the bottom half's rows reached 48.
-# patches/rank_uv_fix.c keeps the 1st to 4th boxes' models off that row too; the WON! box is this hook's alone.
+# src/game/rank_boxes.cpp keeps the 1st to 4th boxes' models off that row too; the WON! box is this hook's alone.
 [[patches.hook]]
 func = "func_800260F0_main"
 before_vram = 0x800266BC
