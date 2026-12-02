@@ -210,7 +210,10 @@ static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0C, 0x0
 // - 0x15, Treadmill Grill: the floor's far corner, off the middle, 1.6 on its left.
 // - 0x1A, Locked Out: the room's walls, 1.45.
 // - 0x20, The Beat Goes On: the water's far edge under the sky, 1.8.
-// - 0x22, Curtain Call: the painted backdrop's sides, 2.85, and past them a Boo waiting offstage.
+// - 0x22, Curtain Call: the outer red curtains' outer edges at their hems, 1.44 (1.5 at their tops). The stage goes on
+//   past them, and on it the Boos, Koopas and Goombas that wait to walk on and stand where they walked off: at 4:3
+//   the curtains reach past the screen's sides, so a console never showed them, and drawn out to the backdrop's
+//   sides (2.85) they spoiled the count.
 // - 0x26, Cheep Cheep Chase: the corridor's blocks, drawn as far as the camera sees from the middle, 1.8, so that they
 //   don't come and go at a wider window's sides.
 // - 0x3F, Swinging with Sharks: the cliffs and the water's edge, 1.65, past them the clear's green.
@@ -223,7 +226,7 @@ typedef struct {
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
-    { 0x22, 2.85f }, { 0x26, 1.8f },  { 0x3F, 1.65f }, { 0x41, 3.25f }, { 0x46, 2.4f },
+    { 0x22, 1.44f }, { 0x26, 1.8f },  { 0x3F, 1.65f }, { 0x41, 3.25f }, { 0x46, 2.4f },
 };
 
 // The scenes drawn at 4:3 that show something wrong in the screen's outermost lines or columns, which a TV's overscan
