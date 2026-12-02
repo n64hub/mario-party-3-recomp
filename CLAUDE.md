@@ -95,7 +95,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   on the star stage, the opening and title and thirty-eight minigames), black drawn over the window's sides at each frame's end
   (`us.toml`, the engine's `src/wipe.cpp`), under a scissor the desktop build needs `RT64_SCISSOR_INSIDE_FRAMEBUFFER`
   for, as the page has it (`CMakeLists.txt` says why). A minigame whose 3D ends short of a wide window's edges (Spotlight Swim's
-  floor, Curtain Call's backdrop) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with black
+  floor, Curtain Call's outer curtains) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with black
   bars only past that. Cheep Cheep Chase shows its course's pieces and props only within a distance of the camera sized for
   4:3, which `us.toml`'s hooks stretch with the engine's `mp_picture_widening` (`src/aspect_ratio.cpp`). A board hides
   each of its models (a player, a coin, a gate) while the model's middle is more than 50 past 4:3's sides, a reach
