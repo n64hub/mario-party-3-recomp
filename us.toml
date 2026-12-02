@@ -234,6 +234,10 @@ text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); g
 # before's and drew them between the two sizes in the frames between the game's, and the rest at the new one, so the
 # band broke into pieces with a step between them and a dark line down it. Each function's span of the list is
 # unpaired from the frame before while the scale changes: a hook at its start, and one at its one return.
+# func_8010ADB0_vine_with_me loads its leaves' second strip from row 15 to 30 and draws it to row 27.5: above 320x240
+# RT64 filtered the strip's last line with the rows past it, a dashed green line across the canopy and the background
+# behind it in both halves. Its span also has each strip's tile cut to the last row its rectangles reach
+# (mp_hud_spanned_start and mp_hud_spanned_end), from the same two hooks.
 [[patches.hook]]
 func = "func_801087BC_vine_with_me"
 before_vram = 0x801087BC
@@ -247,12 +251,12 @@ text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_re
 [[patches.hook]]
 func = "func_8010ADB0_vine_with_me"
 before_vram = 0x8010ADB0
-text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); }"
+text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_8010ADB0_vine_with_me"
 before_vram = 0x8010CEA0
-text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0, (uint32_t)MEM_W(0, (gpr)(int32_t)0x80115604)); }"
+text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0, (uint32_t)MEM_W(0, (gpr)(int32_t)0x80115604)); }"
 
 # Chance Time's machine drawn without lines as it drops in (lib/mario-party-engine/src/hud.cpp, mp_hud_loaded_start
 # and mp_hud_loaded_end). func_8010C994_chancetime(gfx) draws it through the display list's pointer at gfx (a0), 172
