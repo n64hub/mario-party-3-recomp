@@ -226,6 +226,29 @@ func = "func_8010A160_parasol_plummet"
 before_vram = 0x8010A430
 text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACCA, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACD4, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACDE, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACA8, 12, basic, groups, 0x10); }"
 
+# Water Whirled's lap panels (mp_hud_side_group, mp_hud_side_sprites). func_80108DF8_water_whirled makes each player's
+# panel (s4 the player) round the 4:3 corner its two tables give it, copied to sp+0x10 and sp+0x30 (x the first word of
+# each 8): its box (InitEspriteSlot, the index back in v0 at 0x80108F90) and face (0x80109008), unkept, then three
+# sprites kept at 0x8010AC68, 0x8010AC58 and 0x8010AC78 and the group of its lap count at 0x8010AC48 (an s32 each per
+# player), and func_800E9F40_minigame puts the player's lap dots there, two basic sprites for each of the minigame's
+# count of them (a u16 at 0x800EBDFC), their indexes at the two pointers 24 bytes per player into the table at the
+# pointer at 0x800EBDF4. All are drawn at the window's corners, not over the course at 4:3's: the box and face from
+# their returns, the rest from 0x801092F8, after the dots are put.
+[[patches.hook]]
+func = "func_80108DF8_water_whirled"
+before_vram = 0x80108F90
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)MEM_W(0x10 + (int32_t)ctx->r20 * 8, ctx->r29)); } }"
+
+[[patches.hook]]
+func = "func_80108DF8_water_whirled"
+before_vram = 0x80109008
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)MEM_W(0x30 + (int32_t)ctx->r20 * 8, ctx->r29)); } }"
+
+[[patches.hook]]
+func = "func_80108DF8_water_whirled"
+before_vram = 0x801092F8
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); int32_t p = (int32_t)ctx->r20; gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; int16_t g = (int16_t)MEM_W(p * 4, (gpr)(int32_t)0x8010AC48); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, groups), 0x10, (int32_t)MEM_W(0x30 + p * 8, ctx->r29)); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC5A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC6A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC7A + p * 4), 1, basic, groups, 0x10); gpr dots = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800EBDF4) + p * 24; int32_t n = (int32_t)MEM_HU(0, (gpr)(int32_t)0x800EBDFC); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(0, dots), n, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(4, dots), n, basic, groups, 0x10); }"
+
 # Vine With Me's zoom on its winner drawn where the game puts it (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_rescaled_start and mp_hud_rescaled_end). As the minigame ends it zooms in on the winner, its scale (a float at
 # 0x80115604) going from 1.0 to 2.375 over 30 game frames, and draws its scene as texture rectangles in its own code
