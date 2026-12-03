@@ -151,10 +151,19 @@ text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(r
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at
 # 0x80058710 and takes 160 from it for the matrix's translation, so that x is moved as far as hud.cpp aligns the
 # sprite's rectangles.
+# Fowl Play (omovl 0x3A) draws its sky and hills this way too, a picture 256 by 120 (s3 holds the sprite's picture, s2
+# the sprite) in each half of the screen as a strip 512 wide from the sprite's x, the picture repeating every 256
+# across it, cut to the half by the sprite's scissor box (u16s at 0x204 to 0x20A: left, top, right, bottom). Each
+# half's x scrolls between -256 and 0 and on as its camera pans, wrapping, so the strip's span moves with it: while the
+# left half's x is near 0 (the pan near the finish eases to rest at about -12 in one run) the strip starts right of
+# the window's left edge past 4:3 and leaves a black gap there (#225), and a right half's x under -139 would end it
+# short of the window's right edge at 16:9. So the left half's strip, x past -96, is drawn 256 to the left, and the
+# right half's, x under -96, 256 to the right: the same picture, still reaching the middle at 160, and each half's
+# strip now reaching the window's side up to an aspect ratio of 2.13. The right half's x came near 0 too in a run.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x80058714
-text = "{ float mp_hud_sprite_shift(uint8_t*); ctx->f4.fl += mp_hud_sprite_shift(rdram); }"
+text = "{ float mp_hud_sprite_shift(uint8_t*); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x3A) && (MEM_HU(0x4, ctx->r19) == 256) && (MEM_HU(0x6, ctx->r19) == 120)) { if ((MEM_HU(0x208, ctx->r18) <= 160) && (ctx->f4.fl > -96.0f)) { ctx->f4.fl -= 256.0f; } else if ((MEM_HU(0x204, ctx->r18) >= 160) && (ctx->f4.fl < -96.0f)) { ctx->f4.fl += 256.0f; } } ctx->f4.fl += mp_hud_sprite_shift(rdram); }"
 
 # The item a player uses carried out of their panel by their character's hand (hud.cpp, mp_hud_item_at and
 # mp_hud_hand_read). MBStatusItemPosSet(player, item, x, y) moves item number item, member item + 2 of the panel's
