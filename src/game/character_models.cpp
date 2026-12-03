@@ -17,9 +17,12 @@
 // 0x800A06BC (high, `c000l_0_DEF` to `c301l_0_DEF`, the medium's names too), and the low model's animation is the
 // character's motion 0xA3, the other two's 0xA4 (0x800A06FC's rows, by detail). The high model has no texture of the
 // low one's name, so HmfAnimCreate fails, -1, and the scene writes the animation's flags at entry -1 of its table,
-// D_800D1714_main, in the heap block before it (the party setup did, then crashed in the next HuMemMemoryAlloc). So
-// where the model is swapped, mp3_character_model_file reads motion 0xA4 for 0xA3, and us.toml's hook at
-// HmfAnimCreate's start asks mp3_character_face_name for the high table's name in place of a low one's.
+// D_800D1714_main, in the heap block before it (the party setup did, then crashed in the next HuMemMemoryAlloc). The
+// scene then sets the animation playing on the model with func_80032694_main(model, anim, 0, texture name), which looks
+// the name up among the textures loaded, and with no texture of the low name it fails too: the face never moves, and
+// shows the texture as stored, half shut for Luigi, Peach, Yoshi and Daisy in the party setup. So where the model is
+// swapped, mp3_character_model_file reads motion 0xA4 for 0xA3, and us.toml's hooks at the start of HmfAnimCreate and
+// func_80032694_main ask mp3_character_face_name for the high table's name in place of a low one's.
 //
 // A scene's models are swapped or not as a whole, from when the scene sets its 3D up (func_800222B0_main, whose start
 // mp3_character_models_setup is hooked to), since its models and their faces must agree. The game does that when a
@@ -148,7 +151,7 @@ extern "C" uint32_t mp3_character_model_file(uint8_t* rdram, uint32_t file) {
     return file;
 }
 
-// The texture name HmfAnimCreate looks for in place of the one asked for: a character's low model's face is the high
+// The texture name HmfAnimCreate and func_80032694_main look for in place of the one asked for: a character's low model's face is the high
 // one's.
 extern "C" gpr mp3_character_face_name(uint8_t* rdram, gpr name) {
     if (!swapping || name == 0) {

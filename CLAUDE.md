@@ -106,8 +106,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - **Character models.** Each character has a high, a medium and a low detail model, which a scene picks from main's
   table at 0x800A178C. The General tab's Character Models set to High Detail has `us.toml`'s hooks at the start of
   DataRead, DataReadTemp and DataReadNum read the high one's file for the other two, and the high one's face animation
-  for the low one's, and its hook at HmfAnimCreate's start the high one's face texture name, which the low model's
-  would not find in it (`src/game/character_models.cpp`). A scene keeps the option's value from when it sets its 3D up
+  for the low one's, and its hooks at the start of HmfAnimCreate and func_80032694_main (which sets a face's animation
+  playing) the high one's face texture name, which the low model's would not find in it
+  (`src/game/character_models.cpp`). A scene keeps the option's value from when it sets its 3D up
   (func_800222B0_main).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
