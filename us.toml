@@ -400,19 +400,21 @@ text = "{ void mp_model_tile_bounds(uint8_t*, gpr, gpr, gpr*, gpr, gpr*); mp_mod
 # Cheep Cheep Chase's course to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening):
 # each frame the minigame shows a piece of its course (wall, floor and water) only once it is within 700 of the
 # camera's target along the course (0x800D6AC4), and a prop within 1000, which ends just past 4:3's sides, so a wider
-# window showed black past them. Those two reaches stretched by as much as the picture is wider.
+# window showed black past them. Those reaches, and the ones behind the camera where the game hides them again, are
+# stretched by as much as the picture is wider; the water's are in patches/cheep_cheep_chase.c.
 # func_80108F78_cheep_cheep_chase, the course's pieces: 700.0 in f22.
 [[patches.hook]]
 func = "func_80108F78_cheep_cheep_chase"
 before_vram = 0x80108FE8
 text = "{ float mp_picture_widening(void); ctx->f22.fl *= mp_picture_widening(); }"
 
-# ... and hidden again once it is 1700 behind (f20), the other side of 4:3, where the game also moves the course on
-# (func_801091FC, left as it is): shown again (func_8001C258_main, a2 0) while it is within 1700 stretched.
+# ... and hidden again once it is 1700 behind (f20, added at 0x80109044), the other side of 4:3, where the game also
+# moves the piece it hides on to the course's front (func_801091FC): that reach stretched too, so a wider window's left
+# side keeps its piece until it is past it. Set again each piece, so the stretch is never doubled.
 [[patches.hook]]
 func = "func_80108F78_cheep_cheep_chase"
-before_vram = 0x8010906C
-text = "{ float mp_picture_widening(void); union { uint32_t u; float f; } piece, camera; piece.u = MEM_W(0x24, ctx->r16); camera.u = MEM_W(0x6AC4, (gpr)(int32_t)0x800D0000); if (piece.f < camera.f + 1700.0f * mp_picture_widening()) { ctx->r4 = MEM_H(0x0, ctx->r17); ctx->r5 = 4; ctx->r6 = 0; func_8001C258_main(rdram, ctx); } }"
+before_vram = 0x80109044
+text = "{ float mp_picture_widening(void); ctx->f20.fl = 1700.0f * mp_picture_widening(); }"
 
 # func_801090E0_cheep_cheep_chase, its last piece: 700.0 in f2.
 [[patches.hook]]
@@ -425,6 +427,18 @@ text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); 
 func = "func_80106AA0_cheep_cheep_chase"
 before_vram = 0x80106D68
 text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); }"
+
+# func_801067B0_cheep_cheep_chase, the braziers on the walkway: each shown once it is within 800 ahead of the camera's
+# target (a double in f2, loaded each brazier) and hidden 700 behind it (in f4), where the game moves it 3000 on.
+[[patches.hook]]
+func = "func_801067B0_cheep_cheep_chase"
+before_vram = 0x80106818
+text = "{ float mp_picture_widening(void); ctx->f2.d *= (double)mp_picture_widening(); }"
+
+[[patches.hook]]
+func = "func_801067B0_cheep_cheep_chase"
+before_vram = 0x80106854
+text = "{ float mp_picture_widening(void); ctx->f4.d *= (double)mp_picture_widening(); }"
 
 # Tidal Toss's knocked-out players past a wide window's sides (lib/mario-party-engine/src/aspect_ratio.cpp,
 # mp_picture_widening): a player knocked over the arena's rim (radius 690) slides on outward until it meets a round
