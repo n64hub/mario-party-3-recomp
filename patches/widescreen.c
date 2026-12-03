@@ -5,13 +5,10 @@
 // (src/overlays/ovl_80_shared_board/FA250.c, beside MBBackOffsetSet). A scene that splits the screen between players
 // (split_scenes) has each piece widened to the window's side (split_piece), its 3D on the engine's split screen's
 // projection and its scissor the engine's split screen's (camera_view_split_scissor, a pass of RT64's own with its edges
-// as origins, or from the window's centre where RT64 fits the pass to 4:3, as it does a quarter's, so that Frigid
-// Bridges' quarters reach the window's sides under the HUD placement 16:9 too), so an edge short of the screen's middle
-// (Motor Rooter's halves, 8 pixels short of it) is drawn where the piece's widened 3D ends; any other split screen stays
-// inside 4:3, as camera_view.c keeps it.
-// A half is drawn without the engine's triangle that has RT64 fit its pass to 4:3 (camera_view_split_fitted, off in
-// widescreen_overlay): in Mario Party 3 a fitted half's whole 3D was squeezed to 4:3 about the window's centre, Motor
-// Rooter's and Fowl Play's halves ending at 4:3's sides rather than reaching the HUD's or the window's.
+// as origins, or from the window's centre where RT64 fits the pass to 4:3, as it does a half's and a quarter's, so that
+// Motor Rooter's and Fowl Play's halves and Frigid Bridges' quarters reach the window's sides under the HUD placement
+// 16:9 too), so an edge short of the screen's middle (Motor Rooter's halves, 8 pixels short of it) is drawn where the
+// piece's widened 3D ends; any other split screen stays inside 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
 #include "game/camera.h"
@@ -285,10 +282,6 @@ void widescreen_overlay(s32 overlay) {
             split_scene = TRUE;
         }
     }
-    // @recomp The halves without the engine's triangle that has RT64 fit them to 4:3 (camera_view_split_fitted): in
-    // Mario Party 3 a fitted half's whole 3D is squeezed to 4:3, Motor Rooter's halves ending at 4:3's sides rather
-    // than the window's.
-    camera_view_split_fitted(FALSE);
     board_back_scene_widest(widest);
     recomp_picture_overscan(edges[0], edges[1], edges[2], edges[3]);
 }
