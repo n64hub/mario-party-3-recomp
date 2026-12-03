@@ -265,9 +265,8 @@ text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); void mp_h
 # winner, its size changing every game frame. RT64 paired one of the picture's rectangles with the frame before's and
 # drew it between the two sizes in the frames between the game's, and the rest at the new one, so a black line ran
 # down beside the winner's name, a black line across meeting it, and the pipes and bricks stood apart across them.
-# The function's span of the list is unpaired from the frame before while the
-# rectangle's size, its width and height as the caller truncates them, changes: a hook at its start, and one at its
-# one return.
+# The function's span of the list is unpaired from the frame before while the rectangle's size, its width and height as
+# the caller truncates them, changes: a hook at its start, and one at its one return.
 [[patches.hook]]
 func = "func_8010AD8C_toadstool_titan"
 before_vram = 0x8010AD8C
