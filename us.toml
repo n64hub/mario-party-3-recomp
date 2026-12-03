@@ -300,6 +300,35 @@ func = "func_8010AD8C_toadstool_titan"
 before_vram = 0x8010B4CC
 text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { uint32_t u; float f; } v[4]; for (int i = 0; i < 4; i++) { v[i].u = (uint32_t)MEM_W(i * 4, (gpr)(int32_t)0x8010EDA4); } uint32_t w = (uint32_t)((int32_t)v[2].f - (int32_t)v[0].f), h = (uint32_t)((int32_t)v[3].f - (int32_t)v[1].f); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010AD8C, (w << 16) | (h & 0xFFFF)); }"
 
+# Picking Panic's halves drawn where the game puts them as they move (lib/mario-party-engine/src/hud.cpp,
+# mp_hud_rescaled_start and mp_hud_rescaled_end), as Vine With Me's zoom is above. The minigame draws each team's half
+# as texture rectangles in its own code through gMainGfxPos (0x800D1FF4): func_80107A48_picking_panic the halves'
+# scenes (sky, clouds, canopy, trees), func_80109C00_picking_panic the band between them and what is drawn over them,
+# both placing them by a float at 0x8010EF78 (times 240: where the halves meet), which moves as the winners' half grows
+# to the whole screen at the end. RT64 paired some of those rectangles with the frame before's and drew them between
+# the two in the frames between the game's, and the rest where the game put them, so the winners' half showed a thin
+# black line down its sky and canopy with a step beside it. Each function's span of the list is unpaired from the
+# frame before while that float changes: a hook at its start, and one at its one return.
+[[patches.hook]]
+func = "func_80107A48_picking_panic"
+before_vram = 0x80107A48
+text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); }"
+
+[[patches.hook]]
+func = "func_80107A48_picking_panic"
+before_vram = 0x80109BF8
+text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78)); }"
+
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x80109C00
+text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); }"
+
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x8010B114
+text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78)); }"
+
 # Chance Time's machine drawn without lines as it drops in (lib/mario-party-engine/src/hud.cpp, mp_hud_loaded_start
 # and mp_hud_loaded_end). func_8010C994_chancetime(gfx) draws it through the display list's pointer at gfx (a0), 172
 # pixels wide in strips of 4 rows of 8-bit colour indices, and sizes each strip's tile a row taller than it loads: in
