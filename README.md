@@ -91,6 +91,10 @@ Party recomps. Each is Original by default, which plays as the console does:
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 
+Its Graphics tab ends with **Texture Filtering**, Original by default too. The game draws most of its sprites and
+backgrounds sharp, but some of them, and most 3D models, smoothed; Nearest draws every texture sharp, its pixels
+square, 3D models' too.
+
 ## Mods
 
 The desktop build loads N64Recomp mods (`.nrm`) made for it (`game_id = "marioparty3"`): in the launcher, before Start
