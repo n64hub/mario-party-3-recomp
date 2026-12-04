@@ -370,6 +370,24 @@ func = "func_8010C994_chancetime"
 before_vram = 0x8010CF70
 text = "{ void mp_hud_loaded_end(uint8_t*); mp_hud_loaded_end(rdram); }"
 
+# Spotlight Swim's light over the pool without a band across it between the game's frames
+# (lib/mario-party-engine/src/hud.cpp, mp_hud_rowed_start and mp_hud_rowed_end). func_8010BA6C_spotlight_swim(gfx)
+# draws it through the display list's pointer at gfx (a0) as 60 strips 320 pixels wide and 4 lines high, each loading
+# two rows of a 160 by 120 picture and drawn from a tile sized at rows 0 and 1: RT64 told the strips apart by their
+# texels alone, and as the lights moved it paired a strip with another a few dozen lines away that had held the same
+# texels in the frame before, so in a frame between the game's a band of strips was drawn on its way from there, a
+# bright line across the pool above it and a dark one below. Its span of the list has each strip's tile sized at the
+# rows it loaded, the same texels drawn: a hook at its start, and one after it stores the pointer back (0x8010BCF4).
+[[patches.hook]]
+func = "func_8010BA6C_spotlight_swim"
+before_vram = 0x8010BA6C
+text = "{ void mp_hud_rowed_start(uint8_t*, gpr); mp_hud_rowed_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010BA6C_spotlight_swim"
+before_vram = 0x8010BCF8
+text = "{ void mp_hud_rowed_end(uint8_t*); mp_hud_rowed_end(rdram); }"
+
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
 # (func_8006231C_main(gfx, alpha), out through 0x800623E8), and a shape wipe's rectangles around its square
 # (func_800636D8_main, with gfx in t0, from 0x80063F68, where it has set their colour).
