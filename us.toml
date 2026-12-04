@@ -165,6 +165,16 @@ func = "func_800579E4_main"
 before_vram = 0x80058714
 text = "{ float mp_hud_sprite_shift(uint8_t*); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x3A) && (MEM_HU(0x4, ctx->r19) == 256) && (MEM_HU(0x6, ctx->r19) == 120)) { if ((MEM_HU(0x208, ctx->r18) <= 160) && (ctx->f4.fl > -96.0f)) { ctx->f4.fl -= 256.0f; } else if ((MEM_HU(0x204, ctx->r18) >= 160) && (ctx->f4.fl < -96.0f)) { ctx->f4.fl += 256.0f; } } ctx->f4.fl += mp_hud_sprite_shift(rdram); }"
 
+# The minigame roulette's list (MBMgCallListExec_000F295C, its object in s2, the list's state in its work[0] at 0x4C and
+# the row its cursor is on in work[1] at 0x50, a timer before the spin, state 1) steps its hand (the group at
+# 0x80102C12) and the green highlight down the names a row at a time, and wraps from the last to the first: RT64 slid
+# both up the list in the frames between, over the middle name. The engine's mp_hud_cursor_at unpairs the game frame
+# the cursor leaps in (hud.cpp), told the row where the function returns, after the hand is placed.
+[[patches.hook]]
+func = "MBMgCallListExec_000F295C"
+before_vram = 0x800DF7D4
+text = "{ if ((int32_t)MEM_W(0x4C, ctx->r18) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_W(0x50, ctx->r18)); } }"
+
 # The item a player uses carried out of their panel by their character's hand (hud.cpp, mp_hud_item_at and
 # mp_hud_hand_read). MBStatusItemPosSet(player, item, x, y) moves item number item, member item + 2 of the panel's
 # group (its members' addresses from 0x10), whose place in the group is two floats at 0x48. The hand is the picture
@@ -781,3 +791,19 @@ func = "func_80117A3C_msetup"
 before_vram = 0x80117B78
 text = "{ float mp_picture_widening(void); static uint32_t written[3]; static float original[3]; int menu = (int16_t)MEM_H(0xE, ctx->r23); if (menu >= 0 && menu < 3) { union { uint32_t u; float f; } x; x.u = MEM_W(0x0, ctx->r2); if (x.u != written[menu]) { original[menu] = x.f; } if (original[menu] < -500.0f || original[menu] > 500.0f) { x.f = original[menu] * mp_picture_widening(); MEM_W(0x0, ctx->r2) = x.u; written[menu] = x.u; } } }"
 
+# Input Lag (lib/mario-party-engine/src/input_lag.cpp), Reduced by default. func_8000EBEC_main, the graphics thread's
+# loop, starts a frame at its own tick: its top waits until the frame's retraces (the count at D_800B19A0_main, 2) have
+# come since it last started (sltu v0, v0, v1 at 0x8000ECAC, the count in v1), counted apart from the main thread's
+# tick, so a frame's display lists could wait a retrace for it. Then it draws the frame and waits out the frame's other
+# retraces before it swaps it in: for (i = 1; i < the count; i++) osRecvMesg(retrace), its test at 0x8000EE70 (sltu v0,
+# s0, v0, the count in v0). At Reduced the count is 0 at both, so the loop takes a frame's display lists as soon as the
+# game sends them and swaps the frame in as soon as it is drawn; the main thread still paces the frames.
+[[patches.hook]]
+func = "func_8000EBEC_main"
+before_vram = 0x8000ECAC
+text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r3 = 0; }"
+
+[[patches.hook]]
+func = "func_8000EBEC_main"
+before_vram = 0x8000EE70
+text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 0; }"
