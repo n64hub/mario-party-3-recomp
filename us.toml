@@ -399,8 +399,11 @@ before_vram = 0x8010BCF8
 text = "{ void mp_hud_rowed_end(uint8_t*); mp_hud_rowed_end(rdram); }"
 
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
-# (func_8006231C_main(gfx, alpha), out through 0x800623E8), and a shape wipe's rectangles around its square
-# (func_800636D8_main, with gfx in t0, from 0x80063F68, where it has set their colour).
+# (func_8006231C_main(gfx, alpha), out through 0x800623E8), and a shape wipe (func_800636D8_main(gfx, size, alpha), the
+# circle and Locked Out's Boo, its type 12): its size, a float in a1, made larger as it starts for a picture wider than
+# 4:3, and, with gfx in t0, its draws (from 0x8006371C, past its whole-screen rectangle for a closed shape, to its end at
+# 0x800640E0) and its rectangles around its square (from 0x80063F68, where it has set their colour, with the square's
+# left and right edges in t3 and t4). It is Mario Party 1's func_8007420C, at the same offsets.
 # This game's star grid (type 2, func_800641C8_main(gfx, progress)) draws six square rings of 32 pixels round the
 # screen's centre twice, the star mask's texture rectangles then the colour's fill rectangles, each ring's alpha higher
 # than the one inside it, the outermost the columns at 4:3's left and right edges: its rings go on past 4:3 where its
@@ -431,8 +434,23 @@ text = "{ void mp_wipe_fill_end(uint8_t*, gpr); mp_wipe_fill_end(rdram, ctx->r5)
 
 [[patches.hook]]
 func = "func_800636D8_main"
+before_vram = 0x800636D8
+text = "{ gpr mp_wipe_shape_scale(uint8_t*, gpr); ctx->r5 = mp_wipe_shape_scale(rdram, ctx->r5); }"
+
+[[patches.hook]]
+func = "func_800636D8_main"
+before_vram = 0x8006371C
+text = "{ void mp_wipe_shape_start(uint8_t*, gpr); mp_wipe_shape_start(rdram, ctx->r8); }"
+
+[[patches.hook]]
+func = "func_800636D8_main"
 before_vram = 0x80063F68
-text = "{ void mp_wipe_sides(uint8_t*, gpr); mp_wipe_sides(rdram, ctx->r8); }"
+text = "{ void mp_wipe_square_sides(uint8_t*, gpr, gpr, gpr); mp_wipe_square_sides(rdram, ctx->r8, ctx->r11, ctx->r12); }"
+
+[[patches.hook]]
+func = "func_800636D8_main"
+before_vram = 0x800640E0
+text = "{ void mp_wipe_shape_end(uint8_t*, gpr); mp_wipe_shape_end(rdram, ctx->r8); }"
 
 [[patches.hook]]
 func = "func_800641C8_main"
