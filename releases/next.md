@@ -1,0 +1,3 @@
+**Fixed:**
+
+- In Locked Out with Expand, the Boo that closes and opens the picture between rooms keeps its round outline. It was cut off by straight upright edges as it shrank and grew, since only the shape's 4:3 middle was sized and drawn for the wider window. It is now made as wide as the picture and drawn whole, as Mario Party's own circle wipe already was. Checked at 1920x1080 through the wipes of a whole round: on v0.2.50, 10 of 15 frames of the Boo partly closed ended in a straight edge 98 to 322 lines tall (of 540 in the capture), and with this none, the tallest end of the shape 56 lines ([#230](https://github.com/n64hub/mario-party-3-recomp/issues/230), thanks to clintosfan).
