@@ -151,10 +151,19 @@ text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(r
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at
 # 0x80058710 and takes 160 from it for the matrix's translation, so that x is moved as far as hud.cpp aligns the
 # sprite's rectangles.
+# Fowl Play (omovl 0x3A) draws its sky and hills this way too, a picture 256 by 120 (s3 holds the sprite's picture, s2
+# the sprite) in each half of the screen as a strip 512 wide from the sprite's x, the picture repeating every 256
+# across it, cut to the half by the sprite's scissor box (u16s at 0x204 to 0x20A: left, top, right, bottom). Each
+# half's x scrolls between -256 and 0 and on as its camera pans, wrapping, so the strip's span moves with it: while the
+# left half's x is near 0 (the pan near the finish eases to rest at about -12 in one run) the strip starts right of
+# the window's left edge past 4:3 and leaves a black gap there (#225), and a right half's x under -139 would end it
+# short of the window's right edge at 16:9. So the left half's strip, x past -96, is drawn 256 to the left, and the
+# right half's, x under -96, 256 to the right: the same picture, still reaching the middle at 160, and each half's
+# strip now reaching the window's side up to an aspect ratio of 2.13. The right half's x came near 0 too in a run.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x80058714
-text = "{ float mp_hud_sprite_shift(uint8_t*); ctx->f4.fl += mp_hud_sprite_shift(rdram); }"
+text = "{ float mp_hud_sprite_shift(uint8_t*); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x3A) && (MEM_HU(0x4, ctx->r19) == 256) && (MEM_HU(0x6, ctx->r19) == 120)) { if ((MEM_HU(0x208, ctx->r18) <= 160) && (ctx->f4.fl > -96.0f)) { ctx->f4.fl -= 256.0f; } else if ((MEM_HU(0x204, ctx->r18) >= 160) && (ctx->f4.fl < -96.0f)) { ctx->f4.fl += 256.0f; } } ctx->f4.fl += mp_hud_sprite_shift(rdram); }"
 
 # The item a player uses carried out of their panel by their character's hand (hud.cpp, mp_hud_item_at and
 # mp_hud_hand_read). MBStatusItemPosSet(player, item, x, y) moves item number item, member item + 2 of the panel's
@@ -360,6 +369,24 @@ text = "{ void mp_hud_loaded_start(uint8_t*, gpr); mp_hud_loaded_start(rdram, ct
 func = "func_8010C994_chancetime"
 before_vram = 0x8010CF70
 text = "{ void mp_hud_loaded_end(uint8_t*); mp_hud_loaded_end(rdram); }"
+
+# Spotlight Swim's light over the pool without a band across it between the game's frames
+# (lib/mario-party-engine/src/hud.cpp, mp_hud_rowed_start and mp_hud_rowed_end). func_8010BA6C_spotlight_swim(gfx)
+# draws it through the display list's pointer at gfx (a0) as 60 strips 320 pixels wide and 4 lines high, each loading
+# two rows of a 160 by 120 picture and drawn from a tile sized at rows 0 and 1: RT64 told the strips apart by their
+# texels alone, and as the lights moved it paired a strip with another a few dozen lines away that had held the same
+# texels in the frame before, so in a frame between the game's a band of strips was drawn on its way from there, a
+# bright line across the pool above it and a dark one below. Its span of the list has each strip's tile sized at the
+# rows it loaded, the same texels drawn: a hook at its start, and one after it stores the pointer back (0x8010BCF4).
+[[patches.hook]]
+func = "func_8010BA6C_spotlight_swim"
+before_vram = 0x8010BA6C
+text = "{ void mp_hud_rowed_start(uint8_t*, gpr); mp_hud_rowed_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010BA6C_spotlight_swim"
+before_vram = 0x8010BCF8
+text = "{ void mp_hud_rowed_end(uint8_t*); mp_hud_rowed_end(rdram); }"
 
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
 # (func_8006231C_main(gfx, alpha), out through 0x800623E8), and a shape wipe (func_800636D8_main(gfx, size, alpha), the
