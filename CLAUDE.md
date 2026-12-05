@@ -75,7 +75,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 -  **Drawing.** RT64 interpolates the game's frames to the display's rate. The game's display lists have no tags of
   their own: `us.toml`'s hooks in the model walk and the draw of its queue tag each 3D model's parts with an ID of their
   own, through lib/mario-party-engine's `src/model_ids.cpp`, and RT64 pairs whatever else the game draws by itself,
-  a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. A textured part
+  a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. A texrect that steps a texture is drawn at the quarter
+  pixels the game puts it at, with RT64_SUBPIXEL_TEXRECTS on in `CMakeLists.txt` for the desktop and the page alike
+  (Bobbing Bow-loons' brick wall, issue 137). A textured part
   loads its piece of a texture no further than the texture's last column and row, through `us.toml`'s hook in
   func_800260F0_main and the engine's `src/model_textures.cpp` (the RESULTS rank boxes' bevel, 1st to 4th and WON!). The
   game draws a frame in several RSP tasks, which RT64 interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on
