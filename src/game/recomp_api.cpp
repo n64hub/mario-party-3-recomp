@@ -1,3 +1,7 @@
+#ifndef gEXMatrixGroupDecomposedNormal
+#define gEXMatrixGroupDecomposedNormal(pkt, id, push, type, edit) ((void)0)
+#endif
+
 #ifndef G_MTX_MODELVIEW
 #define G_MTX_MODELVIEW 0x00
 #endif
