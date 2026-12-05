@@ -1,0 +1,3 @@
+**Fixed:**
+
+- In Frigid Bridges, a quarter of the split screen (most often Daisy's, bottom right) no longer flashes black for one frame while its water still shows, and a quarter's water no longer turns opaque for one frame. Above 30 FPS, the frames drawn between the game's own sometimes split one of the game's frames in two and drew the second part on its own, so for that frame the quarter had only its water, or its water over nothing. Each frame is now drawn whole. In 4-minute races on Direct3D 12, one such frame showed up in a build without the fix, and none in two runs with it; v0.2.52 had 2, 0 and 3 in three runs ([#135](https://github.com/n64hub/mario-party-3-recomp/issues/135), thanks to clintosfan).
