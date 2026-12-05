@@ -1,3 +1,7 @@
+#ifndef G_MTX_MODELVIEW
+#define G_MTX_MODELVIEW 0x00
+#endif
+
 // The natives the patches call (patches/syms.ld gives each a dummy address that N64Recomp turns into a call by name).
 // The process scheduler's are lib/mario-party-engine's src/process_threads.cpp.
 
