@@ -251,34 +251,6 @@ func = "func_8010A160_parasol_plummet"
 before_vram = 0x8010A430
 text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACCA, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACD4, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACDE, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACA8, 12, basic, groups, 0x10); }"
 
-[[patches.hook]]
-func = "func_801093D4_parasol_plummet"
-before_vram = 0x80109418
-text = "{ void func_8001C258_main(uint8_t*, recomp_context*); float y = *(float*)&MEM_W(0x4, ctx->r16); gpr mdl_ptr = (gpr)(int32_t)MEM_W(0x40, ctx->r17); int16_t mdl = (int16_t)MEM_H(0x0, mdl_ptr); gpr a0 = ctx->r4, a1 = ctx->r5, a2 = ctx->r6; ctx->r4 = mdl; ctx->r5 = 4; ctx->r6 = (y > 265.0f) ? 4 : 0; func_8001C258_main(rdram, ctx); ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; }"
-
-[[patches.hook]]
-func = "func_801093D4_parasol_plummet"
-before_vram = 0x801095B8
-text = "{ ctx->f0.fl = -40.0f; }"
-
-# Parasol Plummet 3D cloud hooks: promote the 5 cloud sprites (0x8010ACF0) to real 3D matrix/polygon
-# sprites via HuSprAttrSet(..., 0x20004000), preserve subpixel float (x, y) from the cloud state struct ($s0),
-# and re-apply float (x, y) to sprite+0x48/0x4C after esprite's integer func_80054904_main runs.
-[[patches.hook]]
-func = "func_801086F0_parasol_plummet"
-before_vram = 0x80108860
-text = "{ void HuSprAttrSet(uint8_t*, recomp_context*); void mp_parasol_cloud_spawn(uint8_t*, gpr); int32_t slot = (int32_t)MEM_W(0x18, ctx->r16); if (slot >= 0 && slot < 5) { uint16_t eslot = MEM_HU(slot * 2, (gpr)(int32_t)0x8010ACF0); gpr base = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); if (eslot < 512 && base != 0) { int16_t gid = (int16_t)MEM_H(0x4, base + eslot * 0x24); if (gid >= 0) { gpr a0 = ctx->r4, a1 = ctx->r5, a2 = ctx->r6, v0 = ctx->r2; ctx->r4 = gid; ctx->r5 = 0; ctx->r6 = (gpr)(int32_t)0x20004000; HuSprAttrSet(rdram, ctx); ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; ctx->r2 = v0; } } mp_parasol_cloud_spawn(rdram, ctx->r16); } }"
-
-[[patches.hook]]
-func = "func_80108878_parasol_plummet"
-before_vram = 0x8010897C
-text = "{ void mp_parasol_cloud_pos(uint8_t*, gpr); mp_parasol_cloud_pos(rdram, ctx->r16); }"
-
-[[patches.hook]]
-func = "func_8000BA30_main"
-before_vram = 0x8000BAA4
-text = "{ void mp_parasol_cloud_apply_pos(uint8_t*, int32_t, int32_t); mp_parasol_cloud_apply_pos(rdram, (int32_t)(uint16_t)ctx->r18, (int32_t)(int16_t)ctx->r17); }"
-
 
 # Water Whirled's lap panels (mp_hud_side_group, mp_hud_side_sprites). func_80108DF8_water_whirled makes each player's
 # panel (s4 the player) round the 4:3 corner its two tables give it, copied to sp+0x10 and sp+0x30 (x the first word of
