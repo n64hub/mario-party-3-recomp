@@ -11,6 +11,7 @@
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
+#include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "marioparty3.h"
 
 void marioparty::init_config() {
@@ -28,6 +29,7 @@ void marioparty::init_config() {
     marioparty::add_character_models_option(general);
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
+    mp_texture_filter::default_nearest(graphics);
     mp_input_lag::add(graphics);
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
