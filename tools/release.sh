@@ -198,6 +198,10 @@ publish)
     done
     pdb="out/$name-windows-x64.pdb"
     [ "$(cat "$pdb.commit" 2> /dev/null)" = "$commit" ] || { echo "no $pdb from $commit: run tools/release.sh windows" >&2; exit 1; }
+    # It names no folder of a machine (CMakeLists.txt maps them away), which would name its account: not this checkout's.
+    for d in "$PWD" "$(pwd -W 2> /dev/null || true)" /home/; do
+        [ -z "$d" ] || ! grep -a -q -F "$d" "$pdb" || { echo "$pdb names a folder of the machine that built it ($d)" >&2; exit 1; }
+    done
     gh release create "$tag" "${files[@]}" "$pdb" --target "$commit" --title "Mario Party 3: Recompiled $tag" \
         --notes-file "$notes" "${kind[@]}"
     ;;
