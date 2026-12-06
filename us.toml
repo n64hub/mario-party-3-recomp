@@ -712,20 +712,25 @@ text = "ctx->f2.fl = 1873.5f;"
 # on the same row. RT64 draws them where they are, and at a higher resolution the gap is a thin line of sky across the
 # dirt (issue 274). The models are placed 3294 apart and put back 6588 behind instead, so each one's track reaches
 # about a unit over the next one's.
+# The far one's far end, 1648 ahead of the start just before the near one is put back, comes into view at the top of
+# the picture while the camera still looks along the track at START: a band of sky that grows for about ten frames
+# until the near one is put back (issue 274's blue shape). Both are placed 600 further ahead and put back once 2696
+# past the start instead, so the far end stays 2246 ahead or more, out of view, and the near one's near end, 1050
+# behind the start or more, still under the camera.
 [[patches.hook]]
 func = "func_80106CDC_end_of_the_line"
 before_vram = 0x80107AAC
-text = "ctx->f0.fl = 1647.0f;"
+text = "ctx->f0.fl = 1047.0f;"
 
 [[patches.hook]]
 func = "func_80106CDC_end_of_the_line"
 before_vram = 0x80107AC0
-text = "ctx->f0.fl = -1647.0f;"
+text = "ctx->f0.fl = -2247.0f;"
 
 [[patches.hook]]
 func = "func_801069D8_end_of_the_line"
 before_vram = 0x80106A68
-text = "ctx->f20.fl = 6588.0f;"
+text = "ctx->f20.fl = 6588.0f; ctx->f22.fl = 2696.0f;"
 
 # M.P.I.Q.'s stalks: under each player's cap, a number segment for each point, three of them 50 apart (at -44, 6 and 56,
 # func_80108178_mpiq, on a column below them), each grown to a height scale of 2 by 0.2 a frame once it is won
