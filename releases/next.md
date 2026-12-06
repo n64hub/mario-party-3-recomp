@@ -1,3 +1,7 @@
+**New:**
+
+- If the game crashes on Windows, it no longer just freezes for a few seconds and closes without a word. It writes two files into its config folder, `crash-<date>-<time>.txt` (what went wrong and where) and `crash-<date>-<time>.dmp` (a snapshot of the game at that moment), and a box names both before the game closes. The Windows build's debug information is now published beside the zip as a `.pdb` (you don't need it to play), so a report can be read down to the function and line that failed. If it happens to you, please attach both files to an issue with a few words about what was on screen.
+
 **Fixed:**
 
 - In a board's View Map at 16:9 and wider, the characters no longer vanish near the window's side while you pan, leaving their shadows behind. In Chilly Waters, Yoshi and Peach went from the right of the picture whenever every character stood past the old 4:3 edge, since the renderer skipped the whole group of characters when none of it was inside 4:3; they now stay drawn out to the window's edge, as the board does. Checked at 2340x1234 with Peach stepped right across the edge: without this change she was gone from five steps on, only her shadow left (about 5,300 changed pixels in that corner against the empty board), and with it she is drawn at every step (about 7,500) ([#238](https://github.com/n64hub/mario-party-3-recomp/issues/238), thanks to clintosfan).
