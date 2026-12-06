@@ -705,6 +705,28 @@ func = "func_80105FA0_river_raiders"
 before_vram = 0x80105FFC
 text = "ctx->f2.fl = 1873.5f;"
 
+# End of the Line's track: in each player's view, two models of the same stretch of dirt, ties and rails, placed 3296
+# apart (at 1648 and -1648, func_80106CDC_end_of_the_line, from 0x80107A9C), each moved about 37 towards the camera a
+# frame and put back 6592 behind once it is 3296 past the start (func_801069D8_end_of_the_line). Each one's track ends
+# about a unit short of the next one's, so on the console's screen the gap is under a pixel deep and both edges land
+# on the same row. RT64 draws them where they are, and at a higher resolution the gap is a thin line of sky across the
+# dirt (issue 274). The models are placed 3294 apart and put back 6588 behind instead, so each one's track reaches
+# about a unit over the next one's.
+[[patches.hook]]
+func = "func_80106CDC_end_of_the_line"
+before_vram = 0x80107AAC
+text = "ctx->f0.fl = 1647.0f;"
+
+[[patches.hook]]
+func = "func_80106CDC_end_of_the_line"
+before_vram = 0x80107AC0
+text = "ctx->f0.fl = -1647.0f;"
+
+[[patches.hook]]
+func = "func_801069D8_end_of_the_line"
+before_vram = 0x80106A68
+text = "ctx->f20.fl = 6588.0f;"
+
 # M.P.I.Q.'s stalks: under each player's cap, a number segment for each point, three of them 50 apart (at -44, 6 and 56,
 # func_80108178_mpiq, on a column below them), each grown to a height scale of 2 by 0.2 a frame once it is won
 # (func_80108494_mpiq). A segment's origin is at its bottom, and at that scale it is about 3 short of the next one, so
