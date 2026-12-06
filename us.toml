@@ -733,6 +733,19 @@ func = "func_801069D8_end_of_the_line"
 before_vram = 0x80106A68
 text = "ctx->f20.fl = 6588.0f; ctx->f22.fl = 2941.0f;"
 
+# At a fork, each view's track is one of those models at 0 and the fork's model 3296 ahead of it, with the sign over
+# its branches 3150 ahead (func_80106CDC_end_of_the_line, from 0x801071CC), the same gap between them. The fork's
+# model and its sign are placed 2 nearer, 3294 and 3148 ahead.
+[[patches.hook]]
+func = "func_80106CDC_end_of_the_line"
+before_vram = 0x80107200
+text = "ctx->r7 = (gpr)(int32_t)0xC54DE000;"
+
+[[patches.hook]]
+func = "func_80106CDC_end_of_the_line"
+before_vram = 0x8010722C
+text = "ctx->r7 = (gpr)(int32_t)0xC544C000;"
+
 # M.P.I.Q.'s stalks: under each player's cap, a number segment for each point, three of them 50 apart (at -44, 6 and 56,
 # func_80108178_mpiq, on a column below them), each grown to a height scale of 2 by 0.2 a frame once it is won
 # (func_80108494_mpiq). A segment's origin is at its bottom, and at that scale it is about 3 short of the next one, so
