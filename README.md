@@ -91,9 +91,9 @@ Party recomps. Each is Original by default, which plays as the console does:
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 
-Its Graphics tab ends with **Texture Filtering**, Original by default too. The game draws most of its sprites and
-backgrounds sharp, but some of them, and most 3D models, smoothed; Nearest draws every texture sharp, its pixels
-square, 3D models' too.
+Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
+3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and
+most 3D models, smoothed.
 
 ## Mods
 

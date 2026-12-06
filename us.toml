@@ -109,7 +109,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -124,7 +124,7 @@ text = "if (ctx->r2 == 0) { float mp_hud_sprite_left(uint8_t*); float mp_hud_spr
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800589B8
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); }"
 
 # func_8004BCE4_main(object) draws a picture behind the scene from its camera's viewport (four floats at 0x90 of the
 # camera at 0x30, left, top, right and bottom): its sprite group's (an s16 at 0x0, HuSprGrpData at 0x800CDD70) first
@@ -238,24 +238,19 @@ func = "func_8010A5E4_rockin_raceway"
 before_vram = 0x8010A664
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int16_t)ctx->r19); }"
 
-# Parasol Plummet's vines and coin counters, basic sprites (lib/marioparty3's esprite.c: InitEspriteSlot, its index
-# back in v0; the sprites, 0x24 bytes each, at the pointer at 0x800CD1DC, each one a group of the sprite manager, its
-# index at 0x4 and its x at 0xA). func_801089E0_parasol_plummet makes the two vines up the screen's sides, three
-# pieces each, piece i (s2) the left one's for i < 3, centred at x 24, and the right one's at 296: drawn at the side of
-# the window their x is on (mp_hud_side_group), so in a wide window they climb its edges, not 4:3's, with no bare wall
-# outside them and their outer leaves no longer cut off at 4:3's edges. func_8010A160_parasol_plummet makes each
-# player's face, coin, x and three digits at a corner of 4:3 and puts them there (their indexes at 0x8010ACCA,
-# 0x8010ACD4, 0x8010ACDE, four of each, and the digits' at 0x8010ACA8, twelve), drawn at the window's corners
-# (mp_hud_side_sprites) from 0x8010A430, after its last player.
-[[patches.hook]]
-func = "func_801089E0_parasol_plummet"
-before_vram = 0x80108AF0
-text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)ctx->r18 < 3 ? 24 : 296); } }"
+# Parasol Plummet's coin counters, basic sprites (lib/marioparty3's esprite.c: InitEspriteSlot, the sprites 0x24 bytes
+# each at the pointer at 0x800CD1DC, each one a group of the sprite manager, its index at 0x4 and its x at 0xA). The
+# two side vines stay at x 24 and 296 so the 3D Hammer Bros. sit on them, with mp_hud_sprite_reach_float keeping their
+# outer leaves uncut past 4:3's edges. func_8010A160_parasol_plummet makes each player's face, coin, x and three digits
+# at a corner of 4:3 and puts them there (their indexes at 0x8010ACCA, 0x8010ACD4, 0x8010ACDE, four of each, and the
+# digits' at 0x8010ACA8, twelve), drawn at the window's corners (mp_hud_side_sprites) from 0x8010A430, after its last
+# player.
 
 [[patches.hook]]
 func = "func_8010A160_parasol_plummet"
 before_vram = 0x8010A430
 text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACCA, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACD4, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACDE, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACA8, 12, basic, groups, 0x10); }"
+
 
 # Water Whirled's lap panels (mp_hud_side_group, mp_hud_side_sprites). func_80108DF8_water_whirled makes each player's
 # panel (s4 the player) round the 4:3 corner its two tables give it, copied to sp+0x10 and sp+0x30 (x the first word of

@@ -91,7 +91,11 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     // is drawn, ends with a call of D_800A09C8_main after this scissor, a list that sets the clip ratio
     // (gSPClipRatio(FRUSTRATIO_2)) among the RSP's and RDP's modes, and RT64 counts a clip ratio set as a new viewport:
     // under a sideways wipe the characters and the things on the board were squeezed into 4:3. The list called here,
-    // the wipe's triangle of no area after it, and the list's end (camera_view_span_after).
+    // the wipe's triangle of no area after it, and the list's end (camera_view_span_after). Each of a board's layers,
+    // which the game sends the RSP as a task of its own (func_800250D4_main), calls this list first, and RT64 skips a
+    // task that draws nothing inside 4:3: the View Map's characters, panned past 4:3's right edge together, went from
+    // the window while their shadows stayed. So a widened camera's list has a triangle of no area by the screen's middle
+    // after that list too.
     if (recomp_camera_list_ends()) {
         camera_view_span_after(dispList, D_800A09C8_main);
     }
