@@ -142,6 +142,13 @@ set(RT64_INTERPOLATE_RECT_SCROLLS ON)
 # full-width strips the game re-cuts every game frame as its intro zooms out, stepped unevenly and its bricks shifted
 # against the towers (issue 137). Off by default, on here and on the page alike.
 set(RT64_SUBPIXEL_TEXRECTS ON)
+# A texrect's texture steps a native pixel at a time from the rect's own first texcoords, as the console steps it, not
+# on the screen's grid of native pixels, as with Emscripten (RT64_RECT_OWN_PIXEL_GRID): on that grid a rect that
+# RT64_INTERPOLATE_RECT_SCROLLS slides between game frames kept its texels where they were until its edge crossed a
+# native pixel, so the picture inside it moved a whole line at a time. Parasol Plummet's sky, strips as wide as the
+# screen that the game moves up every game frame, moved its clouds a little in the frames between and jumped the rest
+# of the way at each game frame (issue 262).
+set(RT64_RECT_OWN_PIXEL_GRID ON)
 # A scene of the game frame before is paired with one of this frame only where their first projections' matrix groups
 # have the same ID, as with Emscripten (RT64_PAIR_SCENES_BY_ID): each piece of a split screen has its camera's own
 # (the engine's camera_view.c), and paired by whichever camera differed least, a frame between the game's in Frigid
