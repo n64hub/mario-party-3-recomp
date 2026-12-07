@@ -80,7 +80,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   own, through lib/mario-party-engine's `src/model_ids.cpp`, and RT64 pairs whatever else the game draws by itself,
   a texrect the game moves (the file select's glove) too, with RT64_INTERPOLATE_RECT_SCROLLS on as with Emscripten. A texrect that steps a texture is drawn at the quarter
   pixels the game puts it at, with RT64_SUBPIXEL_TEXRECTS on in `CMakeLists.txt` for the desktop and the page alike
-  (Bobbing Bow-loons' brick wall, issue 137). A textured part
+  (Bobbing Bow-loons' brick wall, issue 137), and its texture steps from the rect's own first texcoords, not the
+  screen's grid of native pixels, with RT64_RECT_OWN_PIXEL_GRID on: a rect slid between game frames carries its texels
+  along (Parasol Plummet's sky, issue 262). A textured part
   loads its piece of a texture no further than the texture's last column and row, through `us.toml`'s hook in
   func_800260F0_main and the engine's `src/model_textures.cpp` (the RESULTS rank boxes' bevel, 1st to 4th and WON!). The
   game draws a frame in several RSP tasks, which RT64 interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on
