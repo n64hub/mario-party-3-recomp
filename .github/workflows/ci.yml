@@ -174,7 +174,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: No ROM data tracked, TOML parses, Python compiles
+      - name: No ROM data tracked, TOML parses, Python compiles, minigames doc matches widescreen.c
         run: python -I tools/ci/check_repo.py
       # Called from the engine: its commit in place of the one this repo pins, for the cache key and the submodule update.
       - name: The engine at the commit under test
