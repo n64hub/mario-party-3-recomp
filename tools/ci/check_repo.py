@@ -5,9 +5,13 @@
    any file big enough to be a RAM or ROM dump.
 2. Every tracked .toml parses.
 3. Every tracked Python file compiles (most tools read the ROM at import, so they can't be run).
+4. docs/minigames.md's Widescreen column agrees with patches/widescreen.c: a row says "4:3" exactly when its overlay
+   is in overlays_4x3, and "narrower: N" exactly when it is in short_scenes at N, so a change to either list is a
+   change to the doc's row in the same commit.
 
     py -3 -I tools/ci/check_repo.py
 """
+import re
 import subprocess
 import sys
 import tomllib
@@ -29,6 +33,31 @@ FONT_EXTENSIONS = {".otf", ".ttf"}
 def tracked_files() -> list[str]:
     out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True).stdout
     return [p for p in out.decode().split("\0") if p]
+
+
+def minigames_doc_errors() -> list[str]:
+    widescreen = (ROOT / "patches/widescreen.c").read_text(encoding="utf-8")
+    held = re.search(r"overlays_4x3\[\] = \{([^}]*)\}", widescreen)
+    short = re.search(r"short_scenes\[\] = \{(.*?)^\};", widescreen, re.S | re.M)
+    if not held or not short:
+        return ["patches/widescreen.c: overlays_4x3 or short_scenes not found, so docs/minigames.md can't be checked"]
+    held = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", held.group(1))}
+    short = {int(o, 16): float(a) for o, a in re.findall(r"\{\s*(0x[0-9A-Fa-f]+),\s*([0-9.]+)f\s*\}", short.group(1))}
+    errors = []
+    rows = re.findall(r"^\| [^|]*\((0x[0-9A-Fa-f]+)\) \| ([^|]*?) \|", (ROOT / "docs/minigames.md").read_text(encoding="utf-8"), re.M)
+    if not rows:
+        return ["docs/minigames.md: no minigame rows found"]
+    for overlay, cell in rows:
+        overlay = int(overlay, 16)
+        where = f"docs/minigames.md: overlay 0x{overlay:02X}"
+        cap = re.match(r"narrower: ([0-9.]+)", cell)
+        if cell.startswith("4:3") != (overlay in held):
+            errors.append(f"{where} says {cell!r}, but it is {'' if overlay in held else 'not '}in overlays_4x3")
+        if overlay in short and (not cap or float(cap.group(1)) != short[overlay]):
+            errors.append(f"{where} says {cell!r}, but short_scenes draws it to {short[overlay]}")
+        if cap and overlay not in short:
+            errors.append(f"{where} says {cell!r}, but it is not in short_scenes")
+    return errors
 
 
 def main() -> int:
@@ -56,6 +85,7 @@ def main() -> int:
                 compile(path.read_bytes(), rel, "exec")
             except SyntaxError as e:
                 errors.append(f"{rel}:{e.lineno}: {e.msg}")
+    errors += minigames_doc_errors()
     for e in errors:
         print(e, file=sys.stderr)
     return 1 if errors else 0
