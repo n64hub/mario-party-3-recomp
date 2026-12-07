@@ -258,8 +258,11 @@ static const OverscanScene overscan_scenes[] = {
 // piece's 3D seeing further to its outer side and the lines between them the game's, rather than drawn inside 4:3 with
 // black at the window's sides.
 // - 0x24, Frigid Bridges: its four players' quarters, x 1 to 159 and 161 to 319, y 1 to 119 and 121 to 239.
-// - 0x33, End of the Line: its two views side by side, then its finish shot, a camera from x 1 to 320 widened as the
-//   whole screen (split_edges): drawn from x 1, it left a black column at 4:3's left edge.
+// - 0x33, End of the Line: its two views side by side, x 0 to 159 and 161 to 320, the line the game draws between them
+//   kept in the window's middle; then its finish shot, the winner's view slid out to the whole screen, a camera from x
+//   1 to 320 widened as the whole screen (split_edges), the line, slid to the screen's side with it, not drawn there
+//   (us.toml's hook in func_8010B640_end_of_the_line). Drawn from x 1, and with the line at x 0, it left a black
+//   column at 4:3's left edge.
 // - 0x36, Motor Rooter: the solo player's half, x 0 to 152, and the team's, 168 to 320, the lightning strip the game
 //   draws in the 16 pixels between them kept in the window's middle.
 // - 0x3A, Fowl Play: its two halves, x 0 to 160 and 160 to 320, and the wooden post the game draws over where they
