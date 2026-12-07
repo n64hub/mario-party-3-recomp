@@ -69,7 +69,7 @@ issues.
 | Eye Sore (0x30) | 4:3: four views | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eye+Sore%22) |
 | Vine With Me (0x31) | 4:3: stacked halves | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Vine+With+Me%22) |
 | Popgun Pick-Off (0x32) | 4:3: 2D sky and hills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Popgun+Pick-Off%22) |
-| End of the Line (0x33) | 4:3: finish shot's black column | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22End+of+the+Line%22) |
+| End of the Line (0x33) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22End+of+the+Line%22) |
 | Bowser Toss (0x34) | 4:3: stacked halves | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bowser+Toss%22) |
 | Baby Bowser Bonkers (0x35) | 4:3: lava pit 4:3 wide | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Baby+Bowser+Bonkers%22) |
 | Motor Rooter (0x36) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Motor+Rooter%22) |
