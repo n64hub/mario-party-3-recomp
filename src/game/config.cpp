@@ -7,12 +7,33 @@
 
 #include <filesystem>
 
+#include "recomp.h"
 #include "recompui/config.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "marioparty3.h"
+
+
+namespace {
+    enum class Bg2DMode {
+        ZoomToFill,
+        Original4x3,
+        OptionCount
+    };
+    const std::vector<recomp::config::ConfigOptionEnumOption> bg_2d_options = {
+        {Bg2DMode::ZoomToFill, "ZoomToFill", "Zoom to Fill"},
+        {Bg2DMode::Original4x3, "Original4x3", "4:3"},
+    };
+    const std::string bg_2d_option = "bg_2d_mode";
+}
+
+extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    auto value = recompui::config::get_graphics_config().get_option_value(bg_2d_option);
+    ctx->r2 = (static_cast<Bg2DMode>(std::get<uint32_t>(value)) == Bg2DMode::ZoomToFill) ? 1 : 0;
+}
 
 void marioparty::init_config() {
     std::filesystem::path app_dir = recompui::file::get_app_folder_path();
@@ -31,6 +52,15 @@ void marioparty::init_config() {
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
     mp_texture_filter::default_nearest(graphics);
     mp_input_lag::add(graphics);
+    graphics.add_enum_option(
+        bg_2d_option,
+        "2D Backgrounds",
+        "How 320x240 2D backgrounds (board events and intros) are displayed in widescreen.<br/>"
+        "<b>Zoom to Fill:</b> zooms 2D backgrounds to fill the widescreen viewport. "
+        "<b>4:3:</b> keeps original 4:3 pillarboxing.",
+        bg_2d_options,
+        Bg2DMode::ZoomToFill
+    );
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
     recompui::config::finalize();
