@@ -39,4 +39,19 @@ void SetAutoReadController(void);
 #define PAD_LOCK_MESG D_800ABFB8_main
 #define PAD_CONTROLLERS gNumOfControllers
 
+// The swap-chain thread's tasks (src/graphics.c), and the microcodes in the table main.c gives it (D_800A125C_main):
+// 0 F3DEX2, 1 F3DEX2.NoN and 2 F3DLX2.Rej, the 3D's, then S2DEX2 and L3DEX2. Of the 3D's, only F3DEX2 clips at the
+// near plane: a Rej microcode's reject box has no near plane (RT64_REJ_WITHOUT_NEAR_CLIP in CMakeLists.txt).
+#include "graphics.h"
+extern OSMesgQueue gSwapChainMesgQueue;
+extern s16 gSwapChainMesgTotal;
+graphicsMessage* func_8000EF10_main(void);
+
+#define GFX_TASK_SEND func_8000EF64_main
+#define GFX_TASK_NEXT func_8000EF10_main
+#define GFX_TASK_QUEUE gSwapChainMesgQueue
+#define GFX_TASK_COUNT gSwapChainMesgTotal
+#define GFX_TASK_3D(ucode) ((ucode) <= 2)
+#define GFX_TASK_NEAR_CLIP(ucode) ((ucode) == 0)
+
 #endif

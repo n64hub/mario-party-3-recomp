@@ -155,6 +155,10 @@ set(RT64_RECT_OWN_PIXEL_GRID ON)
 # Bridges drew Luigi's quarter halfway to another quarter's camera and place, the course from lower down with black
 # over its top.
 set(RT64_PAIR_SCENES_BY_ID ON)
+# What F3DLX2.Rej draws past the near plane is drawn, as on a console and with Emscripten (RT64_REJ_WITHOUT_NEAR_CLIP):
+# the engine's gfx_tasks.c joins a frame's 3D tasks into one and sets the near plane's clipping at each joint as the
+# next task's microcode has it, the same in every build only when RT64 reads Rej the same in every build.
+set(RT64_REJ_WITHOUT_NEAR_CLIP ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
