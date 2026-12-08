@@ -279,6 +279,26 @@ func = "func_80108DF8_water_whirled"
 before_vram = 0x801092F8
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); int32_t p = (int32_t)ctx->r20; gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; int16_t g = (int16_t)MEM_W(p * 4, (gpr)(int32_t)0x8010AC48); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, groups), 0x10, (int32_t)MEM_W(0x30 + p * 8, ctx->r29)); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC5A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC6A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC7A + p * 4), 1, basic, groups, 0x10); gpr dots = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800EBDF4) + p * 24; int32_t n = (int32_t)MEM_HU(0, (gpr)(int32_t)0x800EBDFC); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(0, dots), n, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(4, dots), n, basic, groups, 0x10); }"
 
+# Dizzy Dinghies' player panel (mp_hud_side_group, mp_hud_side_sprites), made as Water Whirled's is. One player, so
+# func_80109420_dizzy_dinghies makes one: its box at x 62 (InitEspriteSlot, the index back in v0 at 0x801094BC, x the
+# word at sp+0x10), its face 10 left of the word at sp+0x18 (0x8010952C), and func_800E9F40_minigame puts its five life
+# dots at x 44 (two basic sprites each, read as Water Whirled's lap dots are). Drawn at the window's top left corner, not
+# over the river at 4:3's: the box and face from their returns, the dots from 0x801095A0, once they are put.
+[[patches.hook]]
+func = "func_80109420_dizzy_dinghies"
+before_vram = 0x801094BC
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)MEM_W(0x10, ctx->r29)); } }"
+
+[[patches.hook]]
+func = "func_80109420_dizzy_dinghies"
+before_vram = 0x8010952C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)MEM_W(0x18, ctx->r29) - 10); } }"
+
+[[patches.hook]]
+func = "func_80109420_dizzy_dinghies"
+before_vram = 0x801095A0
+text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; gpr dots = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800EBDF4); int32_t n = (int32_t)MEM_HU(0, (gpr)(int32_t)0x800EBDFC); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(0, dots), n, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(4, dots), n, basic, groups, 0x10); }"
+
 # End of the Line's line between its two views drawn only while it is between them (patches/widescreen.c's
 # split_scenes). Once a player wins, func_8010B640_end_of_the_line slides the views' edge (a float at 0x8010C5CC) 4
 # pixels a frame from the screen's middle to its side (0 or 320), the winner's view taking the screen, and puts a basic
