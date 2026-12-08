@@ -204,6 +204,30 @@
       }
     },
     {
+      "id": "character_models",
+      "label": "Character Models",
+      "help": "Which of a character's models the game draws. Each character has a high, a medium and a low detail one, and many minigames and screens use the medium or low one. High Detail: the high detail one everywhere. Takes effect from the next minigame or screen. Original: the one each scene picks, as on the console.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "character_models": "\"Original\""
+          }
+        },
+        {
+          "label": "High Detail",
+          "set": {
+            "character_models": "\"High\""
+          }
+        }
+      ],
+      "defaults": {
+        "character_models": "\"Original\""
+      }
+    },
+    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",
@@ -419,6 +443,102 @@
       ],
       "defaults": {
         "hr_option": "\"Clamp16x9\""
+      }
+    },
+    {
+      "id": "texture_lod",
+      "label": "Texture LOD",
+      "help": "Sets how far away textures switch to their smaller, softer mip-map levels. Sharp switches them by the output resolution, so distant textures stay sharp at high resolutions. Original switches them where the N64 did at 240p, so distant ground softens into the game's fog as it was made to.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Sharp",
+          "set": {
+            "texture_lod": "\"Sharp\""
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "texture_lod": "\"Original\""
+          }
+        }
+      ],
+      "defaults": {
+        "texture_lod": "\"Sharp\""
+      }
+    },
+    {
+      "id": "texture_filter",
+      "label": "Texture Filtering",
+      "help": "Sets how textures are smoothed when drawn. Games mix two kinds: most sprites and backgrounds are sharp, while some, and most 3D models, are smoothed. Original draws each as the game does, sharp or smoothed. Nearest draws every texture sharp, its pixels kept square, 3D models' too.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "texture_filter": "\"Original\""
+          }
+        },
+        {
+          "label": "Nearest",
+          "set": {
+            "texture_filter": "\"Nearest\""
+          }
+        }
+      ],
+      "defaults": {
+        "texture_filter": "\"Nearest\""
+      }
+    },
+    {
+      "id": "input_lag",
+      "label": "Input Lag",
+      "help": "How soon what you press shows on screen. Reduced: each frame is shown at the screen's next refresh after the game has drawn it. Original: each frame waits for the console's screen refreshes, as on the console.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Reduced",
+          "set": {
+            "input_lag": "\"Reduced\""
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "input_lag": "\"Original\""
+          }
+        }
+      ],
+      "defaults": {
+        "input_lag": "\"Reduced\""
+      }
+    },
+    {
+      "id": "bg_2d_mode",
+      "label": "2D Backgrounds",
+      "help": "How 320x240 2D backgrounds (board events and intros) are displayed in widescreen. Zoom to Fill: zooms 2D backgrounds to fill the widescreen viewport. 4:3: keeps original 4:3 pillarboxing.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Zoom to Fill",
+          "set": {
+            "bg_2d_mode": "\"ZoomToFill\""
+          }
+        },
+        {
+          "label": "4:3",
+          "set": {
+            "bg_2d_mode": "\"Original4x3\""
+          }
+        }
+      ],
+      "defaults": {
+        "bg_2d_mode": "\"ZoomToFill\""
       }
     },
     {
