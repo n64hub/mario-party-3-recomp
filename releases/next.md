@@ -1,3 +1,7 @@
+**Changed:**
+
+- End of the Line fills a wide window: each player's view reaches its side of the window, seeing further out along the track, with the line between them in the window's middle, and at the finish the winner's view slides out to the whole window. Before, it was drawn at 4:3 with black at both sides.
+
 **Fixed:**
 
 - In Frigid Bridges in a large window, the bottom two players' views reach the window's bottom edge. Before, a thin black strip ran along the bottom: the game's view stops one line short of the console's screen, a line a TV hid at its edge.
