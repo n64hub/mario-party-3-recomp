@@ -65,7 +65,7 @@
 #include "window_icon_bmp.h"
 #endif
 
-const std::string version_string = "0.2.62";
+const std::string version_string = "0.2.63";
 
 template<typename... Ts>
 void exit_error(const char* str, Ts ...args) {
@@ -495,6 +495,8 @@ int main(int argc, char** argv) {
     // From here a crash in a Windows build writes a report and a minidump into the config folder and names them in a
     // box (lib/mario-party-engine/src/crash_report.cpp).
     mp_crash_report::install(recompui::file::get_app_folder_path(), std::string{ marioparty::program_name } + " v" + version_string);
+    // The scene words a crash report reads from the game's RAM: omovl, omovlhis (12 entries) and omovlhisidx.
+    mp_crash_report::scenes(0x800CE200, 0x800D2010, 0x800A1768, 12);
 
     SDL_InitSubSystem(SDL_INIT_AUDIO);
     reset_audio(48000);
