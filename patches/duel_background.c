@@ -275,15 +275,22 @@ RECOMP_PATCH u16 MBDBackPosClamp_000CD22C(Vec2f* arg0, f32 arg1) {
 }
 
 // Where the picture's left and top edges are on the map at a zoom of 1, as func_800E5FB0 draws: the scroll, less the
-// part of a pixel the 3D's viewport (D_80104848, in quarter pixels) is past a whole one.
+// part of a pixel the 3D's viewport (D_80104848, in quarter pixels) is past a whole one, except for a map no wider (or
+// taller) than the screen, which is drawn on the whole pixels in that direction (patches/background.c's left_edge says
+// why: half a pixel's black strip at the picture's left edge).
+static f32 viewport_part(f32 quarters, s32 map_pixels, s32 screen_pixels) {
+    f32 pixels = quarters / 4.0f;
+    return (map_pixels <= screen_pixels) ? 0.0f : (pixels - (f32)(s32)pixels);
+}
+
 static f32 left_edge(void) {
-    f32 quarters = D_80104848_name_81[0] / 4.0f;
-    return (f32)((D_80102D36_name_81 + D_80102D32_name_81) - 160) - (quarters - (f32)(s32)quarters);
+    s32 width = (D_80100FF8_name_81 != NULL) ? (D_80100FF8_name_81->unk8 * TILE_WIDTH) : 0;
+    return (f32)((D_80102D36_name_81 + D_80102D32_name_81) - 160) - viewport_part(D_80104848_name_81[0], width, 320);
 }
 
 static f32 top_edge(void) {
-    f32 quarters = D_80104848_name_81[1] / 4.0f;
-    return (f32)((D_80102D38_name_81 + D_80102D34_name_81) - 120) - (quarters - (f32)(s32)quarters);
+    s32 height = (D_80100FF8_name_81 != NULL) ? (D_80100FF8_name_81->unkC * TILE_HEIGHT) : 0;
+    return (f32)((D_80102D38_name_81 + D_80102D34_name_81) - 120) - viewport_part(D_80104848_name_81[1], height, 240);
 }
 
 static s32 floor_div(f32 value, s32 by) {

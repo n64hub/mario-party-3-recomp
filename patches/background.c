@@ -302,15 +302,26 @@ RECOMP_PATCH u16 MBBackPosClamp_000FA6E4(Vec2f* arg0, f32 arg1) {
 }
 
 // Where the picture's left and top edges are on the map at a zoom of 1, as func_800E76EC draws: the scroll, less the
-// part of a pixel the 3D's viewport (D_801049F8, in quarter pixels) is past a whole one.
+// part of a pixel the 3D's viewport (D_801049F8, in quarter pixels) is past a whole one. That part is half a pixel (the
+// viewport is centred at 159.5), so a map no wider than the screen (a board's opening, 320x240) is drawn from 0.5 to
+// 320.5, with a strip of half a pixel the tiles never cover at the picture's left edge: a black line beside 4:3's left
+// bar, and at the window's own left edge once 2D Backgrounds zooms the picture to the window's sides (2 of 1280's
+// pixels). Such a map doesn't scroll under the 3D, so it is drawn on the whole pixels, from 0 to 320, in that direction.
+static f32 viewport_part(f32 quarters, s32 map_pixels, s32 screen_pixels) {
+    f32 pixels = quarters / 4.0f;
+    return (map_pixels <= screen_pixels) ? 0.0f : (pixels - (f32)(s32)pixels);
+}
+
 static f32 left_edge(void) {
-    f32 quarters = D_801049F8_shared_board[0] / 4.0f;
-    return (f32)((D_80102DC6_shared_board + D_80102DC2_shared_board) - 160) - (quarters - (f32)(s32)quarters);
+    s32 width = (D_80101248_shared_board != NULL) ? (D_80101248_shared_board->unk8 * TILE_WIDTH) : 0;
+    return (f32)((D_80102DC6_shared_board + D_80102DC2_shared_board) - 160) -
+           viewport_part(D_801049F8_shared_board[0], width, 320);
 }
 
 static f32 top_edge(void) {
-    f32 quarters = D_801049F8_shared_board[1] / 4.0f;
-    return (f32)((D_80102DC8_shared_board + D_80102DC4_shared_board) - 120) - (quarters - (f32)(s32)quarters);
+    s32 height = (D_80101248_shared_board != NULL) ? (D_80101248_shared_board->unkC * TILE_HEIGHT) : 0;
+    return (f32)((D_80102DC8_shared_board + D_80102DC4_shared_board) - 120) -
+           viewport_part(D_801049F8_shared_board[1], height, 240);
 }
 
 static s32 floor_div(f32 value, s32 by) {
