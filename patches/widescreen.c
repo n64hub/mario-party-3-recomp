@@ -262,7 +262,9 @@ static const OverscanScene overscan_scenes[] = {
 //   kept in the window's middle; then its finish shot, the winner's view slid out to the whole screen, a camera from x
 //   1 to 320 widened as the whole screen (split_edges), the line, slid to the screen's side with it, not drawn there
 //   (us.toml's hook in func_8010B640_end_of_the_line). Drawn from x 1, and with the line at x 0, it left a black
-//   column at 4:3's left edge.
+//   column at 4:3's left edge. Its right view draws no triangle of no area in its pass (the engine's
+//   camera_view_split_right_bare): with one, its lane sign, the 1 on its post by the tunnels, was a square of the
+//   screen's own colours in specks.
 // - 0x36, Motor Rooter: the solo player's half, x 0 to 152, and the team's, 168 to 320, the lightning strip the game
 //   draws in the 16 pixels between them kept in the window's middle.
 // - 0x3A, Fowl Play: its two halves, x 0 to 160 and 160 to 320, and the wooden post the game draws over where they
@@ -296,6 +298,7 @@ void widescreen_overlay(s32 overlay) {
             split_scene = TRUE;
         }
     }
+    camera_view_split_right_bare(overlay == 0x33);
     board_back_scene_widest(widest);
     recomp_picture_overscan(edges[0], edges[1], edges[2], edges[3]);
 }
