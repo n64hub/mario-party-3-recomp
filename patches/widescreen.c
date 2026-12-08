@@ -144,11 +144,7 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x0C, Baby Bowser Broadside: the lava floor's far edge ends a little past 4:3's, and its near part went on past it
 //   beside black corners as wide as the window.
 // - 0x0D, Pump Pump Away: a 2D sky of the screen's size, and the stage under it past 4:3.
-// - 0x0E, Hyper Hydrants: two halves side by side, and the hoses' spray past 4:3; each half widened to the window's
-//   side shows its room ending at 4:3's edge, black past it under the flames and the spray.
 // - 0x0F, Picking Panic: a team's half above the other's, and past 4:3 the tree's branches and the players' lines.
-// - 0x10, Cosmic Coaster: two tracks side by side, and the rocks and the Bowser panels past 4:3; each track widened to
-//   the window's side shows its space ending at 4:3's edge, the rocks and the panels over black past it.
 // - 0x11, Puddle Paddle: the sand board is built about as wide as 4:3, and past it only a strip of water at its sides.
 // - 0x12, Etch 'n' Catch: the notebook is a 2D picture of the screen's size, and the lines the players draw are drawn
 //   into it. Stretched over a wide window, each line showed further from the middle than the player drawing it.
@@ -156,8 +152,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   window.
 // - 0x14, Slot Synch: a stage of the screen's size, and the slot machines' reels past it.
 // - 0x16, Toadstool Titan: a room of the screen's size, and past 4:3 the crowd of Marios coming into it.
-// - 0x17, Aces High: four quarters inside 4:3, each a player's sky, its bank of cloud cut off at 4:3's edge, and past
-//   them its clear's blue, the black lines between the quarters running on to the window's edges.
 // - 0x1D, Messy Memory: the room, its shelves and their posts, is a 2D picture of the screen's size, and the things
 //   on the shelves are 3D. Stretched over a wide window, the posts stood far out past the things between them.
 // - 0x1E, Picture Imperfect: a picture of the screen's size, and past it the stage, the players cut in two at 4:3's
@@ -170,8 +164,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   screen's size. Stretched over a wide window, the carpet went on far past the cards.
 // - 0x2B, Three Door Monty: the castle's wall and its three doors are a 2D picture of the screen's size. Stretched
 //   over a wide window, the Z and A doors stood out past where the players run to them.
-// - 0x30, Eye Sore: four views inside 4:3, and the line between the top two and the bottom two ran on past them over
-//   the black.
 // - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves.
 // - 0x32, Popgun Pickoff: its sky and hills are a 2D picture of the screen's size, and a darker box behind the castle
 //   is drawn at 4:3. Stretched over a wide window, the box showed in the sky, its sides at 4:3's.
@@ -200,7 +192,9 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x7A, the opening and the title: the story's pictures and the title's, its logo and the characters, are 2D pictures
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x09, 0x0B, 0x0C, 0x0D, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1D, 0x1E, 0x25, 0x27, 0x28, 0x2A, 0x2B, 0x32, 0x35, 0x38, 0x39, 0x3B, 0x3D, 0x3E, 0x42, 0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
+static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0C, 0x0D, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16,
+                                   0x1D, 0x1E, 0x25, 0x27, 0x28, 0x2A, 0x2B, 0x31, 0x32, 0x34, 0x35, 0x38, 0x39, 0x3B,
+                                   0x3D, 0x3E, 0x42, 0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -254,7 +248,16 @@ static const OverscanScene overscan_scenes[] = {
 // The scenes that split the screen between players whose pieces reach a wide window's sides (split_piece), each
 // piece's 3D seeing further to its outer side and the lines between them the game's, rather than drawn inside 4:3 with
 // black at the window's sides.
+// - 0x0E, Hyper Hydrants: its two halves side by side, the striped pole the game draws between them kept in the
+//   window's middle. Each half's room, its tiled floor, the pipes along it and the wall behind, is 3D and goes on past
+//   4:3 to the window's side.
+// - 0x10, Cosmic Coaster: its two tracks side by side, the strip of track the game draws between them kept in the
+//   window's middle. Each track's space, its stars, rocks and the Bowser panels, is 3D and goes on past 4:3.
+// - 0x17, Aces High: its four players' quarters, the black lines between them and the radar where they meet kept in
+//   the window's middle. Each quarter's sky and its bank of cloud are 3D and go on past 4:3.
 // - 0x24, Frigid Bridges: its four players' quarters, x 1 to 159 and 161 to 319, y 1 to 119 and 121 to 239.
+// - 0x30, Eye Sore: its four players' views, the brick strips between them kept in the window's middle. Each view's
+//   room is 3D and drawn whole in its widened view, the dark the game shows past its walls at 4:3's corners beside it.
 // - 0x33, End of the Line: its two views side by side, x 0 to 159 and 161 to 320, the line the game draws between them
 //   kept in the window's middle; then its finish shot, the winner's view slid out to the whole screen, a camera from x
 //   1 to 320 widened as the whole screen (split_edges), the line, slid to the screen's side with it, not drawn there
@@ -266,7 +269,7 @@ static const OverscanScene overscan_scenes[] = {
 //   draws in the 16 pixels between them kept in the window's middle.
 // - 0x3A, Fowl Play: its two halves, x 0 to 160 and 160 to 320, and the wooden post the game draws over where they
 //   meet, in the window's middle.
-static const u8 split_scenes[] = { 0x08, 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3A };
+static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3A };
 
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
