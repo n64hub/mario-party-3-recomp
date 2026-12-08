@@ -275,6 +275,18 @@ func = "func_80108DF8_water_whirled"
 before_vram = 0x801092F8
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); int32_t p = (int32_t)ctx->r20; gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; int16_t g = (int16_t)MEM_W(p * 4, (gpr)(int32_t)0x8010AC48); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, groups), 0x10, (int32_t)MEM_W(0x30 + p * 8, ctx->r29)); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC5A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC6A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC7A + p * 4), 1, basic, groups, 0x10); gpr dots = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800EBDF4) + p * 24; int32_t n = (int32_t)MEM_HU(0, (gpr)(int32_t)0x800EBDFC); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(0, dots), n, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(4, dots), n, basic, groups, 0x10); }"
 
+# End of the Line's line between its two views drawn only while it is between them (patches/widescreen.c's
+# split_scenes). Once a player wins, func_8010B640_end_of_the_line slides the views' edge (a float at 0x8010C5CC) 4
+# pixels a frame from the screen's middle to its side (0 or 320), the winner's view taking the screen, and puts a basic
+# sprite 2 pixels wide there each frame, the line between the views (its index at 0x14 of the table at s2). At the side,
+# on a TV that line was the screen's edge; in a picture wider than 4:3 it was a black column across the finish shot at
+# 4:3's edge. Once the edge is at the side, the line is not drawn (func_8000BB94_main, the sprite's display off) in a
+# picture wider than 4:3, from the function's end, where it has put the sprite and only puts its registers back after.
+[[patches.hook]]
+func = "func_8010B640_end_of_the_line"
+before_vram = 0x8010BE00
+text = "{ float mp_picture_widening(void); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); if ((mp_picture_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
+
 # Vine With Me's zoom on its winner drawn where the game puts it (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_rescaled_start and mp_hud_rescaled_end). As the minigame ends it zooms in on the winner, its scale (a float at
 # 0x80115604) going from 1.0 to 2.375 over 30 game frames, and draws its scene as texture rectangles in its own code
