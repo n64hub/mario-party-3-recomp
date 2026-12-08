@@ -1,6 +1,6 @@
 **Changed:**
 
-- End of the Line fills a wide window: each player's view reaches its side of the window, seeing further out along the track, with the line between them in the window's middle, and at the finish the winner's view slides out to the whole window. Before, it was drawn at 4:3 with black at both sides.
+- End of the Line fills a wide window: each player's view reaches its side of the window, seeing further out along the track, with the line between them in the window's middle, and at the finish the winner's view slides out to the whole window. Each view's sky, its fade to black into a tunnel and its fade to white before the finish cover the view's whole half of the window. Before, it was drawn at 4:3 with black at both sides.
 
 **Fixed:**
 
