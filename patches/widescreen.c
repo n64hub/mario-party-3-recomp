@@ -135,8 +135,9 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   so is the tray the players' buttons sit in. Stretched over a wide window, the path's hiding places moved out from
 //   the stump, the rock and the house standing on them, and the tray from its buttons.
 // - 0x07, Ridiculous Relay: a 2D course of the screen's size, and the Bullet Bills and the hang glider past it.
-// - 0x08, Thwomp Pull: two halves side by side, the pole between them, and the Thwomps past 4:3; each half widened to
-//   the window's side (split_scenes) shows white past where its blue sky ends.
+// - 0x08, Thwomp Pull: two halves side by side, the pole between them, and the Thwomps past 4:3. Each half widened to
+//   the window's side (split_scenes) showed white past where its blue sky, a 2D picture, ends at 4:3's edge, and under
+//   it the backs of the course's snow walls, a dark grid, and a snow mound up against the camera.
 // - 0x09, River Raiders: the riverbanks' far edge is narrower than 4:3, and past 4:3 the river's near part went on
 //   beside black corners as wide as the window.
 // - 0x0B, Eatsa Pizza: the plate, the table and the cutlery around the 3D pizza are a 2D picture of the screen's size.
@@ -145,6 +146,8 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   beside black corners as wide as the window.
 // - 0x0D, Pump Pump Away: a 2D sky of the screen's size, and the stage under it past 4:3.
 // - 0x0F, Picking Panic: a team's half above the other's, and past 4:3 the tree's branches and the players' lines.
+//   Each half widened to the window's side showed black past 4:3: the tree, the clouds and the sky behind it end at
+//   4:3's edges, and only the stripe between the halves went on.
 // - 0x11, Puddle Paddle: the sand board is built about as wide as 4:3, and past it only a strip of water at its sides.
 // - 0x12, Etch 'n' Catch: the notebook is a 2D picture of the screen's size, and the lines the players draw are drawn
 //   into it. Stretched over a wide window, each line showed further from the middle than the player drawing it.
@@ -164,10 +167,14 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   screen's size. Stretched over a wide window, the carpet went on far past the cards.
 // - 0x2B, Three Door Monty: the castle's wall and its three doors are a 2D picture of the screen's size. Stretched
 //   over a wide window, the Z and A doors stood out past where the players run to them.
-// - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves.
+// - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves. Each
+//   view widened to the window's side showed black past 4:3: the jungle's layers, its trees, plants and Piranha
+//   Plants, end at 4:3's edges, and only the vines went on past them.
 // - 0x32, Popgun Pickoff: its sky and hills are a 2D picture of the screen's size, and a darker box behind the castle
 //   is drawn at 4:3. Stretched over a wide window, the box showed in the sky, its sides at 4:3's.
-// - 0x34, Bowser Toss: a player's half above the other's, and the wall between them past 4:3.
+// - 0x34, Bowser Toss: a player's half above the other's, and the wall between them past 4:3. Each half widened to
+//   the window's side fills it in the flight and where Bowser lands, but at the throw showed black past the gate tower
+//   the course starts at, on the left, and past where the castle's wall is drawn, on the right.
 // - 0x35, Baby Bowser Bonkers: the lava pit under the cage is built about as wide as 4:3.
 // - 0x38, Crowd Cover: the desk, the paper and the paints are a 2D picture of the screen's size, the players at the
 //   paper's corners. Stretched over a wide window, the paper went on far past them.
