@@ -416,6 +416,54 @@
       }
     },
     {
+      "id": "tl_option",
+      "label": "Texture LOD",
+      "help": "Sets how far away textures switch to their smaller, softer mip-map levels. Sharp switches them by the output resolution, so distant textures stay sharp at high resolutions. Original switches them where the N64 did at 240p, so distant ground softens into the game's fog as it was made to.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Sharp",
+          "set": {
+            "tl_option": "\"Sharp\""
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "tl_option": "\"Original\""
+          }
+        }
+      ],
+      "defaults": {
+        "tl_option": "\"Sharp\""
+      }
+    },
+    {
+      "id": "texture_filter",
+      "label": "Texture Filtering",
+      "help": "Sets how textures are smoothed when drawn. Games mix two kinds: most sprites and backgrounds are sharp, while some, and most 3D models, are smoothed. Original draws each as the game does, sharp or smoothed. Nearest draws every texture sharp, its pixels kept square, 3D models' too.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "texture_filter": "\"Original\""
+          }
+        },
+        {
+          "label": "Nearest",
+          "set": {
+            "texture_filter": "\"Nearest\""
+          }
+        }
+      ],
+      "defaults": {
+        "texture_filter": "\"Nearest\""
+      }
+    },
+    {
       "id": "hr_option",
       "label": "HUD Placement",
       "help": "Adjusts the placement of HUD elements to fit the selected aspect ratio. Expand will use the aspect ratio of the game's output window.",
@@ -443,54 +491,6 @@
       ],
       "defaults": {
         "hr_option": "\"Clamp16x9\""
-      }
-    },
-    {
-      "id": "texture_lod",
-      "label": "Texture LOD",
-      "help": "Sets how far away textures switch to their smaller, softer mip-map levels. Sharp switches them by the output resolution, so distant textures stay sharp at high resolutions. Original switches them where the N64 did at 240p, so distant ground softens into the game's fog as it was made to.",
-      "in": "graphics",
-      "group": "Graphics",
-      "choices": [
-        {
-          "label": "Sharp",
-          "set": {
-            "texture_lod": "\"Sharp\""
-          }
-        },
-        {
-          "label": "Original",
-          "set": {
-            "texture_lod": "\"Original\""
-          }
-        }
-      ],
-      "defaults": {
-        "texture_lod": "\"Sharp\""
-      }
-    },
-    {
-      "id": "texture_filter",
-      "label": "Texture Filtering",
-      "help": "Sets how textures are smoothed when drawn. Games mix two kinds: most sprites and backgrounds are sharp, while some, and most 3D models, are smoothed. Original draws each as the game does, sharp or smoothed. Nearest draws every texture sharp, its pixels kept square, 3D models' too.",
-      "in": "graphics",
-      "group": "Graphics",
-      "choices": [
-        {
-          "label": "Original",
-          "set": {
-            "texture_filter": "\"Original\""
-          }
-        },
-        {
-          "label": "Nearest",
-          "set": {
-            "texture_filter": "\"Nearest\""
-          }
-        }
-      ],
-      "defaults": {
-        "texture_filter": "\"Nearest\""
       }
     },
     {
