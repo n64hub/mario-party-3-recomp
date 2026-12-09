@@ -150,6 +150,34 @@ func = "func_8004BCE4_main"
 before_vram = 0x8004C4B0
 text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
+# Three Door Monty (omovl 0x2B) draws the castle's wall behind its 3D doors as two 320-texel pictures of the screen's
+# width in strips four rows each, from the scene's draw callbacks func_80106B98_three_door_monty (the sky and the roofs,
+# rows 0 to 51, returning at 0x80106EBC) and func_80106868_three_door_monty (the wall, its doorways and the ground
+# under them, rows 49 to 240, returning at 0x80106B7C), each with the address of the display list's pointer in a0 (kept
+# in s3). Their rectangles reach the scissor's right edge, so RT64 stretched them over the window, while the minigame
+# is drawn at 4:3 (patches/widescreen.c's overlays_4x3) and its 3D doors, their dark openings and the players kept
+# their shape: in a wide window the Z and A doorways stood out past the doors and players in them, only B's, in the
+# middle, in line. mp_hud_wide_strips_picture_start keeps a 4:3 scene's picture 4:3 (G_EX_ASPECT_ADJUST).
+[[patches.hook]]
+func = "func_80106B98_three_door_monty"
+before_vram = 0x80106B98
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, ctx->r4, 0x80106B98); }"
+
+[[patches.hook]]
+func = "func_80106B98_three_door_monty"
+before_vram = 0x80106EBC
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r19); }"
+
+[[patches.hook]]
+func = "func_80106868_three_door_monty"
+before_vram = 0x80106868
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, ctx->r4, 0x80106868); }"
+
+[[patches.hook]]
+func = "func_80106868_three_door_monty"
+before_vram = 0x80106B7C
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r19); }"
+
 # A sprite func_800579E4_main draws through a matrix of its place, its rotation and its scale (bit 30 of its word at
 # 0x24 set: the items a panel shows big at its item select, MBStatusItemSprCreate's, and one carried out of it) is two
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at
