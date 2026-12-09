@@ -8,10 +8,14 @@
 // a wide window the water ended on a slant short of its right side, with the bare floor past it, and past its left
 // side once a tile was moved on. The show reach is stretched by as much as the picture is wider (as us.toml's hooks
 // stretch the course's pieces), and the row gets two more tiles at each end, placed each frame where the game would
-// put its next tiles there: the front ones shown within that stretched reach, the back ones within 1000 stretched and
-// only where the game had water (from -250 on, its first tile). At 4:3 the stretch is 1, the front ones are never
-// within 900 and the back ones never within 1000, so nothing on screen changes. They share the water's model data, so
-// they scroll with it (func_8001E65C_main), and take 4 more of the game's 128 models.
+// put its next tiles there: the front ones shown a tile further than that stretched reach, the back ones within 1000
+// stretched and only where the game had water (from -250 on, its first tile). The front ones need the tile more: the
+// row's front tile is 500 to 1000 ahead, and the first past it, 500 further, was shown only once within the stretched
+// 1200 of a 16:9 picture, so while the front tile was 700 to 1000 ahead the water ended 950 to 1250 ahead, which a
+// picture that wide can show at its right side as a slant with the bare floor past it. Now it ends at least 1450
+// ahead. At 4:3 nothing is stretched or added, the front ones are never within 900 and the back ones never within
+// 1000, so nothing on screen changes. They share the water's model data, so they scroll with it (func_8001E65C_main),
+// and take 4 more of the game's 128 models.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -53,6 +57,7 @@ static void cheep_water_extra_placed(f32 widening) {
     f32 front = -250.0f - (f32)(*cheep_water_count() - 1) * CHEEP_WATER_TILE;
     f32 back = front + 3.0f * CHEEP_WATER_TILE;
     f32 camera = Center.z;
+    f32 front_reach = (widening > 1.0f) ? 900.0f * widening + CHEEP_WATER_TILE : 900.0f;
     s32 j;
 
     for (j = 0; j < CHEEP_WATER_EXTRA; j++) {
@@ -61,7 +66,7 @@ static void cheep_water_extra_placed(f32 widening) {
         if (cheep_water_front[j] >= 0) {
             z = front - (f32)(j + 1) * CHEEP_WATER_TILE;
             Hu3DModelPosSet(cheep_water_front[j], 0.0f, 110.0f, z);
-            func_8001C258_main(cheep_water_front[j], 4, (camera - 900.0f * widening <= z) ? 0 : 4);
+            func_8001C258_main(cheep_water_front[j], 4, (camera - front_reach <= z) ? 0 : 4);
         }
         if (cheep_water_back[j] >= 0) {
             z = back + (f32)(j + 1) * CHEEP_WATER_TILE;
