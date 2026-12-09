@@ -382,7 +382,10 @@ text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { u
 # stays put, and the canopy at the top shook back and forth in the frames between. Each function's span of the list is
 # unpaired from the frame before while the split or either scale changes: a hook at its start, and one at its one
 # return, keyed on the three floats' bits added together (the two scales are always equal, so a xor would cancel
-# them).
+# them). func_80107A48_picking_panic's span also has each tile cut to the last column and row its rectangles reach
+# (mp_hud_spanned_start and mp_hud_spanned_end), from the same two hooks: it loads texels past a picture's edge, and
+# with Texture Filtering at Original a high resolution filtered one into a thin line down the bushes at the left of
+# the winners' screen. Its sky and canopy strips, each loaded a texel into the next, are joins and are left whole.
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80107A48
