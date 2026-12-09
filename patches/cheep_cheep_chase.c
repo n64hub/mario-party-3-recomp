@@ -4,14 +4,17 @@
 // Hu3DModelLink copies of it), in a row. Each frame (func_80106484_cheep_cheep_chase) a tile is shown once it is within
 // 900 ahead of the camera's target along the course (Center.z), and once it is 1000 behind it the tile is hidden and
 // moved on to the row's front (func_801093CC_cheep_cheep_chase, and for the first, the object's own place). So the row
-// only ever reaches 750 past the camera's target to each side, about as far as a 4:3 picture shows at the wall: with
-// a wide window the water ended on a slant short of its right side, with the bare floor past it, and past its left
-// side once a tile was moved on. The show reach is stretched by as much as the picture is wider (as us.toml's hooks
-// stretch the course's pieces), and the row gets two more tiles at each end, placed each frame where the game would
-// put its next tiles there: the front ones shown within that stretched reach, the back ones within 1000 stretched and
-// only where the game had water (from -250 on, its first tile). At 4:3 the stretch is 1, the front ones are never
-// within 900 and the back ones never within 1000, so nothing on screen changes. They share the water's model data, so
-// they scroll with it (func_8001E65C_main), and take 4 more of the game's 128 models.
+// only ever reaches 750 past the camera's target to each side, about as far as a 4:3 picture shows at the wall: with a
+// wide window the water ended on a slant short of its right side, with the bare floor past it, and past its left side
+// once a tile was moved on. The show reach is stretched by as much as the picture is wider (as us.toml's hooks stretch
+// the course's pieces), and the row gets two more tiles at each end, placed each frame where the game would put its
+// next tiles there: the front ones shown within that stretched reach, the back ones within 1000 stretched and only
+// where the game had water (from -250 on, its first tile). A tile the game moves on it hides, and shows the next frame
+// at the earliest, while the front ones are placed past it at once: for that frame the water ended where it did before,
+// short of a wide picture's right side, as a slant with the bare floor past it. So a tile moved on is shown that frame
+// where it now is, if within the stretched reach. At 4:3 the stretch is 1, a tile moved on is never within 900, the
+// front ones are never within 900 and the back ones never within 1000, so nothing on screen changes. They share the
+// water's model data, so they scroll with it (func_8001E65C_main), and take 4 more of the game's 128 models.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -125,6 +128,12 @@ RECOMP_PATCH void func_80106484_cheep_cheep_chase(omObjData* object) {
             } else {
                 object->trans.z = (f32)(-250.0 - (f64)*cheep_water_count() * 500.0);
                 (*cheep_water_count())++;
+                // @recomp Where the object's place puts it after this.
+                Hu3DModelPosSet(object->model[0], object->trans.x, object->trans.y, object->trans.z);
+            }
+            // @recomp Shown where it now is, as above.
+            if (Center.z - 900.0f * widening <= tile->pos.z) {
+                func_8001C258_main(object->model[i], 4, 0);
             }
         }
     }
