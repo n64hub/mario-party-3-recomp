@@ -386,12 +386,12 @@ text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { u
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80107A48
-text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); }"
+text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80109BF8
-text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EEF4) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EFC4)); }"
+text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EEF4) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EFC4)); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
