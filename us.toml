@@ -150,6 +150,34 @@ func = "func_8004BCE4_main"
 before_vram = 0x8004C4B0
 text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
+# Three Door Monty (omovl 0x2B) draws the castle's wall behind its 3D doors as two 320-texel pictures of the screen's
+# width in strips four rows each, from the scene's draw callbacks func_80106B98_three_door_monty (the sky and the roofs,
+# rows 0 to 51, returning at 0x80106EBC) and func_80106868_three_door_monty (the wall, its doorways and the ground
+# under them, rows 49 to 240, returning at 0x80106B7C), each with the address of the display list's pointer in a0 (kept
+# in s3). Their rectangles reach the scissor's right edge, so RT64 stretched them over the window, while the minigame
+# is drawn at 4:3 (patches/widescreen.c's overlays_4x3) and its 3D doors, their dark openings and the players kept
+# their shape: in a wide window the Z and A doorways stood out past the doors and players in them, only B's, in the
+# middle, in line. mp_hud_wide_strips_picture_start keeps a 4:3 scene's picture 4:3 (G_EX_ASPECT_ADJUST).
+[[patches.hook]]
+func = "func_80106B98_three_door_monty"
+before_vram = 0x80106B98
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, ctx->r4, 0x80106B98); }"
+
+[[patches.hook]]
+func = "func_80106B98_three_door_monty"
+before_vram = 0x80106EBC
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r19); }"
+
+[[patches.hook]]
+func = "func_80106868_three_door_monty"
+before_vram = 0x80106868
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, ctx->r4, 0x80106868); }"
+
+[[patches.hook]]
+func = "func_80106868_three_door_monty"
+before_vram = 0x80106B7C
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r19); }"
+
 # A sprite func_800579E4_main draws through a matrix of its place, its rotation and its scale (bit 30 of its word at
 # 0x24 set: the items a panel shows big at its item select, MBStatusItemSprCreate's, and one carried out of it) is two
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at
@@ -279,6 +307,26 @@ func = "func_80108DF8_water_whirled"
 before_vram = 0x801092F8
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); int32_t p = (int32_t)ctx->r20; gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; int16_t g = (int16_t)MEM_W(p * 4, (gpr)(int32_t)0x8010AC48); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, groups), 0x10, (int32_t)MEM_W(0x30 + p * 8, ctx->r29)); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC5A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC6A + p * 4), 1, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)(0x8010AC7A + p * 4), 1, basic, groups, 0x10); gpr dots = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800EBDF4) + p * 24; int32_t n = (int32_t)MEM_HU(0, (gpr)(int32_t)0x800EBDFC); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(0, dots), n, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(4, dots), n, basic, groups, 0x10); }"
 
+# Dizzy Dinghies' player panel (mp_hud_side_group, mp_hud_side_sprites), made as Water Whirled's is. One player, so
+# func_80109420_dizzy_dinghies makes one: its box at x 62 (InitEspriteSlot, the index back in v0 at 0x801094BC, x the
+# word at sp+0x10), its face 10 left of the word at sp+0x18 (0x8010952C), and func_800E9F40_minigame puts its five life
+# dots at x 44 (two basic sprites each, read as Water Whirled's lap dots are). Drawn at the window's top left corner, not
+# over the river at 4:3's: the box and face from their returns, the dots from 0x801095A0, once they are put.
+[[patches.hook]]
+func = "func_80109420_dizzy_dinghies"
+before_vram = 0x801094BC
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)MEM_W(0x10, ctx->r29)); } }"
+
+[[patches.hook]]
+func = "func_80109420_dizzy_dinghies"
+before_vram = 0x8010952C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t id = (int16_t)ctx->r2; if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)MEM_W(0x18, ctx->r29) - 10); } }"
+
+[[patches.hook]]
+func = "func_80109420_dizzy_dinghies"
+before_vram = 0x801095A0
+text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; gpr dots = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800EBDF4); int32_t n = (int32_t)MEM_HU(0, (gpr)(int32_t)0x800EBDFC); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(0, dots), n, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)MEM_W(4, dots), n, basic, groups, 0x10); }"
+
 # End of the Line's line between its two views drawn only while it is between them (patches/widescreen.c's
 # split_scenes). Once a player wins, func_8010B640_end_of_the_line slides the views' edge (a float at 0x8010C5CC) 4
 # pixels a frame from the screen's middle to its side (0 or 320), the winner's view taking the screen, and puts a basic
@@ -356,16 +404,19 @@ text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { u
 # stays put, and the canopy at the top shook back and forth in the frames between. Each function's span of the list is
 # unpaired from the frame before while the split or either scale changes: a hook at its start, and one at its one
 # return, keyed on the three floats' bits added together (the two scales are always equal, so a xor would cancel
-# them).
+# them). func_80107A48_picking_panic's span also has each tile cut to the last column and row its rectangles reach
+# (mp_hud_spanned_start and mp_hud_spanned_end), from the same two hooks: it loads texels past a picture's edge, and
+# with Texture Filtering at Original a high resolution filtered one into a thin line down the bushes at the left of
+# the winners' screen. Its sky and canopy strips, each loaded a texel into the next, are joins and are left whole.
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80107A48
-text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); }"
+text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80109BF8
-text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EEF4) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EFC4)); }"
+text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EEF4) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EFC4)); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
