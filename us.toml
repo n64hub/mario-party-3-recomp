@@ -110,10 +110,19 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # lines from where the game puts it, came out a line taller or shorter in each game frame, so RT64 paired none of them
 # and drew the frame where it now was, while it slid the panel's: between the game's frames the panel lagged its
 # frame, and the sky showed between the panel's lower edge and the cloud (#217). Now the two step together.
+# So is each sprite of Mario's Puzzle Party (omovl 0x1F): its sky's clouds, one picture (60 by 30) drifting by at
+# scales from 2 down, each shrinking a little every game frame, were paired with a look-alike now and then, and one
+# was drawn sliding in from another's place. Its intro flies the four Lakitus in, each a sprite in strips (a picture
+# 56 by 56) on a cloud and with a number, all three growing together for about 45 game frames: the Lakitu was drawn
+# where the game put it, a sprite in strips at another scale (hud.cpp), while its cloud and number, one rectangle
+# each, were paired and slid, so between the game's frames each Lakitu shook on its cloud (#295). Each of its sprites
+# but the sky's clouds is drawn through mp_hud_rescaled_start and mp_hud_rescaled_end (its key the sprite, its scale
+# the floats at 0x18 and 0x1C), here and where the sprite ends (0x800589B8, s2 the sprite): a Lakitu, its cloud and
+# its number step together while they grow, as on the console, and glide once they hold. The clouds glide as before.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale_y.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale_y.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -128,7 +137,7 @@ text = "if (ctx->r2 == 0) { float mp_hud_sprite_left(uint8_t*); float mp_hud_spr
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800589B8
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) { void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, ctx->r21, (uint32_t)ctx->r18, (uint32_t)MEM_W(0x18, ctx->r18) ^ ((uint32_t)MEM_W(0x1C, ctx->r18) * 31u)); } void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); }"
 
 # func_8004BCE4_main(object) draws a picture behind the scene from its camera's viewport (four floats at 0x90 of the
 # camera at 0x30, left, top, right and bottom): its sprite group's (an s16 at 0x0, HuSprGrpData at 0x800CDD70) first
