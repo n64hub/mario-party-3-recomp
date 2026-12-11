@@ -7,7 +7,8 @@
 3. Every tracked Python file compiles (most tools read the ROM at import, so they can't be run).
 4. docs/minigames.md's Widescreen column agrees with patches/widescreen.c: a row says "4:3" exactly when its overlay
    is in overlays_4x3, and "narrower: N" exactly when it is in short_scenes at N, so a change to either list is a
-   change to the doc's row in the same commit.
+   change to the doc's row in the same commit. Every cell is one of the forms the doc's head explains, an overlay has
+   one row, and one nobody has played (Played "none") isn't said to fill.
 
     py -3 -I tools/ci/check_repo.py
 """
@@ -28,6 +29,8 @@ ROM_MAGICS = (b"\x80\x37\x12\x40", b"\x37\x80\x40\x12", b"\x40\x12\x37\x80")
 # the only tracked files near that size, so they are left out of the size check by their extension.
 MAX_FILE_SIZE = 4 * 1024 * 1024
 FONT_EXTENSIONS = {".otf", ".ttf"}
+# docs/minigames.md's Widescreen cells, as its head explains them.
+WIDESCREEN_CELL = re.compile(r"fills|fills to \d\.\d+: \S.*|narrower: \d\.\d+|4:3: \S.*|not seen: \S.*")
 
 
 def tracked_files() -> list[str]:
@@ -44,12 +47,21 @@ def minigames_doc_errors() -> list[str]:
     held = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", held.group(1))}
     short = {int(o, 16): float(a) for o, a in re.findall(r"\{\s*(0x[0-9A-Fa-f]+),\s*([0-9.]+)f\s*\}", short.group(1))}
     errors = []
-    rows = re.findall(r"^\| [^|]*\((0x[0-9A-Fa-f]+)\) \| ([^|]*?) \|", (ROOT / "docs/minigames.md").read_text(encoding="utf-8"), re.M)
+    doc = (ROOT / "docs/minigames.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| [^|]*\((0x[0-9A-Fa-f]+)\) \| ([^|]*?) \| ([^|]*?) \|", doc, re.M)
     if not rows:
         return ["docs/minigames.md: no minigame rows found"]
-    for overlay, cell in rows:
+    seen = set()
+    for overlay, cell, played in rows:
         overlay = int(overlay, 16)
         where = f"docs/minigames.md: overlay 0x{overlay:02X}"
+        if overlay in seen:
+            errors.append(f"{where} has two rows")
+        seen.add(overlay)
+        if not WIDESCREEN_CELL.fullmatch(cell):
+            errors.append(f"{where} says {cell!r}, which is none of the forms the doc's head explains")
+        if cell.startswith("fills") and played == "none":
+            errors.append(f"{where} says {cell!r}, but nobody has played it: say \"not seen: why\"")
         cap = re.match(r"narrower: ([0-9.]+)", cell)
         if cell.startswith("4:3") != (overlay in held):
             errors.append(f"{where} says {cell!r}, but it is {'' if overlay in held else 'not '}in overlays_4x3")
