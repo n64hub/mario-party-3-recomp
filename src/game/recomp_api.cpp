@@ -188,7 +188,8 @@ namespace {
     };
 
     // The commands from start to the display list's end (the pointer at gfx) with what copies(out, rect) adds after
-    // each texture rectangle, while its texels are still loaded, under a scissor out to the window's sides. Nothing is
+    // each texture rectangle, while its texels are still loaded, under a scissor out to the window's sides (the game's
+    // own scissors in them set under it, the last given back at the end). Nothing is
     // changed if it added none. own_size: a picture the engine stretches over the window (gEXSetRectAspect
     // G_EX_ASPECT_STRETCH, mp_hud_sprite_start's for one as wide as the screen) is drawn its own size in the 4:3 middle
     // instead (G_EX_ASPECT_ADJUST), its copies beside it.
@@ -212,6 +213,14 @@ namespace {
         size_t added = 0;
         for (int i = 0; i < count; i++) {
             bool stretches = (in[i].words.w0 == stretch.words.w0) && (in[i].words.w1 == stretch.words.w1);
+            // A scissor of the game's (a sprite's own, which stops at 4:3's edges) is set under ours, which goes on
+            // after it: otherwise it cut the copies off.
+            if ((in[i].words.w0 >> 24) == 0xED) {
+                close_sides(out);
+                out.push_back(in[i]);
+                open_sides(out);
+                continue;
+            }
             out.push_back((own_size && stretches) ? adjust : in[i]);
             bool is_rect = ((in[i].words.w0 >> 24) == 0xE4) && (i + 2 < count) &&
                            ((in[i + 1].words.w0 >> 24) == 0xE1) && ((in[i + 2].words.w0 >> 24) == 0xF1);
