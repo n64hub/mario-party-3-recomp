@@ -11,7 +11,8 @@
 //
 // - 0x0C, Baby Bowser Broadside: the lava (0x2D0003), one quad whose texture repeats 6 times across it, out at both
 //   ends in x.
-// - 0x35, Baby Bowser Bonkers: the lava pit (0x560002), three quads under the cage, out at both ends in x.
+// - 0x35, Baby Bowser Bonkers: the lava pit (0x560002), three quads under the cage, out at both ends in x and z: out
+//   in x alone, a 21:9 window showed the clear's white at its near corners, under the cage's sides.
 // - 0x3E, Dorrie Dip: the grass ring (0x5F0000, its attribute 0), a ring of quads sloping up from the water to its
 //   outer edge (t 0), the outer corners out from those a row in (t 0.312), up and away from the water.
 // - 0x28, Snowball Summit: the mountain's skirt (0x490003, its attribute 1), from the snow at y -49 down to its foot
@@ -27,6 +28,8 @@ f32 mp_aspect_ratio(void);
 enum {
     PICK_X_MAX, // the face's corners at its largest x
     PICK_X_MIN, // the face's corners at its smallest x
+    PICK_Z_MAX, // the face's corners at its largest z
+    PICK_Z_MIN, // the face's corners at its smallest z
     PICK_T,     // the corners whose t is `value`
     PICK_Y,     // the corners whose y (in the model's units, after its scale) is `value`
 };
@@ -45,6 +48,8 @@ static const Widening widenings[] = {
     { 0x2D0003, -1, PICK_X_MIN, FALSE, 0.0f, 0.85f },
     { 0x560002, -1, PICK_X_MAX, FALSE, 0.0f, 1.0f },
     { 0x560002, -1, PICK_X_MIN, FALSE, 0.0f, 1.0f },
+    { 0x560002, -1, PICK_Z_MAX, FALSE, 0.0f, 1.0f },
+    { 0x560002, -1, PICK_Z_MIN, FALSE, 0.0f, 1.0f },
     { 0x5F0000, 0, PICK_T, TRUE, 0.0f, 1.0f },
     { 0x490003, 1, PICK_Y, TRUE, -749.0f, 0.4f },
 };
@@ -114,6 +119,7 @@ static u8* hmf_chunk(u8* data, const char* tag, u32* size) {
 
 typedef struct {
     u16 vertex;
+    u16 widening;
     f32 d[3];
 } Move;
 
@@ -171,8 +177,8 @@ static void widen(u8* data, s32 file) {
         end = fac + 8 + fsize;
         while (p < end) {
             s16 attr;
-            f32 lo = 1e9f;
-            f32 hi = -1e9f;
+            f32 lo[3] = { 1e9f, 1e9f, 1e9f };
+            f32 hi[3] = { -1e9f, -1e9f, -1e9f };
 
             // A face: its type (a triangle, a quad, or a line of 2 corners) and its corners, then 2 bytes and its
             // attribute.
@@ -206,12 +212,12 @@ static void widen(u8* data, s32 file) {
                 v = vtx + 0x10 + 9 * (u16)rd16(corner[k]);
                 for (j = 0; j < 3; j++) {
                     pos[k][j] = rd16(v + 2 * j) * scale;
-                }
-                if (pos[k][0] < lo) {
-                    lo = pos[k][0];
-                }
-                if (pos[k][0] > hi) {
-                    hi = pos[k][0];
+                    if (pos[k][j] < lo[j]) {
+                        lo[j] = pos[k][j];
+                    }
+                    if (pos[k][j] > hi[j]) {
+                        hi[j] = pos[k][j];
+                    }
                 }
             }
             attr = rd16(p + 1 + c * 12 + 2);
@@ -222,10 +228,16 @@ static void widen(u8* data, s32 file) {
             for (k = 0; k < c; k++) {
                 switch (wd->pick) {
                     case PICK_X_MAX:
-                        pick[k] = (pos[k][0] > hi - 1.0f);
+                        pick[k] = (pos[k][0] > hi[0] - 1.0f);
                         break;
                     case PICK_X_MIN:
-                        pick[k] = (pos[k][0] < lo + 1.0f);
+                        pick[k] = (pos[k][0] < lo[0] + 1.0f);
+                        break;
+                    case PICK_Z_MAX:
+                        pick[k] = (pos[k][2] > hi[2] - 1.0f);
+                        break;
+                    case PICK_Z_MIN:
+                        pick[k] = (pos[k][2] < lo[2] + 1.0f);
                         break;
                     case PICK_T: {
                         f32 t = rdf(corner[k] + 8) - wd->value;
@@ -260,15 +272,16 @@ static void widen(u8* data, s32 file) {
                     }
                     nuv++;
                 }
-                // A vertex shared by faces moves once.
+                // A vertex shared by faces moves once in each widening (a corner at both ends, x's and z's, by both).
                 i = (u16)rd16(corner[k]);
                 for (a = 0; a < count; a++) {
-                    if (moves[a].vertex == i) {
+                    if ((moves[a].vertex == i) && (moves[a].widening == w)) {
                         break;
                     }
                 }
                 if ((a == count) && (count < MOVES) && (i < nv)) {
                     moves[count].vertex = i;
+                    moves[count].widening = w;
                     for (j = 0; j < 3; j++) {
                         moves[count].d[j] = (pos[k][j] - pos[in][j]) * wd->gain;
                     }
