@@ -15,7 +15,9 @@
 //   (0x2E0001, 0x2E0002), every corner out to three times its x, the texture going on at its own rate; and the bank of
 //   clouds under the flight (0x2E0004), its ends at x 875 and -875 out, its texture mirrored there so the clouds meet.
 // - 0x35, Baby Bowser Bonkers: the lava pit (0x560002), three quads under the cage, out at both ends in x and z: out
-//   in x alone, a 21:9 window showed the clear's white at its near corners, under the cage's sides.
+//   in x alone, a 21:9 window showed the clear's white at its near corners, under the cage's sides. Out in x by its
+//   own width once, its ends showed between the cage's bars at 16:9; three times, its 32-texel texture, 7 times across
+//   a quad, ends 28 times across from where it starts, inside the 1024 texels a corner's coordinate holds.
 // - 0x3E, Dorrie Dip: the grass ring (0x5F0000, its attribute 0), a ring of quads sloping up from the water to its
 //   outer edge (t 0), the outer corners out from those a row in (t 0.312), up and away from the water.
 // - 0x28, Snowball Summit: the mountain's skirt (0x490003, its attribute 1), from the snow at y -49 down to its foot
@@ -55,8 +57,8 @@ typedef struct {
 static const Widening widenings[] = {
     { 0x2D0003, -1, PICK_X_MAX, FALSE, 0.0f, 0.85f },
     { 0x2D0003, -1, PICK_X_MIN, FALSE, 0.0f, 0.85f },
-    { 0x560002, -1, PICK_X_MAX, FALSE, 0.0f, 1.0f },
-    { 0x560002, -1, PICK_X_MIN, FALSE, 0.0f, 1.0f },
+    { 0x560002, -1, PICK_X_MAX, FALSE, 0.0f, 3.0f },
+    { 0x560002, -1, PICK_X_MIN, FALSE, 0.0f, 3.0f },
     { 0x560002, -1, PICK_Z_MAX, FALSE, 0.0f, 1.0f },
     { 0x560002, -1, PICK_Z_MIN, FALSE, 0.0f, 1.0f },
     { 0x2E0000, 3, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
