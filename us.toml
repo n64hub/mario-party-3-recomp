@@ -122,10 +122,12 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # Its scale across goes to mp_hud_sprite_scale too: a board's title card (a picture 226 wide) overshoots to about 1.6
 # times its size as it bounces in, wider than the screen, and was stretched over the window for that game frame like a
 # picture behind the scene, unpaired from the frames either side of it (#126).
+# Popgun Pickoff's backdrop (omovl 0x32) is drawn its own size and its edges on to the window's sides, by
+# src/game/recomp_api.cpp's mp_popgun_house_start and, where the sprite ends, mp_popgun_house_end.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale_y.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale_y.f); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -140,7 +142,7 @@ text = "if (ctx->r2 == 0) { float mp_hud_sprite_left(uint8_t*); float mp_hud_spr
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800589B8
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) { void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, ctx->r21, (uint32_t)ctx->r18, (uint32_t)MEM_W(0x18, ctx->r18) ^ ((uint32_t)MEM_W(0x1C, ctx->r18) * 31u)); } void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) { void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, ctx->r21, (uint32_t)ctx->r18, (uint32_t)MEM_W(0x18, ctx->r18) ^ ((uint32_t)MEM_W(0x1C, ctx->r18) * 31u)); } void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); void mp_popgun_house_end(uint8_t*, gpr); mp_popgun_house_end(rdram, ctx->r21); }"
 
 # func_8004BCE4_main(object) draws a picture behind the scene from its camera's viewport (four floats at 0x90 of the
 # camera at 0x30, left, top, right and bottom): its sprite group's (an s16 at 0x0, HuSprGrpData at 0x800CDD70) first
@@ -191,6 +193,30 @@ text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud
 func = "func_80106868_three_door_monty"
 before_vram = 0x80106B7C
 text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r19); }"
+
+# Snowball Summit (omovl 0x28) draws its sea and ice floes behind the mountain as two pictures 104 texels wide, at x 0
+# and at x 216, from y 66 to 176 (func_801062E0_snowball_summit, with the address of the display list's pointer in a0,
+# returning through 0x80106730 whether it draws them or not). src/game/recomp_api.cpp's mp_snowball_sea_end draws each
+# strip again outwards to the window's side, every other copy mirrored: past 4:3 a wide window showed black beside
+# them.
+[[patches.hook]]
+func = "func_801062E0_snowball_summit"
+before_vram = 0x801062E0
+text = "{ void mp_snowball_sea_start(uint8_t*, gpr); mp_snowball_sea_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_801062E0_snowball_summit"
+before_vram = 0x80106730
+text = "{ void mp_snowball_sea_end(uint8_t*); mp_snowball_sea_end(rdram); }"
+
+# Pump Pump Away (omovl 0x0D) fades a white picture in over the screen and out again, a tile of 64 by 48 texels drawn 5
+# across and 5 down (func_8010749C_pump_pump_away, the display list's next command in a2, stored back at 0x80107738):
+# src/game/recomp_api.cpp's mp_pump_flash_sides draws the tile on to the window's sides. Past 4:3 a wide window showed
+# the scene unfaded beside it.
+[[patches.hook]]
+func = "func_8010749C_pump_pump_away"
+before_vram = 0x80107738
+text = "{ gpr mp_pump_flash_sides(uint8_t*, gpr); ctx->r6 = mp_pump_flash_sides(rdram, ctx->r6); }"
 
 # A sprite func_800579E4_main draws through a matrix of its place, its rotation and its scale (bit 30 of its word at
 # 0x24 set: the items a panel shows big at its item select, MBStatusItemSprCreate's, and one carried out of it) is two

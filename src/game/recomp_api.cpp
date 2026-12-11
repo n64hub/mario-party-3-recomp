@@ -1,11 +1,16 @@
 // The natives the patches call (patches/syms.ld gives each a dummy address that N64Recomp turns into a call by name).
 // The process scheduler's are lib/mario-party-engine's src/process_threads.cpp.
-// Also provides Parasol Plummet sky alignment natives (mp_parasol_sky_start, mp_parasol_sky_end) using gEXSetRectAlign.
+// Also provides Parasol Plummet sky alignment natives (mp_parasol_sky_start, mp_parasol_sky_end) using gEXSetRectAlign,
+// and, past 4:3 using gEXTextureRectangle, Snowball Summit's sea (mp_snowball_sea_start, mp_snowball_sea_end), Pump
+// Pump Away's white flash (mp_pump_flash_sides) and Popgun Pickoff's backdrop (mp_popgun_house_start,
+// mp_popgun_house_end).
 
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
+#include <algorithm>
 #include <unordered_map>
+#include <vector>
 #define F3DEX_GBI_2
 #include "rt64_extended_gbi.h"
 
@@ -137,4 +142,294 @@ extern "C" void mp_parasol_sky_end(uint8_t* rdram, gpr gfx) {
     gEXEnable(&cmds[0]);
     gEXSetRectAlign(&cmds[1], G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
     emit_cmds(rdram, gfx, cmds, 3);
+}
+
+// The engine's: how many times wider than 4:3 the picture is.
+extern "C" float mp_picture_widening();
+
+// A scene's own picture drawn on past 4:3 in a wide window: shared by the three below.
+namespace {
+    constexpr int32_t HALF = 160;
+    constexpr int32_t SCREEN_W = 320;
+    constexpr int32_t SCREEN_H = 240;
+    // How far past 4:3 the scissor for them reaches on each side, in the screen's pixels.
+    constexpr int32_t WIDE = SCREEN_W * 4;
+    // A texture rectangle's step of one texel a pixel (s5.10), and a texel (s10.5).
+    constexpr int32_t ONE_TO_ONE = 1 << 10;
+    constexpr int32_t TEXEL = 32;
+    // The most commands add_to_sides looks at.
+    constexpr int32_t MOST_COMMANDS = 4096;
+
+    // How far past 4:3 the window reaches on each side, in the screen's pixels: 0 in one no wider.
+    float past_4x3() {
+        float widening = mp_picture_widening();
+        return (widening <= 1.01f) ? 0.0f : (SCREEN_W * widening - SCREEN_W) / 2.0f;
+    }
+
+    // A scissor from far left of 4:3 to far right of it, aligned to the screen's centre (as the engine's wipes draw
+    // past 4:3: a scissor aligned to the window's left or right edge stops at the HUD's aspect), its top and bottom
+    // the screen's, and the game's own given back.
+    void open_sides(std::vector<GfxCmd>& out) {
+        GfxCmd open[4]; // gEXSetScissor is two commands
+        gEXEnable(&open[0]);
+        gEXPushScissor(&open[1]);
+        gEXSetScissor(&open[2], 0, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -WIDE - HALF, 0, WIDE + HALF, SCREEN_H);
+        out.insert(out.end(), open, open + 4);
+    }
+
+    void close_sides(std::vector<GfxCmd>& out) {
+        out.emplace_back();
+        gEXPopScissor(&out.back());
+    }
+
+    // A texture rectangle of the game's: its edges in quarter pixels, its tile, its first texel and its steps.
+    struct Rect {
+        int32_t ulx, uly, lrx, lry, tile, s, t, dsdx, dtdy;
+    };
+
+    // The commands from start to the display list's end (the pointer at gfx) with what copies(out, rect) adds after
+    // each texture rectangle, while its texels are still loaded, under a scissor out to the window's sides (the game's
+    // own scissors in them set under it, the last given back at the end). Nothing is
+    // changed if it added none. own_size: a picture the engine stretches over the window (gEXSetRectAspect
+    // G_EX_ASPECT_STRETCH, mp_hud_sprite_start's for one as wide as the screen) is drawn its own size in the 4:3 middle
+    // instead (G_EX_ASPECT_ADJUST), its copies beside it.
+    template <typename Copies>
+    void add_to_sides(uint8_t* rdram, gpr gfx, gpr start, Copies copies, bool own_size = false) {
+        gpr end = (gpr)(int32_t)MEM_W(0, gfx);
+        if (!is_valid_rdram_ptr(start) || (end <= start) || ((end - start) / 8 > MOST_COMMANDS)) {
+            return;
+        }
+        int count = (int)((end - start) / 8);
+        std::vector<GfxCmd> in(count);
+        for (int i = 0; i < count; i++) {
+            in[i].words.w0 = (uint32_t)MEM_W(i * 8, start);
+            in[i].words.w1 = (uint32_t)MEM_W(i * 8 + 4, start);
+        }
+        GfxCmd stretch, adjust;
+        gEXSetRectAspect(&stretch, G_EX_ASPECT_STRETCH);
+        gEXSetRectAspect(&adjust, G_EX_ASPECT_ADJUST);
+        std::vector<GfxCmd> out;
+        open_sides(out);
+        size_t added = 0;
+        for (int i = 0; i < count; i++) {
+            bool stretches = (in[i].words.w0 == stretch.words.w0) && (in[i].words.w1 == stretch.words.w1);
+            // A scissor of the game's (a sprite's own, which stops at 4:3's edges) is set under ours, which goes on
+            // after it: otherwise it cut the copies off.
+            if ((in[i].words.w0 >> 24) == 0xED) {
+                close_sides(out);
+                out.push_back(in[i]);
+                open_sides(out);
+                continue;
+            }
+            out.push_back((own_size && stretches) ? adjust : in[i]);
+            bool is_rect = ((in[i].words.w0 >> 24) == 0xE4) && (i + 2 < count) &&
+                           ((in[i + 1].words.w0 >> 24) == 0xE1) && ((in[i + 2].words.w0 >> 24) == 0xF1);
+            if (!is_rect) {
+                continue;
+            }
+            out.push_back(in[i + 1]);
+            out.push_back(in[i + 2]);
+            const GfxCmd* r = &in[i];
+            i += 2;
+            Rect rect;
+            rect.lrx = (r[0].words.w0 >> 12) & 0xFFF;
+            rect.lry = r[0].words.w0 & 0xFFF;
+            rect.tile = (r[0].words.w1 >> 24) & 0x7;
+            rect.ulx = (r[0].words.w1 >> 12) & 0xFFF;
+            rect.uly = r[0].words.w1 & 0xFFF;
+            rect.s = (int16_t)(r[1].words.w1 >> 16);
+            rect.t = (int16_t)(r[1].words.w1 & 0xFFFF);
+            rect.dsdx = (int16_t)(r[2].words.w1 >> 16);
+            rect.dtdy = (int16_t)(r[2].words.w1 & 0xFFFF);
+            size_t before = out.size();
+            copies(out, rect);
+            added += out.size() - before;
+        }
+        if (added == 0) {
+            return;
+        }
+        close_sides(out);
+        for (size_t i = 0; i < out.size(); i++) {
+            MEM_W((int32_t)(i * 8), start) = (int32_t)out[i].words.w0;
+            MEM_W((int32_t)(i * 8 + 4), start) = (int32_t)out[i].words.w1;
+        }
+        MEM_W(0, gfx) = (int32_t)(start + (gpr)(out.size() * 8));
+    }
+
+    // Columns from to from + width of a picture drawn at 1:1 from x 0 to 320, drawn on from one of its edges to the
+    // window's side back and forth: the columns counted from that edge (the left's, or the right's back), each copy
+    // the mirror of the one before it, so that every seam has the same column on both sides. rect is the piece of the
+    // picture whose copies are added to out. With no origin, as the game's own rectangles are placed, so that the
+    // first copy meets the game's on the same pixel.
+    void add_back_and_forth(std::vector<GfxCmd>& out, const Rect& rect, bool right, int32_t width) {
+        int32_t left_x = rect.ulx / 4, right_x = rect.lrx / 4;
+        int32_t from = std::max(right ? SCREEN_W - right_x : left_x, 0);
+        int32_t to = std::min(right ? SCREEN_W - left_x : right_x, width);
+        if ((from >= to) || (rect.dsdx != ONE_TO_ONE)) {
+            return;
+        }
+        int32_t copies = std::min((int32_t)std::ceil(past_4x3() / width), WIDE / width);
+        for (int32_t k = 1; k <= copies; k++) {
+            // How far out from the edge the copy's near and far columns are.
+            bool mirrored = (k & 1) != 0;
+            int32_t near_x = mirrored ? (k - 1) * width + from : k * width - to;
+            int32_t far_x = near_x + (to - from);
+            int32_t x0 = right ? SCREEN_W + near_x : -far_x;
+            int32_t x1 = right ? SCREEN_W + far_x : -near_x;
+            // The column of the picture at the copy's left edge: its last one where it is mirrored.
+            int32_t first = right ? SCREEN_W - to : from;
+            int32_t column = mirrored ? first + (to - from) - 1 : first;
+            size_t n = out.size();
+            out.resize(n + 3);
+            gEXTextureRectangle(&out[n], G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, x0 * 4, rect.uly, x1 * 4, rect.lry,
+                                rect.tile, rect.s + (column - left_x) * TEXEL, rect.t,
+                                mirrored ? -rect.dsdx : rect.dsdx, rect.dtdy);
+        }
+    }
+}
+
+// Snowball Summit's sea past 4:3 (us.toml's hooks on func_801062E0_snowball_summit, the minigame's 2D sea and ice
+// floes behind the mountain): mp_snowball_sea_start where the function starts, with the address of the display list's
+// pointer, and mp_snowball_sea_end where it returns.
+//
+// The function draws two pictures 104 texels wide, one at x 0 to 104 and one at 216 to 320, both from y 66 to 176,
+// in strips of 10 rows, each strip a texture rectangle at 1:1 (point sampled) after its rows are loaded; the
+// mountain stands between them. Past 4:3 a wide window showed black beside them, over the mountain's skirt. Each
+// strip is drawn on outwards from its picture's outer edge back and forth (add_back_and_forth): repeated as it is, the
+// floes cut off at the screen's edge stood against the sea at the picture's other edge. Under the pictures the mountain
+// covers 4:3 to its edges but not past them, so there the ice's lowest rows, with no floe in them, are drawn on down to
+// the screen's bottom, back and forth as well.
+namespace {
+    gpr sea_gfx = 0;
+    gpr sea_start = 0;
+}
+
+extern "C" void mp_snowball_sea_start(uint8_t* rdram, gpr gfx) {
+    sea_gfx = gfx;
+    sea_start = (gpr)(int32_t)MEM_W(0, gfx);
+}
+
+extern "C" void mp_snowball_sea_end(uint8_t* rdram) {
+    gpr gfx = sea_gfx;
+    gpr start = sea_start;
+    sea_gfx = 0;
+    sea_start = 0;
+    if ((gfx == 0) || (past_4x3() <= 0.0f)) {
+        return;
+    }
+    constexpr int32_t WIDTH = 104;
+    // The picture's last row, and the first of its rows of ice with no floe in them.
+    constexpr int32_t BOTTOM = 176;
+    constexpr int32_t ICE_TOP = 136;
+    add_to_sides(rdram, gfx, start, [](std::vector<GfxCmd>& out, const Rect& rect) {
+        // Only the pictures' own strips, at either picture's place.
+        if (rect.lrx - rect.ulx != WIDTH * 4) {
+            return;
+        }
+        bool right = rect.lrx == SCREEN_W * 4;
+        if ((rect.ulx != 0) && !right) {
+            return;
+        }
+        add_back_and_forth(out, rect, right, WIDTH);
+        if (rect.uly < ICE_TOP * 4) {
+            return;
+        }
+        // The ice under the picture: its rows upside down, then as they are.
+        Rect under = rect;
+        under.uly = 2 * BOTTOM * 4 - rect.lry;
+        under.lry = 2 * BOTTOM * 4 - rect.uly;
+        under.t = rect.t + ((rect.lry - rect.uly) / 4 - 1) * TEXEL;
+        under.dtdy = -rect.dtdy;
+        add_back_and_forth(out, under, right, WIDTH);
+        under = rect;
+        under.uly += 2 * (BOTTOM - ICE_TOP) * 4;
+        under.lry += 2 * (BOTTOM - ICE_TOP) * 4;
+        add_back_and_forth(out, under, right, WIDTH);
+    });
+}
+
+// Pump Pump Away's white flash past 4:3 (us.toml's hook on func_8010749C_pump_pump_away, which fades a white picture
+// in over the screen and out again): the display list after its last rectangle, dl, the new end of it returned.
+//
+// The function draws one tile of 64 by 48 texels, plain white, 5 across and 5 down, under the fade's colour. Its tile
+// and colour are still set where it ends, so the same rectangle is drawn on past each side in each row, as many as
+// reach the window's side, under a scissor out that far. With no origin, as the game's own are placed, so that the
+// first copy meets the game's on the same pixel.
+extern "C" gpr mp_pump_flash_sides(uint8_t* rdram, gpr dl) {
+    float side = past_4x3();
+    if ((side <= 0.0f) || !is_valid_rdram_ptr(dl)) {
+        return dl;
+    }
+    constexpr int32_t TILE_W = 64;
+    constexpr int32_t TILE_H = 48;
+    constexpr int32_t TILES = 5;
+    int32_t copies = std::min((int32_t)std::ceil(side / TILE_W), 12);
+    std::vector<GfxCmd> out;
+    open_sides(out);
+    for (int32_t column = -copies; column < TILES + copies; column++) {
+        if ((column >= 0) && (column < TILES)) {
+            continue;
+        }
+        int32_t ulx = column * TILE_W * 4;
+        for (int32_t row = 0; row < TILES; row++) {
+            int32_t uly = row * TILE_H * 4;
+            size_t n = out.size();
+            out.resize(n + 3);
+            gEXTextureRectangle(&out[n], G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, ulx, uly, ulx + TILE_W * 4,
+                                uly + TILE_H * 4, 0, 0, 0, ONE_TO_ONE, ONE_TO_ONE);
+        }
+    }
+    close_sides(out);
+    for (size_t i = 0; i < out.size(); i++) {
+        MEM_W((int32_t)(i * 8), dl) = (int32_t)out[i].words.w0;
+        MEM_W((int32_t)(i * 8 + 4), dl) = (int32_t)out[i].words.w1;
+    }
+    return dl + (gpr)(out.size() * 8);
+}
+
+// Popgun Pickoff's backdrop past 4:3 (us.toml's hooks on func_800579E4_main, around the engine's mp_hud_sprite_start
+// and mp_hud_sprite_end): a sprite 320 by 270, hills, a fence and a garden, with the house's dark inside painted in its
+// middle, where the 3D house stands over it. Stretched over a wide window, as a picture that wide is, the dark box
+// came out wider than the house and showed on both sides of it. The picture is drawn its own size in the 4:3 middle
+// (add_to_sides' own_size, in place of the engine's stretch: a sprite short of the screen's width is no picture to the
+// engine, but RT64 stretches each of its rows all the same, as each covers the scissor's whole width), and the columns
+// outside the box are drawn on from each edge to the window's side back and forth (add_back_and_forth): a whole
+// mirrored picture would have the box in it again.
+namespace {
+    gpr house_start = 0;
+}
+
+extern "C" void mp_popgun_house_start(uint8_t* rdram, gpr gfx, gpr sprite) {
+    house_start = 0;
+    if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) != 0x32) || (past_4x3() <= 0.0f)) {
+        return;
+    }
+    gpr data = (gpr)(int32_t)MEM_W(0x84, sprite);
+    if (!is_valid_rdram_ptr(data)) {
+        return;
+    }
+    gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, sprite) * 12;
+    if (!is_valid_rdram_ptr(frame) || (MEM_HU(0x4, frame) != SCREEN_W) || (MEM_HU(0x6, frame) != 270)) {
+        return;
+    }
+    house_start = (gpr)(int32_t)MEM_W(0, gfx);
+}
+
+extern "C" void mp_popgun_house_end(uint8_t* rdram, gpr gfx) {
+    gpr start = house_start;
+    house_start = 0;
+    if (start == 0) {
+        return;
+    }
+    // The columns left of the box (0 to 86) and right of it (232 to 319).
+    constexpr int32_t LEFT = 87;
+    constexpr int32_t RIGHT = 88;
+    add_to_sides(rdram, gfx, start, [](std::vector<GfxCmd>& out, const Rect& rect) {
+        // A strip of the picture's, as wide as the screen.
+        if ((rect.ulx != 0) || (rect.lrx != SCREEN_W * 4)) {
+            return;
+        }
+        add_back_and_forth(out, rect, false, LEFT);
+        add_back_and_forth(out, rect, true, RIGHT);
+    }, true);
 }
