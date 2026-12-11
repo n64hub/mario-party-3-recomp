@@ -282,7 +282,9 @@ namespace {
 // in strips of 10 rows, each strip a texture rectangle at 1:1 (point sampled) after its rows are loaded; the
 // mountain stands between them. Past 4:3 a wide window showed black beside them, over the mountain's skirt. Each
 // strip is drawn on outwards from its picture's outer edge back and forth (add_back_and_forth): repeated as it is, the
-// floes cut off at the screen's edge stood against the sea at the picture's other edge.
+// floes cut off at the screen's edge stood against the sea at the picture's other edge. Under the pictures the mountain
+// covers 4:3 to its edges but not past them, so there the ice's lowest rows, with no floe in them, are drawn on down to
+// the screen's bottom, back and forth as well.
 namespace {
     gpr sea_gfx = 0;
     gpr sea_start = 0;
@@ -302,16 +304,33 @@ extern "C" void mp_snowball_sea_end(uint8_t* rdram) {
         return;
     }
     constexpr int32_t WIDTH = 104;
+    // The picture's last row, and the first of its rows of ice with no floe in them.
+    constexpr int32_t BOTTOM = 176;
+    constexpr int32_t ICE_TOP = 136;
     add_to_sides(rdram, gfx, start, [](std::vector<GfxCmd>& out, const Rect& rect) {
         // Only the pictures' own strips, at either picture's place.
         if (rect.lrx - rect.ulx != WIDTH * 4) {
             return;
         }
-        if (rect.ulx == 0) {
-            add_back_and_forth(out, rect, false, WIDTH);
-        } else if (rect.lrx == SCREEN_W * 4) {
-            add_back_and_forth(out, rect, true, WIDTH);
+        bool right = rect.lrx == SCREEN_W * 4;
+        if ((rect.ulx != 0) && !right) {
+            return;
         }
+        add_back_and_forth(out, rect, right, WIDTH);
+        if (rect.uly < ICE_TOP * 4) {
+            return;
+        }
+        // The ice under the picture: its rows upside down, then as they are.
+        Rect under = rect;
+        under.uly = 2 * BOTTOM * 4 - rect.lry;
+        under.lry = 2 * BOTTOM * 4 - rect.uly;
+        under.t = rect.t + ((rect.lry - rect.uly) / 4 - 1) * TEXEL;
+        under.dtdy = -rect.dtdy;
+        add_back_and_forth(out, under, right, WIDTH);
+        under = rect;
+        under.uly += 2 * (BOTTOM - ICE_TOP) * 4;
+        under.lry += 2 * (BOTTOM - ICE_TOP) * 4;
+        add_back_and_forth(out, under, right, WIDTH);
     });
 }
 
@@ -390,9 +409,7 @@ extern "C" void mp_popgun_house_end(uint8_t* rdram, gpr gfx) {
     // The columns left of the box (0 to 86) and right of it (232 to 319).
     constexpr int32_t LEFT = 87;
     constexpr int32_t RIGHT = 88;
-    static int dbg = 0;
     add_to_sides(rdram, gfx, start, [](std::vector<GfxCmd>& out, const Rect& rect) {
-        if (dbg < 60) { dbg++; fprintf(stderr, "house %d %d %d %d tile %d s %d t %d step %d %d\n", rect.ulx, rect.uly, rect.lrx, rect.lry, rect.tile, rect.s, rect.t, rect.dsdx, rect.dtdy); }
         add_back_and_forth(out, rect, false, LEFT);
         add_back_and_forth(out, rect, true, RIGHT);
     });
