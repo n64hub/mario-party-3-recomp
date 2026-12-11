@@ -139,6 +139,17 @@ func = "func_800579E4_main"
 before_vram = 0x80057AA8
 text = "if (ctx->r2 == 0) { float mp_hud_sprite_left(uint8_t*); float mp_hud_sprite_right(uint8_t*); float left = mp_hud_sprite_left(rdram), right = mp_hud_sprite_right(rdram); if ((left < 0.0f) || (right > 320.0f)) { float lo_x = 1e9f, hi_x = -1e9f, lo_y = 1e9f, hi_y = -1e9f; for (int i = 0; i < 4; i++) { union { uint32_t u; float f; } cx, cy; cx.u = (uint32_t)MEM_W(i * 8, (gpr)(int32_t)0x800BD810); cy.u = (uint32_t)MEM_W(i * 8 + 4, (gpr)(int32_t)0x800BD810); lo_x = (cx.f < lo_x) ? cx.f : lo_x; hi_x = (cx.f > hi_x) ? cx.f : hi_x; lo_y = (cy.f < lo_y) ? cy.f : lo_y; hi_y = (cy.f > hi_y) ? cy.f : hi_y; } if ((hi_x >= left) && (lo_x < right) && (hi_y >= 0.0f) && (lo_y < 240.0f)) { ctx->r2 = 1; } } }"
 
+# func_800579E4_main writes the sprite's own scissor (its group's clip rectangle, from u16s at 0x204 to 0x20A of s2)
+# at s1, its display list's next command, at 0x80057B14 and 0x80057B68, and moves s1 past it at 0x80057B7C, after the
+# hooks above: mp_hud_sprite_scissor writes one of the whole window after it for a sprite reaching past 4:3 when it
+# is the screen's whole width, and s1 is moved past those too. Aligned to the window's edges, which RT64 puts at the
+# HUD's 16:9, the game's own cut Mario's Puzzle Party's large sky cloud off in a straight line at 16:9's left edge in a
+# 4096x2160 window (#295).
+[[patches.hook]]
+func = "func_800579E4_main"
+before_vram = 0x80057B6C
+text = "{ gpr mp_hud_sprite_scissor(uint8_t*, gpr); ctx->r17 = mp_hud_sprite_scissor(rdram, ctx->r17); }"
+
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800589B8
@@ -623,6 +634,19 @@ text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_si
 func = "func_800260F0_main"
 before_vram = 0x800266BC
 text = "{ void mp_model_tile_bounds(uint8_t*, gpr, gpr, gpr*, gpr, gpr*); mp_model_tile_bounds(rdram, ctx->r16, ctx->r20, &ctx->r21, ctx->r22, &ctx->r23); }"
+
+# Mario's Puzzle Party's sky clouds (omovl 0x1F, func_8010D490_marios_puzzle_party): eight emitters (a table at
+# 0x80110168) start each cloud at 4:3's edges or its middle (x -20, -10, 160 or 330) and move it in toward the middle,
+# shrinking. The large one from the left starts at x -20, a 60 by 30 picture at scale 2 mostly past 4:3's left edge,
+# so in a wide picture it showed up whole at once and slid on (#295). The x a cloud is drawn at (the float at 0xC of
+# s0, loaded into f0 at 0x8010D814 and made the sprite's at 0x8010D848) is moved out from the screen's middle by as
+# much as the picture is wider than 4:3 (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening): each
+# starts as far past the window's edge and comes in across the window, as across 4:3 on the console. At 4:3, 1: the
+# same.
+[[patches.hook]]
+func = "func_8010D490_marios_puzzle_party"
+before_vram = 0x8010D818
+text = "{ float mp_picture_widening(void); ctx->f0.fl = 160.0f + (ctx->f0.fl - 160.0f) * mp_picture_widening(); }"
 
 # Cheep Cheep Chase's course to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening):
 # each frame the minigame shows a piece of its course (wall, floor and water) only once it is within 700 of the
