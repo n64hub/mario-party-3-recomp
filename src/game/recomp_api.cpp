@@ -144,9 +144,8 @@ extern "C" void mp_parasol_sky_end(uint8_t* rdram, gpr gfx) {
     emit_cmds(rdram, gfx, cmds, 3);
 }
 
-// The engine's: how many times wider than 4:3 the picture is, and how wide the sprite about to be drawn is.
+// The engine's: how many times wider than 4:3 the picture is.
 extern "C" float mp_picture_widening();
-extern "C" void mp_hud_sprite_width(uint8_t* rdram, float width);
 
 // A scene's own picture drawn on past 4:3 in a wide window: shared by the three below.
 namespace {
@@ -190,9 +189,11 @@ namespace {
 
     // The commands from start to the display list's end (the pointer at gfx) with what copies(out, rect) adds after
     // each texture rectangle, while its texels are still loaded, under a scissor out to the window's sides. Nothing is
-    // changed if it added none.
+    // changed if it added none. own_size: a picture the engine stretches over the window (gEXSetRectAspect
+    // G_EX_ASPECT_STRETCH, mp_hud_sprite_start's for one as wide as the screen) is drawn its own size in the 4:3 middle
+    // instead (G_EX_ASPECT_ADJUST), its copies beside it.
     template <typename Copies>
-    void add_to_sides(uint8_t* rdram, gpr gfx, gpr start, Copies copies) {
+    void add_to_sides(uint8_t* rdram, gpr gfx, gpr start, Copies copies, bool own_size = false) {
         gpr end = (gpr)(int32_t)MEM_W(0, gfx);
         if (!is_valid_rdram_ptr(start) || (end <= start) || ((end - start) / 8 > MOST_COMMANDS)) {
             return;
@@ -203,11 +204,15 @@ namespace {
             in[i].words.w0 = (uint32_t)MEM_W(i * 8, start);
             in[i].words.w1 = (uint32_t)MEM_W(i * 8 + 4, start);
         }
+        GfxCmd stretch, adjust;
+        gEXSetRectAspect(&stretch, G_EX_ASPECT_STRETCH);
+        gEXSetRectAspect(&adjust, G_EX_ASPECT_ADJUST);
         std::vector<GfxCmd> out;
         open_sides(out);
         size_t added = 0;
         for (int i = 0; i < count; i++) {
-            out.push_back(in[i]);
+            bool stretches = (in[i].words.w0 == stretch.words.w0) && (in[i].words.w1 == stretch.words.w1);
+            out.push_back((own_size && stretches) ? adjust : in[i]);
             bool is_rect = ((in[i].words.w0 >> 24) == 0xE4) && (i + 2 < count) &&
                            ((in[i + 1].words.w0 >> 24) == 0xE1) && ((in[i + 2].words.w0 >> 24) == 0xF1);
             if (!is_rect) {
@@ -376,9 +381,11 @@ extern "C" gpr mp_pump_flash_sides(uint8_t* rdram, gpr dl) {
 // Popgun Pickoff's backdrop past 4:3 (us.toml's hooks on func_800579E4_main, around the engine's mp_hud_sprite_start
 // and mp_hud_sprite_end): a sprite 320 by 270, hills, a fence and a garden, with the house's dark inside painted in its
 // middle, where the 3D house stands over it. Stretched over a wide window, as a picture that wide is, the dark box
-// came out wider than the house and showed on both sides of it. The picture is kept its own size in the middle, by
-// handing the engine a width short of the screen's, and the columns outside the box are drawn on from each edge to the
-// window's side back and forth (add_back_and_forth): a whole mirrored picture would have the box in it again.
+// came out wider than the house and showed on both sides of it. The picture is drawn its own size in the 4:3 middle
+// (add_to_sides' own_size, in place of the engine's stretch: a sprite short of the screen's width is no picture to the
+// engine, but RT64 stretches each of its rows all the same, as each covers the scissor's whole width), and the columns
+// outside the box are drawn on from each edge to the window's side back and forth (add_back_and_forth): a whole
+// mirrored picture would have the box in it again.
 namespace {
     gpr house_start = 0;
 }
@@ -396,7 +403,6 @@ extern "C" void mp_popgun_house_start(uint8_t* rdram, gpr gfx, gpr sprite) {
     if (!is_valid_rdram_ptr(frame) || (MEM_HU(0x4, frame) != SCREEN_W) || (MEM_HU(0x6, frame) != 270)) {
         return;
     }
-    mp_hud_sprite_width(rdram, SCREEN_W - 2.0f);
     house_start = (gpr)(int32_t)MEM_W(0, gfx);
 }
 
@@ -410,15 +416,11 @@ extern "C" void mp_popgun_house_end(uint8_t* rdram, gpr gfx) {
     constexpr int32_t LEFT = 87;
     constexpr int32_t RIGHT = 88;
     add_to_sides(rdram, gfx, start, [](std::vector<GfxCmd>& out, const Rect& rect) {
-        // A strip of the picture's. The engine moves a sprite that reaches past 4:3 right while the game draws it, and
-        // sets an offset as far back left, which an extended rectangle isn't drawn at: its own place is from x 0.
-        if (rect.lrx - rect.ulx != SCREEN_W * 4) {
+        // A strip of the picture's, as wide as the screen.
+        if ((rect.ulx != 0) || (rect.lrx != SCREEN_W * 4)) {
             return;
         }
-        Rect strip = rect;
-        strip.ulx = 0;
-        strip.lrx = SCREEN_W * 4;
-        add_back_and_forth(out, strip, false, LEFT);
-        add_back_and_forth(out, strip, true, RIGHT);
-    });
+        add_back_and_forth(out, rect, false, LEFT);
+        add_back_and_forth(out, rect, true, RIGHT);
+    }, true);
 }

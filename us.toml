@@ -122,7 +122,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # Its scale across goes to mp_hud_sprite_scale too: a board's title card (a picture 226 wide) overshoots to about 1.6
 # times its size as it bounces in, wider than the screen, and was stretched over the window for that game frame like a
 # picture behind the scene, unpaired from the frames either side of it (#126).
-# Popgun Pickoff's backdrop (omovl 0x32) is kept its own size and its edges drawn on to the window's sides, by
+# Popgun Pickoff's backdrop (omovl 0x32) is drawn its own size and its edges on to the window's sides, by
 # src/game/recomp_api.cpp's mp_popgun_house_start and, where the sprite ends, mp_popgun_house_end.
 [[patches.hook]]
 func = "func_800579E4_main"
