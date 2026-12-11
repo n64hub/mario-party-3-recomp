@@ -182,8 +182,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   are 3D. Stretched over a wide window, the 3 and the 9 moved out past the hand's reach.
 // - 0x3B, Winner's Wheel: a black stage of the screen's size, and past 4:3 rows of Piranha Plants and a player seen
 //   close, cut off at its edge.
-// - 0x3D, Bobbing Bow-loons: the brick wall behind it is as wide as 4:3, and past it the left tower and clouds over
-//   black.
 // - 0x3E, Dorrie Dip: the grass ring's near corners end a little past 4:3's.
 // - 0x42, Game Guy's Roulette, 0x43, Game Guy's Lucky 7, and 0x45, Game Guy's Sweet Surprise: the room, with the
 //   roulette's stand, Lucky 7's numbered blocks or Sweet Surprise's table, is a 2D picture of the screen's size, and
@@ -199,9 +197,9 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x7A, the opening and the title: the story's pictures and the title's, its logo and the characters, are 2D pictures
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1D, 0x1E,
-                                   0x25, 0x27, 0x2B, 0x31, 0x34, 0x39, 0x3B, 0x3D, 0x42, 0x43, 0x45, 0x58, 0x6C, 0x6D,
-                                   0x6E, 0x6F, 0x7A };
+static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0C, 0x0D, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16,
+                                   0x1D, 0x1E, 0x25, 0x27, 0x28, 0x2A, 0x2B, 0x31, 0x32, 0x34, 0x35, 0x38, 0x39, 0x3B,
+                                   0x3E, 0x42, 0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
