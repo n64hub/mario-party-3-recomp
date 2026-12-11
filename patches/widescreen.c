@@ -170,6 +170,9 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x34, Bowser Toss: a player's half above the other's, and the wall between them past 4:3. Each half widened to
 //   the window's side fills it in the flight and where Bowser lands, but at the throw showed black past the gate tower
 //   the course starts at, on the left, and past where the castle's wall is drawn, on the right.
+// - 0x35, Baby Bowser Bonkers: the lava pit under the cage is built about as wide as 4:3. Its model (0x560002) drawn
+//   out to three times its width in x still showed black past 4:3, between the cage's bars, as at once its width:
+//   something else ends there, not the lava.
 // - 0x38, Crowd Cover: the desk, the paper and the paints are a 2D picture of the screen's size, the players at the
 //   paper's corners. Stretched over a wide window, the paper went on far past them. The desk around the paper is drawn
 //   in perspective: drawn on from its edges, mirrored, it would fold back into itself.
@@ -192,8 +195,8 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
 static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1D,
-                                   0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x38, 0x39, 0x3B, 0x42, 0x43,
-                                   0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
+                                   0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x35, 0x38, 0x39, 0x3B, 0x42,
+                                   0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -214,6 +217,8 @@ static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x1
 //   sides (2.85) they spoiled the count.
 // - 0x26, Cheep Cheep Chase: the corridor's blocks, drawn as far as the camera sees from the middle, 1.8, so that they
 //   don't come and go at a wider window's sides.
+// - 0x3E, Dorrie Dip: the grass ring's near corners, drawn out past 4:3 as its model loads (backdrops.c), 2.55; past
+//   them, black.
 // - 0x3F, Swinging with Sharks: the cliffs and the water's edge, 1.65, past them the clear's green.
 // - 0x41, Stardust Battle: the backdrop's bottom corners, 3.25.
 // - 0x46, Dizzy Dinghies: the outer water's far corners, 2.4, past them the clear's blue.
@@ -224,7 +229,8 @@ typedef struct {
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
-    { 0x22, 1.44f }, { 0x26, 1.8f },  { 0x3F, 1.65f }, { 0x41, 3.25f }, { 0x46, 2.4f },
+    { 0x22, 1.44f }, { 0x26, 1.8f },  { 0x3E, 2.55f }, { 0x3F, 1.65f }, { 0x41, 3.25f },
+    { 0x46, 2.4f },
 };
 
 // The scenes drawn at 4:3 that show something wrong in the screen's outermost lines or columns, which a TV's overscan
