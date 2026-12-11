@@ -142,9 +142,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   beside black corners as wide as the window.
 // - 0x0B, Eatsa Pizza: the plate, the table and the cutlery around the 3D pizza are a 2D picture of the screen's size.
 //   Stretched over a wide window, the plate was nearly three times the pizza's width.
-// - 0x0C, Baby Bowser Broadside: the lava floor's far edge ends a little past 4:3's, and its near part went on past it
-//   beside black corners as wide as the window.
-// - 0x0D, Pump Pump Away: a 2D sky of the screen's size, and the stage under it past 4:3.
 // - 0x0F, Picking Panic: a team's half above the other's, and past 4:3 the tree's branches and the players' lines.
 //   Each half widened to the window's side showed black past 4:3: the tree, the clouds and the sky behind it end at
 //   4:3's edges, and only the stripe between the halves went on.
@@ -162,7 +159,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x25, Awful Tower: four quarters, each a player's tower, and the ground under them past 4:3.
 // - 0x27, Pipe Cleaners: the wall behind the pipes, with the A and B pads by each pipe's opening, is a 2D picture of
 //   the screen's size. Stretched over a wide window, the pads moved out from the 3D openings they belong to.
-// - 0x28, Snowball Summit: its ice past 4:3 drawn in stripes, under a sky drawn across the window.
 // - 0x2A, Stacked Deck: the carpet the 3D cards lie on and the toy blocks at its corners are a 2D picture of the
 //   screen's size. Stretched over a wide window, the carpet went on far past the cards.
 // - 0x2B, Three Door Monty: the castle's wall and its three doors are a 2D picture of the screen's size. Stretched
@@ -170,19 +166,15 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves. Each
 //   view widened to the window's side showed black past 4:3: the jungle's layers, its trees, plants and Piranha
 //   Plants, end at 4:3's edges, and only the vines went on past them.
-// - 0x32, Popgun Pickoff: its sky and hills are a 2D picture of the screen's size, and a darker box behind the castle
-//   is drawn at 4:3. Stretched over a wide window, the box showed in the sky, its sides at 4:3's.
 // - 0x34, Bowser Toss: a player's half above the other's, and the wall between them past 4:3. Each half widened to
 //   the window's side fills it in the flight and where Bowser lands, but at the throw showed black past the gate tower
 //   the course starts at, on the left, and past where the castle's wall is drawn, on the right.
-// - 0x35, Baby Bowser Bonkers: the lava pit under the cage is built about as wide as 4:3.
 // - 0x38, Crowd Cover: the desk, the paper and the paints are a 2D picture of the screen's size, the players at the
 //   paper's corners. Stretched over a wide window, the paper went on far past them.
 // - 0x39, Tick Tock Hop: the clock's face is a 2D picture of the screen's size, and its hand and the players on it
 //   are 3D. Stretched over a wide window, the 3 and the 9 moved out past the hand's reach.
 // - 0x3B, Winner's Wheel: a black stage of the screen's size, and past 4:3 rows of Piranha Plants and a player seen
 //   close, cut off at its edge.
-// - 0x3E, Dorrie Dip: the grass ring's near corners end a little past 4:3's.
 // - 0x42, Game Guy's Roulette, 0x43, Game Guy's Lucky 7, and 0x45, Game Guy's Sweet Surprise: the room, with the
 //   roulette's stand, Lucky 7's numbered blocks or Sweet Surprise's table, is a 2D picture of the screen's size, and
 //   Game Guy, the roulette's wheel and the Chain Chomps are 3D. Stretched over a wide window, what they stand on
@@ -198,7 +190,7 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
 static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1D,
-                                   0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x32, 0x34, 0x38, 0x39, 0x3B, 0x42, 0x43,
+                                   0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x38, 0x39, 0x3B, 0x42, 0x43,
                                    0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
