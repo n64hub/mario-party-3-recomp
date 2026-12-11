@@ -3,15 +3,19 @@
 Every minigame in this recomp, by overlay: how it fills a window wider than 4:3, how far it has been played, and its
 issues.
 
-- **Widescreen**, with Aspect Ratio Expand. `tools/ci/check_repo.py` checks it against `patches/widescreen.c`'s
-  `overlays_4x3` and `short_scenes` (whose comments give each one's reason in full), so a change to either list
-  updates this column in the same commit.
-  - *fills*: the 3D reaches the window's edges by showing more of the stage, never stretched, with a backdrop as wide
-    as the screen stretched with it.
-  - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it. A 16:9
-    window is 1.78:1 and 21:9 is 2.33:1, so a cap above the window's shows no black.
-  - *4:3*: drawn at 4:3 with black at the sides, for the reason given, mostly a 2D picture the size of the screen,
+- **Widescreen**, with Aspect Ratio Expand, as played in a 32:9 window from a plan `tools/wide_plan.mjs` prints. Work
+  that changes what a minigame draws at the sides plays it that way again and corrects its row in the same commit.
+  `tools/ci/check_repo.py` holds each cell to one of these, and *narrower* and *4:3* to `patches/widescreen.c`'s
+  `short_scenes` and `overlays_4x3`, whose comments give each one's reason in full. N is a window's width over its
+  height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
+  - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
+    a backdrop as wide as the screen stretched with it.
+  - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
+    minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
+  - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
+  - *4:3: why*: drawn at 4:3 with black at the sides, for the reason given, mostly a 2D picture the size of the screen,
     which a stretch would distort and the 3D stands on.
+  - *not seen: why*: nobody has looked at it in a wide window.
 - **Played**: *played*, someone played it in the recomp, to check a fix; *auto*, only the page's shader recording,
   where computer players play it to its end and nobody looks at the picture; *none*, neither. The work that first
   plays a minigame moves it up.
@@ -32,16 +36,16 @@ issues.
 | Eatsa Pizza (0x0B) | 4:3: 2D plate and table | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eatsa+Pizza%22) |
 | Baby Bowser Broadside (0x0C) | 4:3: lava floor ends | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Baby+Bowser+Broadside%22) |
 | Pump, Pump and Away (0x0D) | 4:3: 2D sky | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pump%2C+Pump+and+Away%22) |
-| Hyper Hydrants (0x0E) | 4:3: halves' rooms end | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hyper+Hydrants%22) |
-| Picking Panic (0x0F) | 4:3: stacked halves | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Picking+Panic%22) |
-| Cosmic Coaster (0x10) | 4:3: tracks' space ends | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Cosmic+Coaster%22) |
+| Hyper Hydrants (0x0E) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hyper+Hydrants%22) |
+| Picking Panic (0x0F) | 4:3: halves' tree ends | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Picking+Panic%22) |
+| Cosmic Coaster (0x10) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Cosmic+Coaster%22) |
 | Puddle Paddle (0x11) | 4:3: sand board 4:3 wide | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Puddle+Paddle%22) |
 | Etch 'n' Catch (0x12) | 4:3: 2D notebook | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Etch+%27n%27+Catch%22) |
 | Log Jam (0x13) | 4:3: 2D ground and logs | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Log+Jam%22) |
 | Slot Synch (0x14) | 4:3: stage of screen size | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slot+Synch%22) |
 | Treadmill Grill (0x15) | narrower: 1.6 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Treadmill+Grill%22) |
 | Toadstool Titan (0x16) | 4:3: room of screen size | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Toadstool+Titan%22) |
-| Aces High (0x17) | 4:3: four quarters | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Aces+High%22) |
+| Aces High (0x17) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Aces+High%22) |
 | Bounce 'n' Trounce (0x18) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bounce+%27n%27+Trounce%22) |
 | Ice Rink Risk (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Ice+Rink+Risk%22) |
 | Locked Out (0x1A) | narrower: 1.45 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Locked+Out%22) |
@@ -66,18 +70,18 @@ issues.
 | Merry-Go-Chomp (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Merry-Go-Chomp%22) |
 | Slap Down (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slap+Down%22) |
 | Storm Chasers (0x2F) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Storm+Chasers%22) |
-| Eye Sore (0x30) | 4:3: four views | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eye+Sore%22) |
-| Vine With Me (0x31) | 4:3: stacked halves | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Vine+With+Me%22) |
+| Eye Sore (0x30) | fills to 1.95: the rooms' walls, fading to black | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eye+Sore%22) |
+| Vine With Me (0x31) | 4:3: views' jungle ends | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Vine+With+Me%22) |
 | Popgun Pick-Off (0x32) | 4:3: 2D sky and hills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Popgun+Pick-Off%22) |
 | End of the Line (0x33) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22End+of+the+Line%22) |
-| Bowser Toss (0x34) | 4:3: stacked halves | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bowser+Toss%22) |
+| Bowser Toss (0x34) | 4:3: wall ends at the throw | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bowser+Toss%22) |
 | Baby Bowser Bonkers (0x35) | 4:3: lava pit 4:3 wide | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Baby+Bowser+Bonkers%22) |
-| Motor Rooter (0x36) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Motor+Rooter%22) |
-| Silly Screws (0x37) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Silly+Screws%22) |
+| Motor Rooter (0x36) | fills to 1.38: the pipe's mouth until the start, white past it | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Motor+Rooter%22) |
+| Silly Screws (0x37) | fills to 1.33: 2D wall | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Silly+Screws%22) |
 | Crowd Cover (0x38) | 4:3: 2D desk | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crowd+Cover%22) |
 | Tick Tock Hop (0x39) | 4:3: 2D clock face | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tick+Tock+Hop%22) |
-| Fowl Play (0x3A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Fowl+Play%22) |
-| Winner's Wheel (0x3B) | 4:3: black stage of screen size | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Winner%27s+Wheel%22) |
+| Fowl Play (0x3A) | fills to 2.13: 2D sky | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Fowl+Play%22) |
+| Winner's Wheel (0x3B) | 4:3: 2D stage | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Winner%27s+Wheel%22) |
 | Hey, Batter, Batter! (0x3C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hey%2C+Batter%2C+Batter%21%22) |
 | Bobbing Bow-loons (0x3D) | 4:3: brick wall 4:3 wide | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bobbing+Bow-loons%22) |
 | Dorrie Dip (0x3E) | 4:3: grass ring ends | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Dorrie+Dip%22) |
