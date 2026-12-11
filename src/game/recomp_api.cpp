@@ -410,7 +410,15 @@ extern "C" void mp_popgun_house_end(uint8_t* rdram, gpr gfx) {
     constexpr int32_t LEFT = 87;
     constexpr int32_t RIGHT = 88;
     add_to_sides(rdram, gfx, start, [](std::vector<GfxCmd>& out, const Rect& rect) {
-        add_back_and_forth(out, rect, false, LEFT);
-        add_back_and_forth(out, rect, true, RIGHT);
+        // A strip of the picture's. The engine moves a sprite that reaches past 4:3 right while the game draws it, and
+        // sets an offset as far back left, which an extended rectangle isn't drawn at: its own place is from x 0.
+        if (rect.lrx - rect.ulx != SCREEN_W * 4) {
+            return;
+        }
+        Rect strip = rect;
+        strip.ulx = 0;
+        strip.lrx = SCREEN_W * 4;
+        add_back_and_forth(out, strip, false, LEFT);
+        add_back_and_forth(out, strip, true, RIGHT);
     });
 }
