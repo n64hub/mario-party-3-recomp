@@ -76,7 +76,7 @@ issues.
 | End of the Line (0x33) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22End+of+the+Line%22) |
 | Bowser Toss (0x34) | 4:3: wall ends at the throw | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bowser+Toss%22) |
 | Baby Bowser Bonkers (0x35) | 4:3: lava pit 4:3 wide | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Baby+Bowser+Bonkers%22) |
-| Motor Rooter (0x36) | fills to 1.5: white round the pipe's mouth until the start | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Motor+Rooter%22) |
+| Motor Rooter (0x36) | fills to 1.38: the pipe's mouth until the start, white past it | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Motor+Rooter%22) |
 | Silly Screws (0x37) | fills to 1.33: 2D wall | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Silly+Screws%22) |
 | Crowd Cover (0x38) | 4:3: 2D desk | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crowd+Cover%22) |
 | Tick Tock Hop (0x39) | 4:3: 2D clock face | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tick+Tock+Hop%22) |
