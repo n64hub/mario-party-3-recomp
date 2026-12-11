@@ -192,6 +192,21 @@ func = "func_80106868_three_door_monty"
 before_vram = 0x80106B7C
 text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r19); }"
 
+# Snowball Summit (omovl 0x28) draws its sea and ice floes behind the mountain as two pictures 104 texels wide, at x 0
+# and at x 216, from y 66 to 176 (func_801062E0_snowball_summit, with the address of the display list's pointer in a0,
+# returning through 0x80106730 whether it draws them or not). src/game/recomp_api.cpp's mp_snowball_sea_end draws each
+# strip again outwards to the window's side, every other copy mirrored: past 4:3 a wide window showed black beside
+# them.
+[[patches.hook]]
+func = "func_801062E0_snowball_summit"
+before_vram = 0x801062E0
+text = "{ void mp_snowball_sea_start(uint8_t*, gpr); mp_snowball_sea_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_801062E0_snowball_summit"
+before_vram = 0x80106730
+text = "{ void mp_snowball_sea_end(uint8_t*); mp_snowball_sea_end(rdram); }"
+
 # A sprite func_800579E4_main draws through a matrix of its place, its rotation and its scale (bit 30 of its word at
 # 0x24 set: the items a panel shows big at its item select, MBStatusItemSprCreate's, and one carried out of it) is two
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at

@@ -32,13 +32,19 @@ enum {
     PICK_Z_MIN, // the face's corners at its smallest z
     PICK_T,     // the corners whose t is `value`
     PICK_Y,     // the corners whose y (in the model's units, after its scale) is `value`
+    PICK_X_SCALE, // every corner, out from x 0 by its own x times the gain, its texture by the face's own rate across x
+    PICK_X,     // the corners whose x (in the model's units, after its scale) is `value`
 };
+
+// Which of the attribute's texture clamps become mirrors.
+#define MIRROR_T 1
+#define MIRROR_S 2
 
 typedef struct {
     s32 file;   // the data file (directory << 16 | file)
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
-    u8 mirror;  // whether the attribute's t clamp becomes a mirror
+    u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
     f32 value;  // PICK_T's t, PICK_Y's y
     f32 gain;   // how far past O, in face lengths from I
 } Widening;
@@ -50,8 +56,13 @@ static const Widening widenings[] = {
     { 0x560002, -1, PICK_X_MIN, FALSE, 0.0f, 1.0f },
     { 0x560002, -1, PICK_Z_MAX, FALSE, 0.0f, 1.0f },
     { 0x560002, -1, PICK_Z_MIN, FALSE, 0.0f, 1.0f },
-    { 0x5F0000, 0, PICK_T, TRUE, 0.0f, 1.0f },
-    { 0x490003, 1, PICK_Y, TRUE, -749.0f, 0.4f },
+    { 0x2E0000, 3, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
+    { 0x2E0001, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
+    { 0x2E0002, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
+    { 0x2E0004, 0, PICK_X, MIRROR_S, 875.0f, 1.0f },
+    { 0x2E0004, 0, PICK_X, MIRROR_S, -875.0f, 1.0f },
+    { 0x5F0000, 0, PICK_T, MIRROR_T, 0.0f, 1.0f },
+    { 0x490003, 1, PICK_Y, MIRROR_T, -749.0f, 0.4f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -182,22 +193,15 @@ static void widen(u8* data, s32 file) {
 
             // A face: its type (a triangle, a quad, or a line of 2 corners) and its corners, then 2 bytes and its
             // attribute.
-            switch (*p) {
-                case 0x16:
-                    c = 3;
-                    break;
-                case 0x35:
-                    c = 4;
-                    break;
-                case 0x2F:
-                case 0x30:
-                case 0x31:
-                case 0x32:
-                    c = 2;
-                    break;
-                default:
-                    c = 0;
-                    break;
+            // (Not a switch, nor is the pick below: a jump table's label was written twice in the recompiled patches.)
+            if (*p == 0x16) {
+                c = 3;
+            } else if (*p == 0x35) {
+                c = 4;
+            } else if ((*p >= 0x2F) && (*p <= 0x32)) {
+                c = 2;
+            } else {
+                c = 0;
             }
             if (c == 0) {
                 break;
@@ -225,30 +229,68 @@ static void widen(u8* data, s32 file) {
             if ((wd->attr >= 0) && (attr != wd->attr)) {
                 continue;
             }
+            if (wd->pick == PICK_X_SCALE) {
+                // The face's texture coordinates' rate across x, from its first three corners in its plane: x and
+                // whichever of y and z it spans more of.
+                s32 o = ((hi[1] - lo[1]) > (hi[2] - lo[2])) ? 1 : 2;
+                f32 ax = pos[1][0] - pos[0][0];
+                f32 ao = pos[1][o] - pos[0][o];
+                f32 bx = pos[2][0] - pos[0][0];
+                f32 bo = pos[2][o] - pos[0][o];
+                f32 det = ax * bo - bx * ao;
+                f32 rate[2] = { 0.0f, 0.0f };
+
+                if ((det > 1e-3f) || (det < -1e-3f)) {
+                    for (j = 0; j < 2; j++) {
+                        f32 du = rdf(corner[1] + 4 + 4 * j) - rdf(corner[0] + 4 + 4 * j);
+                        f32 dv = rdf(corner[2] + 4 + 4 * j) - rdf(corner[0] + 4 + 4 * j);
+                        rate[j] = (du * bo - dv * ao) / det;
+                    }
+                }
+                for (k = 0; k < c; k++) {
+                    f32 dx = pos[k][0] * wd->gain;
+
+                    if (nuv < MOVES) {
+                        uvs[nuv].corner = corner[k];
+                        uvs[nuv].d[0] = rate[0] * dx;
+                        uvs[nuv].d[1] = rate[1] * dx;
+                        nuv++;
+                    }
+                    i = (u16)rd16(corner[k]);
+                    for (a = 0; a < count; a++) {
+                        if ((moves[a].vertex == i) && (moves[a].widening == w)) {
+                            break;
+                        }
+                    }
+                    if ((a == count) && (count < MOVES) && (i < nv)) {
+                        moves[count].vertex = i;
+                        moves[count].widening = w;
+                        moves[count].d[0] = dx;
+                        moves[count].d[1] = 0.0f;
+                        moves[count].d[2] = 0.0f;
+                        count++;
+                    }
+                }
+                continue;
+            }
             for (k = 0; k < c; k++) {
-                switch (wd->pick) {
-                    case PICK_X_MAX:
-                        pick[k] = (pos[k][0] > hi[0] - 1.0f);
-                        break;
-                    case PICK_X_MIN:
-                        pick[k] = (pos[k][0] < lo[0] + 1.0f);
-                        break;
-                    case PICK_Z_MAX:
-                        pick[k] = (pos[k][2] > hi[2] - 1.0f);
-                        break;
-                    case PICK_Z_MIN:
-                        pick[k] = (pos[k][2] < lo[2] + 1.0f);
-                        break;
-                    case PICK_T: {
-                        f32 t = rdf(corner[k] + 8) - wd->value;
-                        pick[k] = (t > -0.002f) && (t < 0.002f);
-                        break;
-                    }
-                    default: {
-                        f32 y = pos[k][1] - wd->value;
-                        pick[k] = (y > -1.0f) && (y < 1.0f);
-                        break;
-                    }
+                if (wd->pick == PICK_X_MAX) {
+                    pick[k] = (pos[k][0] > hi[0] - 1.0f);
+                } else if (wd->pick == PICK_X_MIN) {
+                    pick[k] = (pos[k][0] < lo[0] + 1.0f);
+                } else if (wd->pick == PICK_Z_MAX) {
+                    pick[k] = (pos[k][2] > hi[2] - 1.0f);
+                } else if (wd->pick == PICK_Z_MIN) {
+                    pick[k] = (pos[k][2] < lo[2] + 1.0f);
+                } else if (wd->pick == PICK_T) {
+                    f32 t = rdf(corner[k] + 8) - wd->value;
+                    pick[k] = (t > -0.002f) && (t < 0.002f);
+                } else if (wd->pick == PICK_X) {
+                    f32 x = pos[k][0] - wd->value;
+                    pick[k] = (x > -1.0f) && (x < 1.0f);
+                } else {
+                    f32 y = pos[k][1] - wd->value;
+                    pick[k] = (y > -1.0f) && (y < 1.0f);
                 }
             }
             // Each picked corner O moves away from its neighbour I in the face that isn't picked: the edge of picked
@@ -290,13 +332,16 @@ static void widen(u8* data, s32 file) {
             }
         }
         if (wd->mirror && (wd->attr >= 0)) {
-            // The attributes: a count, then each a size and its bytes; the fifth byte after its size is t's wrap,
-            // 0x2E clamp, 0x2D repeat, 0x2C mirror.
+            // The attributes: a count, then each a size and its bytes; the fourth byte after its size is s's wrap
+            // and the fifth t's, 0x2E clamp, 0x2D repeat, 0x2C mirror.
             atr = hmf_chunk(data, "ATR1", &asize);
             if (atr != NULL) {
                 u8* r = atr + 0xA;
                 for (a = 0; a < rd16(atr + 8); a++) {
-                    if ((a == wd->attr) && (r[6] == 0x2E)) {
+                    if ((a == wd->attr) && (wd->mirror & MIRROR_S) && (r[5] == 0x2E)) {
+                        r[5] = 0x2C;
+                    }
+                    if ((a == wd->attr) && (wd->mirror & MIRROR_T) && (r[6] == 0x2E)) {
                         r[6] = 0x2C;
                     }
                     r += 2 + rd16(r);
