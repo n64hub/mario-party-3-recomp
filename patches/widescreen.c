@@ -160,7 +160,8 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x27, Pipe Cleaners: the wall behind the pipes, with the A and B pads by each pipe's opening, is a 2D picture of
 //   the screen's size. Stretched over a wide window, the pads moved out from the 3D openings they belong to.
 // - 0x2A, Stacked Deck: the carpet the 3D cards lie on and the toy blocks at its corners are a 2D picture of the
-//   screen's size. Stretched over a wide window, the carpet went on far past the cards.
+//   screen's size. Stretched over a wide window, the carpet went on far past the cards. It is drawn in perspective, its
+//   pattern's rows narrowing to the back: drawn on from its edges, mirrored, they would fold back into themselves.
 // - 0x2B, Three Door Monty: the castle's wall and its three doors are a 2D picture of the screen's size. Stretched
 //   over a wide window, the Z and A doors stood out past where the players run to them.
 // - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves. Each
@@ -170,7 +171,8 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   the window's side fills it in the flight and where Bowser lands, but at the throw showed black past the gate tower
 //   the course starts at, on the left, and past where the castle's wall is drawn, on the right.
 // - 0x38, Crowd Cover: the desk, the paper and the paints are a 2D picture of the screen's size, the players at the
-//   paper's corners. Stretched over a wide window, the paper went on far past them.
+//   paper's corners. Stretched over a wide window, the paper went on far past them. The desk around the paper is drawn
+//   in perspective: drawn on from its edges, mirrored, it would fold back into itself.
 // - 0x39, Tick Tock Hop: the clock's face is a 2D picture of the screen's size, and its hand and the players on it
 //   are 3D. Stretched over a wide window, the 3 and the 9 moved out past the hand's reach.
 // - 0x3B, Winner's Wheel: a black stage of the screen's size, and past 4:3 rows of Piranha Plants and a player seen
@@ -191,7 +193,7 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   window is.
 static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1D,
                                    0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x38, 0x39, 0x3B, 0x42, 0x43,
-                                   0x45, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
+                                   0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
