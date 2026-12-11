@@ -1,16 +1,19 @@
-// Grounds that end short of a wide window's sides, drawn out past them as their models load, for a picture wider than
-// 4:3.
+// Grounds and skies that end short of a wide window's sides, drawn out past them as their models load, for a picture
+// wider than 4:3.
 //
-// A minigame's lava, grass or snow is a model of its own (a data file of the game's HMF format), made from the file by
-// Hu3DModelCreate in func_8000B0A0_main, func_8000B0D4_main or func_8000B108_main (src/util.c). Its corners past which
-// a wide window showed black (the frame's clear) are moved out before the model is made, each away from its neighbour
-// in the same face, by the face's own length times a gain: a corner O and its neighbour I go to O + (O - I) * gain, and
-// O's texture coordinates the same way, so the texture carries on across the longer face at its own size. A face's
-// texture that clamps where it would go on is set to mirror instead, so the stretch past it repeats the texture rather
-// than drawing out its last row. A picture no wider than 4:3 loads each model as the game has it.
+// A minigame's lava, grass, snow or sky is a model of its own (a data file of the game's HMF format), made from the
+// file by Hu3DModelCreate in func_8000B0A0_main, func_8000B0D4_main or func_8000B108_main (src/util.c). Its corners
+// past which a wide window showed black (the frame's clear) are moved out before the model is made, each away from its
+// neighbour in the same face, by the face's own length times a gain: a corner O and its neighbour I go to
+// O + (O - I) * gain, and O's texture coordinates the same way, so the texture carries on across the longer face at its
+// own size. A face's texture that clamps where it would go on is set to mirror instead, so the stretch past it repeats
+// the texture rather than drawing out its last row. A picture no wider than 4:3 loads each model as the game has it.
 //
 // - 0x0C, Baby Bowser Broadside: the lava (0x2D0003), one quad whose texture repeats 6 times across it, out at both
 //   ends in x.
+// - 0x0D, Pump Pump Away: the ground the rockets are pumped up on (0x2E0000's attribute 3) and the flight's two skies
+//   (0x2E0001, 0x2E0002), every corner out to three times its x, the texture going on at its own rate; and the bank of
+//   clouds under the flight (0x2E0004), its ends at x 875 and -875 out, its texture mirrored there so the clouds meet.
 // - 0x35, Baby Bowser Bonkers: the lava pit (0x560002), three quads under the cage, out at both ends in x and z: out
 //   in x alone, a 21:9 window showed the clear's white at its near corners, under the cage's sides.
 // - 0x3E, Dorrie Dip: the grass ring (0x5F0000, its attribute 0), a ring of quads sloping up from the water to its
@@ -45,7 +48,7 @@ typedef struct {
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
-    f32 value;  // PICK_T's t, PICK_Y's y
+    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's x
     f32 gain;   // how far past O, in face lengths from I
 } Widening;
 
