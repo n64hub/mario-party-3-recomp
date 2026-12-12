@@ -85,7 +85,7 @@ issues.
 | Hey, Batter, Batter! (0x3C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hey%2C+Batter%2C+Batter%21%22) |
 | Bobbing Bow-loons (0x3D) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bobbing+Bow-loons%22) |
 | Dorrie Dip (0x3E) | narrower: 2.55 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Dorrie+Dip%22) |
-| Swinging with Sharks (0x3F) | narrower: 1.65 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swinging+with+Sharks%22) |
+| Swinging with Sharks (0x3F) | narrower: 1.65 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swinging+with+Sharks%22) |
 | Swing 'n' Swipe (0x40) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swing+%27n%27+Swipe%22) |
 | Stardust Battle (0x41) | narrower: 3.25 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stardust+Battle%22) |
 | Game Guy's Roulette (0x42) | 4:3: 2D room | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Roulette%22) |
@@ -94,4 +94,4 @@ issues.
 | Game Guy's Sweet Surprise (0x45) | 4:3: 2D room | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Sweet+Surprise%22) |
 | Dizzy Dinghies (0x46) | narrower: 2.4 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Dizzy+Dinghies%22) |
 
-Not minigames: the star stage's board results (0x4F), the boot logos (0x58), Story Mode's star stamp card (0x6C to 0x6F) and the opening and title (0x7A) are held at 4:3.
+Not minigames: the star stage's board results (0x4F) are held at 4:3 for the curtain and the cannon and fill the window for the cloud ceremony after them; the boot logos (0x58), Story Mode's star stamp card (0x6C to 0x6F) and the opening and title (0x7A) are held at 4:3.

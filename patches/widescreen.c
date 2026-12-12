@@ -181,8 +181,9 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   roulette's stand, Lucky 7's numbered blocks or Sweet Surprise's table, is a 2D picture of the screen's size, and
 //   Game Guy, the roulette's wheel and the Chain Chomps are 3D. Stretched over a wide window, what they stand on
 //   moved out from under them.
-// - 0x4F, a board's results on the star stage: its sky is a 2D picture of the screen's size, and the stage's 3D past
-//   4:3, confetti-covered, was drawn beside it over the black.
+// - 0x4F, a board's results on the star stage, while its curtain and cannon play: the curtain is a 2D picture of the
+//   screen's size with black at its sides, and past 4:3 a player waiting for the cannon stood at the window's right
+//   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it).
 // - 0x58, the boot logos: the Nintendo 64, Nintendo and Hudson Soft logos before the opening are each a 2D picture of
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
 //   as the window is.
@@ -219,7 +220,9 @@ static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x1
 //   and at 32:9 the black past the wall's edges fills each half's outer corners.
 // - 0x3E, Dorrie Dip: the grass ring's near corners, drawn out past 4:3 as its model loads (backdrops.c), 2.55; past
 //   them, black.
-// - 0x3F, Swinging with Sharks: the cliffs and the water's edge, 1.65, past them the clear's green.
+// - 0x3F, Swinging with Sharks: the cliffs and the water's edge in the play's view, 1.65, past them the clear's green.
+//   The opening's close shot of the swing, whose cliff and water end at 4:3's left edge, fills 1.65 by the cliff and
+//   water drawn on past it as their models load (backdrops.c).
 // - 0x41, Stardust Battle: the backdrop's bottom corners, 3.25.
 // - 0x46, Dizzy Dinghies: the outer water's far corners, 2.4, past them the clear's blue.
 typedef struct {
