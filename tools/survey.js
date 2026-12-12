@@ -15,7 +15,12 @@
 // from elsewhere: its own ending closes its data directory and stops its sound, and without that the next one's files
 // don't load, and the processes it leaves running take the heap the next one is given. A minigame is given the teams
 // its kind has, as tools/shader_plan.json gives each: with another kind's it reads past its tables and traps (Pump,
-// Pump and Away, a 2 vs 2, given 1 vs 3's [0, 1, 1, 1]: "memory access out of bounds" as it starts).
+// Pump and Away, a 2 vs 2, given 1 vs 3's [0, 1, 1, 1]: "memory access out of bounds" as it starts). Five of them
+// place their players by a slot, not a team: for Ridiculous Relay and Thwomp Pull (0x07, 0x08, 1 vs 3) and Hyper
+// Hydrants, Picking Panic and Log Jam (0x0E, 0x0F, 0x13, 2 vs 2), the instructions overlay (0x70), which a go() skips,
+// numbers the players 0-3 in team order (the 1 first, then the 3; team 0's two, then team 1's), so they are asked for
+// with [0, 1, 2, 3]. Given their teams instead, the players of a team share one spot (Hyper Hydrants' two hoses on
+// one nozzle, nobody in the right half).
 (() => {
   const magic = (a) => n64r(a) === 0x4d505254 && n64r(a + 4) === 0x53525659;
   if (!window.__survey) {

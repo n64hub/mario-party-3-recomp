@@ -534,7 +534,7 @@
     ],
     [
      "eval",
-     "go(0x48, 0x07, 0, 0x14, 1, [0,1,1,1], [true, true, true, true]); 'asked 0x07'"
+     "go(0x48, 0x07, 0, 0x14, 1, [0,1,2,3], [true, true, true, true]); 'asked 0x07'"
     ],
     [
      "pressUntil",
@@ -552,7 +552,7 @@
     ],
     [
      "eval",
-     "go(-1, 0x08, 0, 0x14, 1, [0,1,1,1], [true, true, true, true]); 'next 0x08'"
+     "go(-1, 0x08, 0, 0x14, 1, [0,1,2,3], [true, true, true, true]); 'next 0x08'"
     ],
     [
      "pressUntil",
@@ -703,7 +703,7 @@
     ],
     [
      "eval",
-     "go(-1, 0x0E, 0, 0x14, 1, [0,0,1,1], [true, true, true, true]); 'next 0x0E'"
+     "go(-1, 0x0E, 0, 0x14, 1, [0,1,2,3], [true, true, true, true]); 'next 0x0E'"
     ],
     [
      "pressUntil",
@@ -725,7 +725,7 @@
     ],
     [
      "eval",
-     "go(-1, 0x0F, 0, 0x14, 1, [0,0,1,1], [true, true, true, true]); 'next 0x0F'"
+     "go(-1, 0x0F, 0, 0x14, 1, [0,1,2,3], [true, true, true, true]); 'next 0x0F'"
     ],
     [
      "pressUntil",
@@ -836,7 +836,7 @@
     ],
     [
      "eval",
-     "go(0x48, 0x13, 0, 0x14, 1, [0,0,1,1], [true, true, true, true]); 'asked 0x13'"
+     "go(0x48, 0x13, 0, 0x14, 1, [0,1,2,3], [true, true, true, true]); 'asked 0x13'"
     ],
     [
      "pressUntil",
