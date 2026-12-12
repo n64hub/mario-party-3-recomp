@@ -451,12 +451,17 @@ text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = 
 # picture wider than 4:3, from the function's end, where it has put the sprite and only puts its registers back after.
 # On its way there, each view's edge at x on the screen is drawn at 160 + (x - 160) times how much wider than 4:3 the
 # views are (lib/mario-party-engine/patches/camera_view.c, split_times), and the line, put at x as a 4:3 sprite, stood
-# inside the shrinking view at 16:9 and wider (96 pixels inside it at 2048x1080, the edge 21 of 4:3's pixels from 4:3's left):
+# inside the winner's view as it grew, at 16:9 and wider (96 pixels inside it at 2048x1080, 21 of 4:3's pixels):
 # its group is moved with the edge each frame, as the group over a piece whose middle is the edge (mp_hud_split_group).
+# RT64 draws a view's edge in the frames between the game's where the next game frame has it (a scissor is not slid),
+# and slid the line from one game frame's place to the next: in each frame between, the line stood inside the winner's
+# view, 4 of 609 pixels from its edge at 32:9, a dark line flickering at half the window's rate. While the edge is off
+# the middle, the line is nudged as having jumped (recomp_hud_sprite_nudge, no quarters), so RT64 pairs it with none of
+# the frame before's and draws it where the game puts it, as it does the edge.
 [[patches.hook]]
 func = "func_8010B640_end_of_the_line"
 before_vram = 0x8010BE00
-text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); int16_t id = (int16_t)MEM_H(0x14, ctx->r18); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int32_t)(edge.f + 0.5f)); } if ((mp_picture_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
+text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); int16_t id = (int16_t)MEM_H(0x14, ctx->r18); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_split_group(rdram, group, 0x10, (int32_t)(edge.f + 0.5f)); if ((group != 0) && (edge.f != 160.0f) && (edge.f > 0.0f) && (edge.f < 320.0f)) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } } } if ((mp_picture_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
 
 # Vine With Me's zoom on its winner drawn smoothly in the frames between the game's (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_uncut_start and mp_hud_uncut_end). As the minigame ends it zooms in on the winner, its scale (a float at
