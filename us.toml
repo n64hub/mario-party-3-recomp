@@ -356,6 +356,26 @@ func = "func_8010A160_parasol_plummet"
 before_vram = 0x8010A430
 text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACCA, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACD4, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACDE, 4, basic, groups, 0x10); mp_hud_side_sprites(rdram, (gpr)(int32_t)0x8010ACA8, 12, basic, groups, 0x10); }"
 
+# Parasol Plummet's Hammer Bros. (the Koopa Troopas of #348), five 3D models (func_801092B0_parasol_plummet) that a
+# process puts, one every 30 game frames in the first lane free, below the screen at x 30 or 290
+# (func_801090A8_parasol_plummet). Each frame func_801093D4_parasol_plummet moves one up with the scroll (y, the float
+# at 0x4 of its data, the screen's, plus the speed at 0x8010AC70, at most 4 up) and, once y is 20 or less, hides its
+# model and frees its lane (0x801095B8). Its head is at the screen's top edge there and the rest of it is on screen,
+# so it vanished whole in one frame instead of climbing off (#348). It is hidden at y -40 instead, wholly above the
+# screen. That holds its lane at most 15 frames longer, and the process skips a turn only when all five are busy: at 4
+# a frame one lives about 80 frames, now 95, so four at most are up at once. Its throw, which fires while its
+# animation's frame is from 37 to 39 (0x80109540), is not checked once it is past where the game hid it (y was 20 or
+# less before this frame's move), so the Hammer Bros. throw as often as they did.
+[[patches.hook]]
+func = "func_801093D4_parasol_plummet"
+before_vram = 0x80109540
+text = "{ union { uint32_t u; float f; } y, speed; y.u = (uint32_t)MEM_W(0x4, ctx->r16); speed.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010AC70); if (y.f - speed.f <= 20.0f) ctx->f2.fl = 0.0f; }"
+
+[[patches.hook]]
+func = "func_801093D4_parasol_plummet"
+before_vram = 0x801095B8
+text = "ctx->f0.fl = -40.0f;"
+
 
 # Water Whirled's lap panels (mp_hud_side_group, mp_hud_side_sprites). func_80108DF8_water_whirled makes each player's
 # panel (s4 the player) round the 4:3 corner its two tables give it, copied to sp+0x10 and sp+0x30 (x the first word of
