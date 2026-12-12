@@ -118,9 +118,12 @@ ultramodern::input::connected_device_info_t get_connected_device_info(int contro
 }
 
 SDL_Window* window;
-// --window <w>x<h>: the size the window opens at.
+// --window <w>x<h>: the size the window opens at. Without it, recompui::opening_window_size picks one from the display
+// and the graphics settings: the desktop's shape under Aspect Ratio Expand (which widens the picture to the window, so
+// a 4:3 window showed a 4:3 picture with Expand on), 4:3 under Original, inside the display's usable area.
 static int window_width = 1600;
 static int window_height = 1200;
+static bool window_size_given = false;
 
 ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::gfx_data_t) {
     uint32_t flags = SDL_WINDOW_RESIZABLE;
@@ -130,6 +133,10 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
 #elif defined(RT64_SDL_WINDOW_VULKAN)
     flags |= SDL_WINDOW_VULKAN;
 #endif
+
+    if (!window_size_given) {
+        recompui::opening_window_size(window_width, window_height);
+    }
 
     window = SDL_CreateWindow(std::string{ marioparty::program_name }.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         window_width, window_height, flags);
@@ -444,6 +451,7 @@ int main(int argc, char** argv) {
         }
         else if (strcmp(argv[i], "--window") == 0 && i + 1 < argc) {
             sscanf(argv[++i], "%dx%d", &window_width, &window_height);
+            window_size_given = true;
         }
     }
 
