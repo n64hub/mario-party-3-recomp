@@ -26,6 +26,9 @@
 #include "overlays/ovl_80_shared_board/10C230.h"
 #include "overlays/ovl_80_shared_board/101840.h"
 
+// A space's place for a player on it (1006F0.c's, which no header declares).
+void MBMasuPosGet(s16 playerNo, s16 spaceIdx, Vec* out);
+
 // The game's mover's data (1006F0.c's UnkProcess).
 typedef struct {
     Vec from;
