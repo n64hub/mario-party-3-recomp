@@ -217,6 +217,9 @@ static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x1
 //   sides (2.85) they spoiled the count.
 // - 0x26, Cheep Cheep Chase: the corridor's blocks, drawn as far as the camera sees from the middle, 1.8, so that they
 //   don't come and go at a wider window's sides.
+// - 0x37, Silly Screws: each half's checkered wall (model 0x580001) with its pipes and screws, 1.78: wider, the black
+//   below the wall's inner edge between the screws, a little of which 4:3 shows at its corner, grows into the half,
+//   and at 32:9 the black past the wall's edges fills each half's outer corners.
 // - 0x3E, Dorrie Dip: the grass ring's near corners, drawn out past 4:3 as its model loads (backdrops.c), 2.55; past
 //   them, black.
 // - 0x3F, Swinging with Sharks: the cliffs and the water's edge, 1.65, past them the clear's green.
@@ -229,8 +232,8 @@ typedef struct {
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
-    { 0x22, 1.44f }, { 0x26, 1.8f },  { 0x3E, 2.55f }, { 0x3F, 1.65f }, { 0x41, 3.25f },
-    { 0x46, 2.4f },
+    { 0x22, 1.44f }, { 0x26, 1.8f },  { 0x37, 1.78f }, { 0x3E, 2.55f }, { 0x3F, 1.65f },
+    { 0x41, 3.25f }, { 0x46, 2.4f },
 };
 
 // The scenes drawn at 4:3 that show something wrong in the screen's outermost lines or columns, which a TV's overscan
@@ -273,9 +276,12 @@ static const OverscanScene overscan_scenes[] = {
 //   screen's own colours in specks.
 // - 0x36, Motor Rooter: the solo player's half, x 0 to 152, and the team's, 168 to 320, the lightning strip the game
 //   draws in the 16 pixels between them kept in the window's middle.
+// - 0x37, Silly Screws: its two halves, x 0 to 159 and 161 to 320, the rope the game draws between them (a sprite at
+//   the screen's middle) kept in the window's middle. Each half's wall, a checkered model (0x580001) with its pipes, is
+//   3D, and drawn up to 1.78 (short_scenes).
 // - 0x3A, Fowl Play: its two halves, x 0 to 160 and 160 to 320, and the wooden post the game draws over where they
 //   meet, in the window's middle.
-static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3A };
+static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x37, 0x3A };
 
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };

@@ -18,6 +18,10 @@
 //   outer edge (t 0), the outer corners out from those a row in (t 0.312), up and away from the water.
 // - 0x28, Snowball Summit: the mountain's skirt (0x490003, its attribute 1), from the snow at y -49 down to its foot
 //   at y -749, the foot out and down from there.
+// - 0x36, Motor Rooter: the mouth of each course's first pipe (0x570003's at z 8000, 0x570005's at z 8500), an
+//   octagon 70 from its axis that the camera looks into until the start, the frame's white clear past it in each
+//   view's corners; its rim out to five times as far from the axis, the last ring of the pipe's wall a funnel to it,
+//   its panels going on at their own size.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -33,6 +37,8 @@ enum {
     PICK_Y,     // the corners whose y (in the model's units, after its scale) is `value`
     PICK_X_SCALE, // every corner, out from x 0 by its own x times the gain, its texture by the face's own rate across x
     PICK_X,     // the corners whose x (in the model's units, after its scale) is `value`
+    PICK_Z_FLARE, // the corners whose z is `value`, out from the axis at `axis` (x, y) by their distance from it
+                  // times the gain, their texture on at its own rate along the face
 };
 
 // Which of the attribute's texture clamps become mirrors.
@@ -45,7 +51,8 @@ typedef struct {
     u8 pick;    // which corners (PICK_*)
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
     f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's x
-    f32 gain;   // how far past O, in face lengths from I
+    f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
+    f32 axis[2]; // PICK_Z_FLARE's axis, its x and y
 } Widening;
 
 static const Widening widenings[] = {
@@ -58,6 +65,8 @@ static const Widening widenings[] = {
     { 0x2E0004, 0, PICK_X, MIRROR_S, -875.0f, 1.0f },
     { 0x5F0000, 0, PICK_T, MIRROR_T, 0.0f, 1.0f },
     { 0x490003, 1, PICK_Y, MIRROR_T, -749.0f, 0.4f },
+    { 0x570003, 0, PICK_Z_FLARE, FALSE, 8000.0f, 4.0f, { 0.0f, 0.0f } },
+    { 0x570005, 0, PICK_Z_FLARE, FALSE, 8500.0f, 4.0f, { -1646.875f, 0.0f } },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -279,6 +288,9 @@ static void widen(u8* data, s32 file) {
                 } else if (wd->pick == PICK_X) {
                     f32 x = pos[k][0] - wd->value;
                     pick[k] = (x > -1.0f) && (x < 1.0f);
+                } else if (wd->pick == PICK_Z_FLARE) {
+                    f32 z = pos[k][2] - wd->value;
+                    pick[k] = (z > -1.0f) && (z < 1.0f);
                 } else {
                     f32 y = pos[k][1] - wd->value;
                     pick[k] = (y > -1.0f) && (y < 1.0f);
@@ -288,6 +300,9 @@ static void widen(u8* data, s32 file) {
             // corners goes out as a whole.
             for (k = 0; k < c; k++) {
                 s32 in;
+                f32 d[3];
+                f32 along;
+
                 if (!pick[k]) {
                     continue;
                 }
@@ -298,10 +313,27 @@ static void widen(u8* data, s32 file) {
                         continue;
                     }
                 }
+                // O moves by d, and its texture coordinates on from I's by `along` face lengths: a flare moves O out
+                // from the axis rather than on from I, its texture on by as many face lengths as O moves.
+                along = wd->gain;
+                for (j = 0; j < 3; j++) {
+                    d[j] = (pos[k][j] - pos[in][j]) * wd->gain;
+                }
+                if (wd->pick == PICK_Z_FLARE) {
+                    f32 length = 0.0f;
+
+                    d[0] = (pos[k][0] - wd->axis[0]) * wd->gain;
+                    d[1] = (pos[k][1] - wd->axis[1]) * wd->gain;
+                    d[2] = 0.0f;
+                    for (j = 0; j < 3; j++) {
+                        length += (pos[k][j] - pos[in][j]) * (pos[k][j] - pos[in][j]);
+                    }
+                    along = (length > 1.0f) ? __builtin_sqrtf((d[0] * d[0] + d[1] * d[1]) / length) : 0.0f;
+                }
                 if (nuv < MOVES) {
                     uvs[nuv].corner = corner[k];
                     for (j = 0; j < 2; j++) {
-                        uvs[nuv].d[j] = (rdf(corner[k] + 4 + 4 * j) - rdf(corner[in] + 4 + 4 * j)) * wd->gain;
+                        uvs[nuv].d[j] = (rdf(corner[k] + 4 + 4 * j) - rdf(corner[in] + 4 + 4 * j)) * along;
                     }
                     nuv++;
                 }
@@ -316,7 +348,7 @@ static void widen(u8* data, s32 file) {
                     moves[count].vertex = i;
                     moves[count].widening = w;
                     for (j = 0; j < 3; j++) {
-                        moves[count].d[j] = (pos[k][j] - pos[in][j]) * wd->gain;
+                        moves[count].d[j] = d[j];
                     }
                     count++;
                 }
