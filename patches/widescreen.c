@@ -170,9 +170,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x34, Bowser Toss: a player's half above the other's, and the wall between them past 4:3. Each half widened to
 //   the window's side fills it in the flight and where Bowser lands, but at the throw showed black past the gate tower
 //   the course starts at, on the left, and past where the castle's wall is drawn, on the right.
-// - 0x35, Baby Bowser Bonkers: the lava pit under the cage is built about as wide as 4:3. Its model (0x560002) drawn
-//   out to three times its width in x still showed black past 4:3, between the cage's bars, as at once its width:
-//   something else ends there, not the lava.
 // - 0x38, Crowd Cover: the desk, the paper and the paints are a 2D picture of the screen's size, the players at the
 //   paper's corners. Stretched over a wide window, the paper went on far past them. The desk around the paper is drawn
 //   in perspective: drawn on from its edges, mirrored, it would fold back into itself.
@@ -195,7 +192,7 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
 static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1D,
-                                   0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x35, 0x38, 0x39, 0x3B, 0x42,
+                                   0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x38, 0x39, 0x3B, 0x42,
                                    0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
