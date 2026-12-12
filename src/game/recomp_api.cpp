@@ -3,7 +3,8 @@
 // Also provides Parasol Plummet sky alignment natives (mp_parasol_sky_start, mp_parasol_sky_end) using gEXSetRectAlign,
 // and, past 4:3 using gEXTextureRectangle, Snowball Summit's sea (mp_snowball_sea_start, mp_snowball_sea_end), Pump
 // Pump Away's white flash (mp_pump_flash_sides) and Popgun Pickoff's backdrop (mp_popgun_house_start,
-// mp_popgun_house_end).
+// mp_popgun_house_end), and Fowl Play's sky drawn again through moved copies of its matrix (mp_fowl_sky_start,
+// mp_fowl_sky_end).
 
 #include <cstdio>
 #include <cstdlib>
@@ -432,4 +433,142 @@ extern "C" void mp_popgun_house_end(uint8_t* rdram, gpr gfx) {
         add_back_and_forth(out, rect, false, LEFT);
         add_back_and_forth(out, rect, true, RIGHT);
     }, true);
+}
+
+// Fowl Play's sky past 4:3 (us.toml's hooks on func_800579E4_main, around the engine's mp_hud_sprite_start and
+// mp_hud_sprite_end): each half's sky is a sprite of a picture 256 by 120 drawn twice as wide (512) through a matrix
+// of its place (bit 30 of its word at 0x24 set), in strips of triangles, its left edge at x = yaw * 256 / 360 - 256
+// (and 160 further right in the right half), so the sky turns with the camera, and comes round to where it started
+// once a turn: the picture repeats itself every 128 texels. us.toml's hook at 0x80058714 keeps each half's strip
+// reaching the window's side up to an aspect ratio of 2.13; wider than that the window showed black past it, in the
+// sky's corners over the hills. The strips are drawn again beside themselves, 512 further out (and on as many times as
+// reach the window's side), under the half's own scissor: each copy in a matrix group of its own (the sprite's id,
+// told apart) with the sprite's matrix moved by 512 (a copy of it kept in the display list, branched over).
+namespace {
+    gpr fowl_sky_start = 0;
+}
+
+extern "C" void mp_fowl_sky_start(uint8_t* rdram, gpr gfx, gpr sprite) {
+    fowl_sky_start = 0;
+    if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) != 0x3A) || (past_4x3() <= 0.0f)) {
+        return;
+    }
+    if (!is_valid_rdram_ptr(sprite) || (((uint32_t)MEM_W(0x24, sprite) & 0x40000000u) == 0)) {
+        return;
+    }
+    gpr data = (gpr)(int32_t)MEM_W(0x84, sprite);
+    if (!is_valid_rdram_ptr(data)) {
+        return;
+    }
+    gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, sprite) * 12;
+    if (!is_valid_rdram_ptr(frame) || (MEM_HU(0x4, frame) != 256) || (MEM_HU(0x6, frame) != 120)) {
+        return;
+    }
+    fowl_sky_start = (gpr)(int32_t)MEM_W(0, gfx);
+}
+
+extern "C" void mp_fowl_sky_end(uint8_t* rdram, gpr gfx) {
+    gpr start = fowl_sky_start;
+    fowl_sky_start = 0;
+    if (start == 0) {
+        return;
+    }
+    gpr end = (gpr)(int32_t)MEM_W(0, gfx);
+    if (!is_valid_rdram_ptr(start) || (end <= start) || ((end - start) / 8 > MOST_COMMANDS)) {
+        return;
+    }
+    int count = (int)((end - start) / 8);
+    std::vector<GfxCmd> in(count);
+    for (int i = 0; i < count; i++) {
+        in[i].words.w0 = (uint32_t)MEM_W(i * 8, start);
+        in[i].words.w1 = (uint32_t)MEM_W(i * 8 + 4, start);
+    }
+    // The sprite's matrix group (two commands), its scissor, the matrix it loads (G_MTX, a modelview loaded) and the
+    // group's pop: the strips are everything between.
+    constexpr uint32_t GROUP = ((uint32_t)RT64_EXTENDED_OPCODE << 24) | G_EX_MATRIXGROUP_V1;
+    constexpr uint32_t POP = ((uint32_t)RT64_EXTENDED_OPCODE << 24) | G_EX_POPMATRIXGROUP_V1;
+    int group = -1, scissor = -1, matrix = -1, pop = -1;
+    for (int i = 0; i < count; i++) {
+        uint32_t w0 = in[i].words.w0;
+        if ((group < 0) && (w0 == GROUP) && (i + 1 < count)) {
+            group = i;
+            i += 1;
+        } else if ((group >= 0) && (scissor < 0) && ((w0 >> 24) == 0xEDu)) {
+            scissor = i;
+        } else if ((group >= 0) && (matrix < 0) && (w0 == 0xDA380003u)) {
+            matrix = i;
+        } else if ((matrix >= 0) && (w0 == POP)) {
+            pop = i;
+            break;
+        }
+    }
+    // The matrix's address is a physical one (segment 0) in the game's display list.
+    gpr mtx = (matrix >= 0) ? (gpr)(int32_t)(0x80000000u | (in[matrix].words.w1 & 0x00FFFFFFu)) : 0;
+    if ((pop < 0) || (scissor < 0) || !is_valid_rdram_ptr(mtx)) {
+        return;
+    }
+    // Which way the half is: its scissor ends at the middle (the left half) or starts at it (the right).
+    int32_t ulx = (int32_t)((in[scissor].words.w0 >> 12) & 0xFFF);
+    int32_t lrx = (int32_t)((in[scissor].words.w1 >> 12) & 0xFFF);
+    int32_t way = (lrx <= HALF * 4) ? -1 : ((ulx >= HALF * 4) ? 1 : 0);
+    // The picture's width as drawn, and how many copies reach the window's side.
+    constexpr int32_t WIDTH = 512;
+    constexpr int32_t COPIES_MOST = 3;
+    int32_t copies = std::min((int32_t)std::ceil(past_4x3() / WIDTH), COPIES_MOST);
+    std::vector<int32_t> along;
+    for (int32_t k = 1; k <= copies; k++) {
+        if (way <= 0) {
+            along.push_back(-k * WIDTH);
+        }
+        if (way >= 0) {
+            along.push_back(k * WIDTH);
+        }
+    }
+    if (along.empty()) {
+        return;
+    }
+
+    std::vector<GfxCmd> out(in.begin(), in.begin() + pop + 1);
+    // The moved matrices, 64 bytes (8 commands) each, branched over.
+    constexpr int MTX_CMDS = 8;
+    size_t branch = out.size();
+    out.resize(branch + 1 + along.size() * MTX_CMDS);
+    gpr matrices = start + (gpr)((branch + 1) * 8);
+    out[branch].words.w0 = 0xDE010000u; // gSPBranchList
+    out[branch].words.w1 = (uint32_t)(matrices + (gpr)(along.size() * MTX_CMDS * 8));
+    for (size_t c = 0; c < along.size(); c++) {
+        for (int w = 0; w < MTX_CMDS; w++) {
+            out[branch + 1 + c * MTX_CMDS + w].words.w0 = (uint32_t)MEM_W(w * 8, mtx);
+            out[branch + 1 + c * MTX_CMDS + w].words.w1 = (uint32_t)MEM_W(w * 8 + 4, mtx);
+        }
+    }
+    uint32_t id = in[group].words.w1;
+    for (size_t c = 0; c < along.size(); c++) {
+        GfxCmd copy_group[2] = { in[group], in[group + 1] };
+        if ((id != G_EX_ID_IGNORE) && (id != G_EX_ID_AUTO)) {
+            copy_group[0].words.w1 = id ^ (0x5A000000u + (uint32_t)(along[c] / WIDTH + 8) * 0x10000u);
+        }
+        out.push_back(copy_group[0]);
+        out.push_back(copy_group[1]);
+        for (int i = group + 2; i < pop; i++) {
+            GfxCmd cmd = in[i];
+            if (i == matrix) {
+                cmd.words.w1 = (uint32_t)(matrices + (gpr)(c * MTX_CMDS * 8));
+            }
+            out.push_back(cmd);
+        }
+        out.push_back(in[pop]);
+    }
+    out.insert(out.end(), in.begin() + pop + 1, in.end());
+
+    // Wrote the moved matrices: x's translation (m[3][0], its whole part a s16 at byte 24) by the copy's offset.
+    for (size_t i = 0; i < out.size(); i++) {
+        MEM_W((int32_t)(i * 8), start) = (int32_t)out[i].words.w0;
+        MEM_W((int32_t)(i * 8 + 4), start) = (int32_t)out[i].words.w1;
+    }
+    for (size_t c = 0; c < along.size(); c++) {
+        gpr m = matrices + (gpr)(c * MTX_CMDS * 8);
+        MEM_H(24, m) = (int16_t)(MEM_H(24, m) + along[c]);
+    }
+    MEM_W(0, gfx) = (int32_t)(start + (gpr)(out.size() * 8));
 }
