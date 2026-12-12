@@ -343,6 +343,18 @@ func = "func_8010A5E4_rockin_raceway"
 before_vram = 0x8010A664
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int16_t)ctx->r19); }"
 
+# Baby Bowser Broadside's two team panels (mp_hud_side_group). The minigame makes each piece of its HUD as a sprite group
+# of one (func_8010A598_baby_bowser_broadside, HuSprGrpCreate(1, 0)) in a slot of its own table of 14, 8 bytes each at
+# the pointer at 0x80110018 (a state byte, nonzero once made, then the group's index), and puts it with
+# func_8010A738_baby_bowser_broadside(slot, x, y), which only its HUD calls: each team's box (x 70 and 250), its two
+# faces (40 and 58, 220 and 238) and its two digits (84 and 100, 264 and 280). Each is drawn at the side of the window
+# its x is on, from the function's start, so the panels sit in a wide window's top corners rather than near 4:3's
+# middle; the timer, the minigame overlay's, stays in the middle.
+[[patches.hook]]
+func = "func_8010A738_baby_bowser_broadside"
+before_vram = 0x8010A738
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); gpr slot = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80110018) + (int16_t)ctx->r4 * 8; if (MEM_B(0, slot) != 0) { gpr group = (gpr)(int32_t)MEM_W(MEM_BU(1, slot) * 4, (gpr)(int32_t)0x800CDD70); if (group != 0) mp_hud_side_group(rdram, group, 0x10, (int16_t)ctx->r5); } }"
+
 # Parasol Plummet's coin counters, basic sprites (lib/marioparty3's esprite.c: InitEspriteSlot, the sprites 0x24 bytes
 # each at the pointer at 0x800CD1DC, each one a group of the sprite manager, its index at 0x4 and its x at 0xA). The
 # two side vines stay at x 24 and 296 so the 3D Hammer Bros. sit on them, with mp_hud_sprite_reach_float keeping their
