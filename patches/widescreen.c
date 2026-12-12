@@ -223,7 +223,9 @@ static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x1
 //   and at 32:9 the black past the wall's edges fills each half's outer corners.
 // - 0x3E, Dorrie Dip: the grass ring's near corners, drawn out past 4:3 as its model loads (backdrops.c), 2.55; past
 //   them, black.
-// - 0x3F, Swinging with Sharks: the cliffs and the water's edge, 1.65, past them the clear's green.
+// - 0x3F, Swinging with Sharks: the cliffs and the water's edge in the play's view, 1.65, past them the clear's green.
+//   The opening's close shot of the swing, whose cliff and water end at 4:3's left edge, fills 1.65 by the cliff and
+//   water drawn on past it as their models load (backdrops.c).
 // - 0x41, Stardust Battle: the backdrop's bottom corners, 3.25.
 // - 0x46, Dizzy Dinghies: the outer water's far corners, 2.4, past them the clear's blue.
 typedef struct {

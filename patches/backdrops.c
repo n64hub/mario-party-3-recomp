@@ -22,6 +22,10 @@
 //   octagon 70 from its axis that the camera looks into until the start, the frame's white clear past it in each
 //   view's corners; its rim out to five times as far from the axis, the last ring of the pipe's wall a funnel to it,
 //   its panels going on at their own size.
+// - 0x3F, Swinging with Sharks: the cliff wall (0x600000's attribute 0), which ends at x -1551 at the left of the
+//   opening's close shot of the swing and at x 1592 at the right of the play's view as its camera turns right, each
+//   end on along the wall by as far again as its last panel; and the water (0x600001's attribute 0), one quad from
+//   x -1500 to 1500, both its ends out by a quarter of its width.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -39,6 +43,8 @@ enum {
     PICK_X,     // the corners whose x (in the model's units, after its scale) is `value`
     PICK_Z_FLARE, // the corners whose z is `value`, out from the axis at `axis` (x, y) by their distance from it
                   // times the gain, their texture on at its own rate along the face
+    PICK_X_BELOW, // the corners whose x (in the model's units, after its scale) is less than `value`
+    PICK_X_ABOVE, // the corners whose x is more than `value`
 };
 
 // Which of the attribute's texture clamps become mirrors.
@@ -50,7 +56,7 @@ typedef struct {
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
-    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's x
+    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
     f32 axis[2]; // PICK_Z_FLARE's axis, its x and y
 } Widening;
@@ -67,6 +73,10 @@ static const Widening widenings[] = {
     { 0x490003, 1, PICK_Y, MIRROR_T, -749.0f, 0.4f },
     { 0x570003, 0, PICK_Z_FLARE, FALSE, 8000.0f, 4.0f, { 0.0f, 0.0f } },
     { 0x570005, 0, PICK_Z_FLARE, FALSE, 8500.0f, 4.0f, { -1646.875f, 0.0f } },
+    { 0x600000, 0, PICK_X_BELOW, FALSE, -1500.0f, 1.0f },
+    { 0x600000, 0, PICK_X_ABOVE, FALSE, 1500.0f, 1.0f },
+    { 0x600001, 0, PICK_X_MAX, FALSE, 0.0f, 0.25f },
+    { 0x600001, 0, PICK_X_MIN, FALSE, 0.0f, 0.25f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -288,6 +298,10 @@ static void widen(u8* data, s32 file) {
                 } else if (wd->pick == PICK_X) {
                     f32 x = pos[k][0] - wd->value;
                     pick[k] = (x > -1.0f) && (x < 1.0f);
+                } else if (wd->pick == PICK_X_BELOW) {
+                    pick[k] = (pos[k][0] < wd->value);
+                } else if (wd->pick == PICK_X_ABOVE) {
+                    pick[k] = (pos[k][0] > wd->value);
                 } else if (wd->pick == PICK_Z_FLARE) {
                     f32 z = pos[k][2] - wd->value;
                     pick[k] = (z > -1.0f) && (z < 1.0f);

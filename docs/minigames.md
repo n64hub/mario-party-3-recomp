@@ -85,7 +85,7 @@ issues.
 | Hey, Batter, Batter! (0x3C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hey%2C+Batter%2C+Batter%21%22) |
 | Bobbing Bow-loons (0x3D) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bobbing+Bow-loons%22) |
 | Dorrie Dip (0x3E) | narrower: 2.55 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Dorrie+Dip%22) |
-| Swinging with Sharks (0x3F) | narrower: 1.65 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swinging+with+Sharks%22) |
+| Swinging with Sharks (0x3F) | narrower: 1.65 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swinging+with+Sharks%22) |
 | Swing 'n' Swipe (0x40) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swing+%27n%27+Swipe%22) |
 | Stardust Battle (0x41) | narrower: 3.25 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stardust+Battle%22) |
 | Game Guy's Roulette (0x42) | 4:3: 2D room | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Roulette%22) |
