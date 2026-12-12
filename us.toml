@@ -451,8 +451,8 @@ text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = 
 # picture wider than 4:3, from the function's end, where it has put the sprite and only puts its registers back after.
 # On its way there, each view's edge at x on the screen is drawn at 160 + (x - 160) times how much wider than 4:3 the
 # views are (lib/mario-party-engine/patches/camera_view.c, split_times), and the line, put at x as a 4:3 sprite, stood
-# inside the shrinking view at 16:9 and wider, 43 of 4:3's pixels from the views' edge at 4:3's left: its group is moved
-# with the edge each frame, as the group over a piece whose middle is the edge (mp_hud_split_group).
+# inside the shrinking view at 16:9 and wider (96 pixels inside it at 2048x1080, the edge 21 of 4:3's pixels from 4:3's left):
+# its group is moved with the edge each frame, as the group over a piece whose middle is the edge (mp_hud_split_group).
 [[patches.hook]]
 func = "func_8010B640_end_of_the_line"
 before_vram = 0x8010BE00
