@@ -14,6 +14,10 @@
 // - 0x0D, Pump Pump Away: the ground the rockets are pumped up on (0x2E0000's attribute 3) and the flight's two skies
 //   (0x2E0001, 0x2E0002), every corner out to three times its x, the texture going on at its own rate; and the bank of
 //   clouds under the flight (0x2E0004), its ends at x 875 and -875 out, its texture mirrored there so the clouds meet.
+// - 0x35, Baby Bowser Bonkers: the lava (0x560000, the file the game names it_yogan, 0x560002 being the net between
+//   the cage's bars), a ring of four quads round the hole under the cage, whose outer edge is a trapezoid as wide as a
+//   4:3 view, black past its sloping sides; its outer corners out from the ring's inner ones, away from the hole, by
+//   3.5 times the ring's width.
 // - 0x3E, Dorrie Dip: the grass ring (0x5F0000, its attribute 0), a ring of quads sloping up from the water to its
 //   outer edge (t 0), the outer corners out from those a row in (t 0.312), up and away from the water.
 // - 0x28, Snowball Summit: the mountain's skirt (0x490003, its attribute 1), from the snow at y -49 down to its foot
@@ -45,6 +49,7 @@ enum {
                   // times the gain, their texture on at its own rate along the face
     PICK_X_BELOW, // the corners whose x (in the model's units, after its scale) is less than `value`
     PICK_X_ABOVE, // the corners whose x is more than `value`
+    PICK_FAR,   // the corners further than `value` from the model's middle in x and z (in its units, after its scale)
 };
 
 // Which of the attribute's texture clamps become mirrors.
@@ -56,7 +61,7 @@ typedef struct {
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
-    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x
+    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's distance
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
     f32 axis[2]; // PICK_Z_FLARE's axis, its x and y
 } Widening;
@@ -69,6 +74,7 @@ static const Widening widenings[] = {
     { 0x2E0002, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
     { 0x2E0004, 0, PICK_X, MIRROR_S, 875.0f, 1.0f },
     { 0x2E0004, 0, PICK_X, MIRROR_S, -875.0f, 1.0f },
+    { 0x560000, -1, PICK_FAR, FALSE, 90.0f, 3.5f },
     { 0x5F0000, 0, PICK_T, MIRROR_T, 0.0f, 1.0f },
     { 0x490003, 1, PICK_Y, MIRROR_T, -749.0f, 0.4f },
     { 0x570003, 0, PICK_Z_FLARE, FALSE, 8000.0f, 4.0f, { 0.0f, 0.0f } },
@@ -305,6 +311,8 @@ static void widen(u8* data, s32 file) {
                 } else if (wd->pick == PICK_Z_FLARE) {
                     f32 z = pos[k][2] - wd->value;
                     pick[k] = (z > -1.0f) && (z < 1.0f);
+                } else if (wd->pick == PICK_FAR) {
+                    pick[k] = (pos[k][0] * pos[k][0] + pos[k][2] * pos[k][2]) > (wd->value * wd->value);
                 } else {
                     f32 y = pos[k][1] - wd->value;
                     pick[k] = (y > -1.0f) && (y < 1.0f);
