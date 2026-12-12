@@ -100,7 +100,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   whole screen's (its comment says why). The board's camera stops where the wider picture reaches the map's edge
   (`patches/background.c` and `patches/duel_background.c`, with the engine's `src/aspect_ratio.cpp`). A map no wider than 320 (a board's opening,
   opboard's, 5x5 tiles) keeps black at its sides, the game having nothing beside it to draw, and its 3D and the HUD keep
-  inside 4:3 with it (`board_back.c`). So does a scene `patches/widescreen.c` lists as drawn at 4:3 (a board's results
+  inside 4:3 with it (`board_back.c`). So does a scene `patches/widescreen.c` lists as drawn at 4:3 (the curtain and cannon before a board's results
   on the star stage, the opening and title and many minigames), black drawn over the window's sides at each frame's end
   (`us.toml`, the engine's `src/wipe.cpp`), under a scissor the desktop build needs `RT64_SCISSOR_INSIDE_FRAMEBUFFER`
   for, as the page has it (`CMakeLists.txt` says why). A minigame whose 3D ends short of a wide window's edges (Spotlight Swim's

@@ -231,6 +231,18 @@ func = "func_8010749C_pump_pump_away"
 before_vram = 0x80107738
 text = "{ gpr mp_pump_flash_sides(uint8_t*, gpr); ctx->r6 = mp_pump_flash_sides(rdram, ctx->r6); }"
 
+# A board's results on the star stage (omovl 0x4F, the decomp's boardresult) are drawn at 4:3 from their load
+# (patches/widescreen.c's overlays_4x3) for the curtain and the cannon, and widened to the window's width for the cloud
+# ceremony after them: their process, func_8010BA98_boardresult, calls func_80105BD8_boardresult (the curtain and the
+# cannon, ending in a wipe out it waits for) and then func_80109754_boardresult (the ceremony, which loads the cloud sky
+# and wipes in over it), so the picture widens while the screen is covered. The ceremony's function takes no arguments,
+# so f12 is free for the engine's board_back_scene_widest(0.0f): the patch itself, recompiled (RecompiledPatches),
+# since the limit is a patch's and read by the engine each frame.
+[[patches.hook]]
+func = "func_80109754_boardresult"
+before_vram = 0x80109754
+text = "{ void board_back_scene_widest(uint8_t*, recomp_context*); ctx->f12.u32l = 0; board_back_scene_widest(rdram, ctx); }"
+
 # A sprite func_800579E4_main draws through a matrix of its place, its rotation and its scale (bit 30 of its word at
 # 0x24 set: the items a panel shows big at its item select, MBStatusItemSprCreate's, and one carried out of it) is two
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at

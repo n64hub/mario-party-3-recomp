@@ -184,8 +184,9 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   roulette's stand, Lucky 7's numbered blocks or Sweet Surprise's table, is a 2D picture of the screen's size, and
 //   Game Guy, the roulette's wheel and the Chain Chomps are 3D. Stretched over a wide window, what they stand on
 //   moved out from under them.
-// - 0x4F, a board's results on the star stage: its sky is a 2D picture of the screen's size, and the stage's 3D past
-//   4:3, confetti-covered, was drawn beside it over the black.
+// - 0x4F, a board's results on the star stage, while its curtain and cannon play: the curtain is a 2D picture of the
+//   screen's size with black at its sides, and past 4:3 a player waiting for the cannon stood at the window's right
+//   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it).
 // - 0x58, the boot logos: the Nintendo 64, Nintendo and Hudson Soft logos before the opening are each a 2D picture of
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
 //   as the window is.
