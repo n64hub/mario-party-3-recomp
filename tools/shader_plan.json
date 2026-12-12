@@ -14,7 +14,7 @@
   "the computer for a minute and a half, Chilly Waters for a whole turn: the minigame's instructions, the minigame the",
   "board picks, its results and back to the board. Then the 70 minigames, six a section: the survey (patches/survey.c,",
   "tools/survey.js) takes the setup's way to the first board to the first minigame instead, and each minigame's end to",
-  "the next, with the teams its kind has (1 vs 3, 2 vs 2, 4 players, one player) and four computer players, who play",
+  "the next, with the teams its kind has (1 vs 3, 2 vs 2, 4 players, one player; five a slot a player: tools/survey.js) and four computer players, who play",
   "each to its end but the last, Dizzy Dinghies, which they don't finish in the three minutes it is played. Not",
   "recorded: the Duel Map and its boards, Story mode, the Mini-Game House, the options and the records. Fourteen shaders",
   "are added by hand to section 0: one a board's start missed in plays from a 3840x2000 canvas, and thirteen",
