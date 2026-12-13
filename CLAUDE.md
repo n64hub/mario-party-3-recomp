@@ -113,7 +113,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   slide out to a round wall around the arena and lie inside it, just past 4:3's sides, a wall `us.toml`'s hook in
   func_80106514_tidal_toss stretches the same way, so they lie past the window's own.
 - **Character models.** Each character has a high, a medium and a low detail model, which a scene picks from main's
-  table at 0x800A178C. The General tab's Character Models set to High Detail has `us.toml`'s hooks at the start of
+  table at 0x800A178C (a board's player pieces the low one). The General tab's Character Models (worded by
+  lib/mario-party-engine's `src/character_models.cpp`) at High Detail, its default, has `us.toml`'s hooks at the start of
   DataRead, DataReadTemp and DataReadNum read the high one's file for the other two, and the high one's face animation
   for the low one's, and its hooks at the start of HmfAnimCreate and func_80032694_main (which sets a face's animation
   playing) the high one's face texture name, which the low model's would not find in it

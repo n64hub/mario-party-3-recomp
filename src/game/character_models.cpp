@@ -1,5 +1,7 @@
-// Character Models, an option on the General tab: Original, the default, draws each character with the model a scene
-// picks, as on the console, and High Detail with the high one everywhere.
+// Character Models, an option on the General tab (lib/mario-party-engine's src/character_models.cpp words it): High
+// Detail, the default, draws each character with the high detail model everywhere, a board's player pieces too, and
+// Original with the model a scene picks, as on the console (a board's pieces are the low one: MBPlayerModelCreate's
+// model-table entries 0-7).
 //
 // Each of the eight characters has three models, high, medium and low detail, files of their own in the character's
 // directory of the game's file system. The game keeps them in a table in main at 0x800A178C, 0x18 bytes a character
@@ -36,22 +38,10 @@
 #include <vector>
 
 #include "recomp.h"
-#include "librecomp/config.hpp"
-#include "recompui/config.h"
 #include "marioparty3.h"
+#include "../../lib/mario-party-engine/src/character_models.h"
 
 namespace {
-    enum class Detail {
-        Original,
-        High,
-        OptionCount
-    };
-    const std::vector<recomp::config::ConfigOptionEnumOption> detail_options = {
-        {Detail::Original, "Original", "Original"},
-        {Detail::High, "High", "High Detail"},
-    };
-    const std::string option = "character_models";
-
     constexpr gpr MODEL_TABLE = (gpr)(int32_t)0x800A178C;
     constexpr int CHARACTERS = 8;
     constexpr int ROW = 0x18;
@@ -78,11 +68,6 @@ namespace {
     // Whether the scene's models are swapped, from when it set its 3D up.
     bool swapping = false;
 
-    bool high_detail() {
-        auto value = recompui::config::get_general_config().get_option_value(option);
-        return static_cast<Detail>(std::get<uint32_t>(value)) == Detail::High;
-    }
-
     // func_80017BB8_main(chr, motion): the file id of a character's motion.
     uint32_t motion_file(uint8_t* rdram, int chr, uint32_t motion) {
         if (chr == DAISY) {
@@ -106,28 +91,14 @@ namespace {
     }
 }
 
-void marioparty::add_character_models_option(recomp::config::Config& general) {
-    general.add_enum_option(
-        option,
-        "Character Models",
-        "Which of a character's models the game draws. Each character has a high, a medium and a low detail one, and "
-        "many minigames and screens use the medium or low one."
-        "<br/>"
-        "<b>High Detail:</b> the high detail one everywhere. Takes effect from the next minigame or screen. "
-        "<b>Original:</b> the one each scene picks, as on the console.",
-        detail_options,
-        Detail::Original
-    );
-}
-
 // A scene sets its 3D up: its models are swapped or not by the option now.
 extern "C" void mp3_character_models_setup() {
-    swapping = high_detail();
+    swapping = mp_character_models::high();
 }
 
 // The file id (dir << 16 | file) DataRead, DataReadTemp or DataReadNum reads in place of the one asked for.
 extern "C" uint32_t mp3_character_model_file(uint8_t* rdram, uint32_t file) {
-    if (high_detail() != swapping) {
+    if (mp_character_models::high() != swapping) {
         MEM_H(0, LIST_SIZE_WANTED) = MEM_HU(0, LIST_SIZE_WANTED) | 1;
     }
     if (!swapping) {
