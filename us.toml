@@ -477,10 +477,16 @@ text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr
 # RT64 filtered the strip's last line with the rows past it, a dashed green line across the canopy and the background
 # behind it in both halves. Its span also has each strip's tile cut to the last row its rectangles reach
 # (mp_hud_spanned_start and mp_hud_spanned_end), from the same two hooks.
+# Both functions draw both halves, the lower from row 121, and the canopy, olive layer and far trees of each half are
+# rows of strips 150 pixels wide from the same few textures: as a player fell in a piranha plant's pit one half
+# scrolled while the other held, and RT64 paired look-alikes of both halves by a move of about a strip's width, so in
+# the frames between whole columns slid most of their width, the dark behind them showing. mp_hud_uncut_split, from
+# the start hooks, draws the lower half's strips with their tiles' other mirror bit, which draws the same, so RT64
+# pairs each half's only with its own.
 [[patches.hook]]
 func = "func_801087BC_vine_with_me"
 before_vram = 0x801087BC
-text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x801087BC); }"
+text = "{ void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x801087BC, 121); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x801087BC); }"
 
 [[patches.hook]]
 func = "func_801087BC_vine_with_me"
@@ -490,7 +496,7 @@ text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram
 [[patches.hook]]
 func = "func_8010ADB0_vine_with_me"
 before_vram = 0x8010ADB0
-text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x8010ADB0, 121); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_8010ADB0_vine_with_me"
