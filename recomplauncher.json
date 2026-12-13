@@ -204,27 +204,27 @@
       }
     },
     {
-      "id": "character_models",
+      "id": "character_detail",
       "label": "Character Models",
-      "help": "Which of a character's models the game draws. Each character has a high, a medium and a low detail one, and many minigames and screens use the medium or low one. High Detail: the high detail one everywhere. Takes effect from the next minigame or screen. Original: the one each scene picks, as on the console.",
+      "help": "Which of a character's models the game draws. Each character has a high detail model and less detailed ones, which many minigames and screens use. High Detail: the high detail one everywhere. Takes effect from the next minigame or screen. Original: the one each scene picks, as on the console.",
       "in": "general",
       "group": "General",
       "choices": [
         {
           "label": "Original",
           "set": {
-            "character_models": "\"Original\""
+            "character_detail": "\"Original\""
           }
         },
         {
           "label": "High Detail",
           "set": {
-            "character_models": "\"High\""
+            "character_detail": "\"High\""
           }
         }
       ],
       "defaults": {
-        "character_models": "\"Original\""
+        "character_detail": "\"High\""
       }
     },
     {

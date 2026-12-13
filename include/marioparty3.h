@@ -24,8 +24,6 @@ namespace marioparty {
 
     // The settings (config.cpp): RecompFrontend's tabs.
     void init_config();
-    // Character Models, on the General tab (character_models.cpp).
-    void add_character_models_option(recomp::config::Config& general);
 }
 
 #endif
