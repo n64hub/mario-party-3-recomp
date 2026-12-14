@@ -255,6 +255,22 @@ func = "func_80109754_boardresult"
 before_vram = 0x80109754
 text = "{ void board_back_scene_widest(uint8_t*, recomp_context*); ctx->f12.u32l = 0; board_back_scene_widest(rdram, ctx); }"
 
+# The game's last screen, its Results (omovl 0x55, the decomp's boardresult2), has a checkered backdrop of 6 tiles
+# from 4:3's left edge to past its right, black at a wide window's sides (patches/results_backdrop.c). Its process,
+# func_80108E1C_boardresult2, makes their sprite group with func_800F4528(6, 0) at 0x80108E6C: made with 16 members
+# instead (results_backdrop.c's GROUP), and after the game has placed its 6 (the loop ends before the call at
+# 0x80108F50), mp_results_backdrop_sides places the other 10 past the screen's sides, given the group (an s16 at 0xA of
+# the struct at 0x801099A0) and the tile (the first s16 of the array at its 0xC).
+[[patches.hook]]
+func = "func_80108E1C_boardresult2"
+before_vram = 0x80108E6C
+text = "ctx->r4 = 16;"
+
+[[patches.hook]]
+func = "func_80108E1C_boardresult2"
+before_vram = 0x80108F50
+text = "{ void mp_results_backdrop_sides(uint8_t*, recomp_context*); gpr b = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x801099A0); ctx->r4 = (gpr)(int16_t)MEM_H(0xA, b); ctx->r5 = (gpr)(int16_t)MEM_H(0, (gpr)(int32_t)MEM_W(0xC, b)); mp_results_backdrop_sides(rdram, ctx); }"
+
 # A sprite func_800579E4_main draws through a matrix of its place, its rotation and its scale (bit 30 of its word at
 # 0x24 set: the items a panel shows big at its item select, MBStatusItemSprCreate's, and one carried out of it) is two
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at
