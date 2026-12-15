@@ -1,0 +1,4 @@
+**Fixed:**
+
+- **Play no longer gets slower and slower over a long game**: some texture loads left entries in the renderer's list of what each part of texture memory holds that it never removed, and every later texture load went through all of them. Where that happened, play slowed more each turn and stayed slow: on a Mario Party 3 board, from 30 to about 4 frames a second within three turns, with the list at 34,032 entries. The renderer now removes them with the rest of what a load overwrites, and the same board holds 30 frames a second with the list at 11 entries at most.
+- **Closing the game no longer sometimes hangs**: when the window was closed, the renderer could wait for good on one of its worker threads, which had gone to sleep just as it was asked to stop and never heard the request, so the program never closed.
