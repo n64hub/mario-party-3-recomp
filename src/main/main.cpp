@@ -1,6 +1,7 @@
 // Mario Party 3: Recompiled on RecompFrontend: its launcher (Load ROM, Start Game), settings menus, input and RT64
-// render context, with the picture behind the launcher's menu (lib/mario-party-engine's launcher_background.cpp). The
-// natives the patches call are recomp_api.cpp, the settings config.cpp.
+// render context, with the picture behind the launcher's menu (lib/mario-party-engine's launcher_background.cpp). A ROM
+// given as --rom=<path>, by a launcher that keeps the player's copy (recomplauncher.json), is taken as Load ROM takes
+// it (the engine's launcher_rom.cpp). The natives the patches call are recomp_api.cpp, the settings config.cpp.
 
 #include <cstdio>
 #include <cstring>
@@ -60,6 +61,7 @@
 #include "icon_bytes.h"
 #include "launcher_background_bytes.h"
 #include "../../lib/mario-party-engine/src/launcher_background.h"
+#include "../../lib/mario-party-engine/src/launcher_rom.h"
 #include "../../lib/mario-party-engine/src/crash_report.h"
 #if defined(__linux__)
 #include "window_icon_bmp.h"
@@ -522,6 +524,7 @@ int main(int argc, char** argv) {
     for (const auto& game : supported_games) {
         recomp::register_game(game);
     }
+    mp_launcher_rom::import(argc, argv, supported_games[0].game_id);
 
     recompui::register_ui_exports();
 
