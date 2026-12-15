@@ -155,6 +155,8 @@ section chilly
 00443049 00008cff fcffffff fffcf279 0ccb5400
 # Missed by plays of firefox main 6e0488c, firefox main e68314d.
 005041c9 00080cbf fc327e64 fffff7fb 0800000e
+# Missed by plays of firefox main 2e8f320.
+005049d9 00080cbf fc121624 ff2fffff 0803540a
 section bloober
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
