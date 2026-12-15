@@ -169,6 +169,23 @@ func = "func_800579E4_main"
 before_vram = 0x800589B8
 text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) { void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, ctx->r21, (uint32_t)ctx->r18, (uint32_t)MEM_W(0x18, ctx->r18) ^ ((uint32_t)MEM_W(0x1C, ctx->r18) * 31u)); } void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); void mp_popgun_house_end(uint8_t*, gpr); mp_popgun_house_end(rdram, ctx->r21); void mp_fowl_sky_end(uint8_t*, gpr); mp_fowl_sky_end(rdram, ctx->r21); }"
 
+# func_800589F4_main draws a sprite's strips, each a texture rectangle (gSPTextureRectangle), from float edges it takes
+# whole pixels of: its left and right (f6 and f8) before its strips, at 0x80059364, and each strip's top (f24) and
+# bottom (f24 plus its rows, s1, times the height scale, f22) as it writes the rectangle at a1, by 0x80059544.
+# mp_hud_sprite_across and mp_hud_sprite_strip put a sprite that glides (whose edges moved) at its edges' quarter
+# pixels, each edge its own: M.P.I.Q. breathes the cloud around its quiz board at 1.02 times its size give or take 0.02
+# on a sine (func_80107168_mpiq), and each of its edges held still for some 10 game frames and then jumped a whole
+# line, a stepped pulse at 120 Hz while the scene around it moved smoothly (#386).
+[[patches.hook]]
+func = "func_800589F4_main"
+before_vram = 0x80059364
+text = "{ void mp_hud_sprite_across(uint8_t*, float, float); mp_hud_sprite_across(rdram, ctx->f6.fl, ctx->f8.fl); }"
+
+[[patches.hook]]
+func = "func_800589F4_main"
+before_vram = 0x80059544
+text = "{ void mp_hud_sprite_strip(uint8_t*, gpr, float, float); mp_hud_sprite_strip(rdram, ctx->r5, ctx->f24.fl, ctx->f24.fl + (float)(int32_t)ctx->r17 * ctx->f22.fl); }"
+
 # func_8004BCE4_main(object) draws a picture behind the scene from its camera's viewport (four floats at 0x90 of the
 # camera at 0x30, left, top, right and bottom): its sprite group's (an s16 at 0x0, HuSprGrpData at 0x800CDD70) first
 # member's image (at 0x84 of it, its width and height u16s at 0x14 and 0x16), centred in the viewport at the object's
