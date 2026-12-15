@@ -287,6 +287,7 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_tiles.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_textures.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/launcher_background.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/launcher_rom.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/crash_report.cpp
     ${CMAKE_SOURCE_DIR}/src/game/recomp_api.cpp
     ${CMAKE_SOURCE_DIR}/src/game/survey.cpp

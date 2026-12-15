@@ -3,10 +3,40 @@
   "format": 1,
   "name": "Mario Party 3: Recompiled",
   "repo": "n64hub/mario-party-3-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Mario Party 3 ROM (USA)",
+      "help": "Your own copy of the cartridge, as a .z64 file of 32 MiB. Only the USA release works.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "z64"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "NMVE"
+        ]
+      },
+      "dumps": [
+        {
+          "name": "Mario Party 3 (USA)",
+          "size": 33554432,
+          "crc32": "b7445ddc"
+        }
+      ]
+    }
+  ],
   "start": {
     "program": [
       "MarioParty3Recompiled.exe",
       "MarioParty3Recompiled"
+    ],
+    "args": [
+      "--rom={input:game}"
     ]
   },
   "config": [
