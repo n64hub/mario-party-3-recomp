@@ -138,6 +138,10 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 # each game frame, and RT64 pairs a rectangle with one of the frame before of the same picture and size. Where one cloud
 # took the size the other had the frame before, each was paired with the other's place, and between the game's frames
 # the two crossed, drawn as one cloud halfway (#348, v0.2.85). Each now pairs only with itself.
+# So are Etch 'n' Catch's (omovl 0x12): each page has a Toad outline, one picture, and while the big stamp sat over one
+# of them, RT64 paired the other page's with it in the frame before at a timer tick, now and then: between the game's
+# frames that outline slid across the spiral rings from the stamp's place on the other page, doubled over the notebook's
+# middle for a frame, once a second while it lasted (#384). Each now pairs only with itself.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
