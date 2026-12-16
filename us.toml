@@ -587,41 +587,43 @@ func = "func_8010AD8C_toadstool_titan"
 before_vram = 0x8010B4CC
 text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { uint32_t u; float f; } v[4]; for (int i = 0; i < 4; i++) { v[i].u = (uint32_t)MEM_W(i * 4, (gpr)(int32_t)0x8010EDA4); } uint32_t w = (uint32_t)((int32_t)v[2].f - (int32_t)v[0].f), h = (uint32_t)((int32_t)v[3].f - (int32_t)v[1].f); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010AD8C, (w << 16) | (h & 0xFFFF)); }"
 
-# Picking Panic's halves drawn where the game puts them as they move (lib/mario-party-engine/src/hud.cpp,
-# mp_hud_rescaled_start and mp_hud_rescaled_end), as Toadstool Titan's is above. The minigame draws each team's half
-# as texture rectangles in its own code through gMainGfxPos (0x800D1FF4): func_80107A48_picking_panic the halves'
-# scenes (sky, clouds, canopy, trees), func_80109C00_picking_panic the band between them and what is drawn over them,
-# both placing them by a float at 0x8010EF78 (times 240: where the halves meet), which moves as the winners' half grows
-# to the whole screen at the end. RT64 paired some of those rectangles with the frame before's and drew them between
-# the two in the frames between the game's, and the rest where the game put them, so the winners' half showed a thin
-# black line down its sky and canopy with a step beside it. At the start the camera pulls back from the halves the
-# same way, by scaling them: floats at 0x8010EEF4 and 0x8010EFC4 go from 2.5 to 1.0 over a second while the split
-# stays put, and the canopy at the top shook back and forth in the frames between. Each function's span of the list is
-# unpaired from the frame before while the split or either scale changes: a hook at its start, and one at its one
-# return, keyed on the three floats' bits added together (the two scales are always equal, so a xor would cancel
-# them). func_80107A48_picking_panic's span also has each tile cut to the last column and row its rectangles reach
+# Picking Panic's halves drawn uncut as they move (lib/mario-party-engine/src/hud.cpp, mp_hud_uncut_start,
+# mp_hud_uncut_end and mp_hud_uncut_split), as Vine With Me's are above. The minigame draws each team's half as texture
+# rectangles in its own code through gMainGfxPos (0x800D1FF4): func_80107A48_picking_panic the halves' scenes (sky,
+# clouds, canopy, trees), func_80109C00_picking_panic the band between them and what is drawn over them, both placing
+# them by a float at 0x8010EF78 (times 240: where the halves meet), which moves as the winners' half grows to the whole
+# screen at the end. At the start the camera pulls back from the halves the same way, by scaling them: floats at
+# 0x8010EEF4 and 0x8010EFC4 go from 2.5 to 1.0 over a second while the split stays put. The game cuts the rectangles
+# that reach past the screen's left and top edges at them, and RT64 pairs a rectangle at another scale only with one of
+# the same texels at its corners, so those went unpaired while the rest were drawn between the game's frames: the
+# winners' half showed a thin black line down its sky and canopy with a step beside it, and the canopy shook. Both spans
+# were then kept unpaired whole while the split or either scale changed, and stepped at the game's frame rate, the trees
+# at the edges most of all (n64hub/mario-party-3-recomp#387). Uncut, each rectangle pairs with itself. Each half is cut
+# by its own scissor, the lower one's top a row under the split (its scene drawn from above it), and each span's lower
+# piece is told from the upper by the split's row, so the halves' look-alike strips pair only within their own half.
+# func_80107A48_picking_panic's span also has each tile cut to the last column and row its rectangles reach
 # (mp_hud_spanned_start and mp_hud_spanned_end), from the same two hooks: it loads texels past a picture's edge, and
 # with Texture Filtering at Original a high resolution filtered one into a thin line down the bushes at the left of
 # the winners' screen. Its sky and canopy strips, each loaded a texel into the next, are joins and are left whole.
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80107A48
-text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ union { uint32_t u; float f; } split; split.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x80107A48, (int32_t)(split.f * 240.0f)); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80109BF8
-text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EEF4) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EFC4)); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x80109C00
-text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); }"
+text = "{ union { uint32_t u; float f; } split; split.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x80109C00, (int32_t)(split.f * 240.0f)); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x8010B114
-text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00, (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EEF4) + (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EFC4)); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); }"
 
 # Chance Time's machine drawn without lines as it drops in (lib/mario-party-engine/src/hud.cpp, mp_hud_loaded_start
 # and mp_hud_loaded_end). func_8010C994_chancetime(gfx) draws it through the display list's pointer at gfx (a0), 172
@@ -760,6 +762,15 @@ text = "{ gpr mp_model_push(uint8_t*, gpr, int32_t, gpr, int32_t, gpr, int32_t);
 func = "func_800250D4_main"
 before_vram = 0x800255C0
 text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+# The frame's display lists twice the scene's size, so the tags above have room (lib/mario-party-engine's
+# patches/display_lists.c says why). func_800222B0_main sets the frame's graphics up for a scene: by 0x8002239C it has
+# allocated its display lists, one for each of the frames it draws ahead (their count at 0x800D1FF0), into the table at
+# 0x800D1F38, each 0x800D5306 commands long (the scene's size, from its record in the table at 0x800A1920).
+[[patches.hook]]
+func = "func_800222B0_main"
+before_vram = 0x8002239C
+text = "{ void display_lists_grow(uint8_t*, recomp_context*); ctx->r4 = (gpr)(int32_t)0x800D1F38; ctx->r5 = MEM_BU(0, (gpr)(int32_t)0x800D1FF0); ctx->r6 = (gpr)(int32_t)0x800D5306; display_lists_grow(rdram, ctx); }"
 
 # A 4:3 picture's sides black (lib/mario-party-engine/src/wipe.cpp, mp_wipe_picture_sides): func_8001B0B4_main ends
 # the frame's last display list after its wipe and its text, the list's next command in v0, with its gDPFullSync.
