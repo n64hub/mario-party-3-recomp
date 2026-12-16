@@ -32,9 +32,11 @@ static s32 split_scene = FALSE;
 #define SPLIT_W 320
 
 // A camera's left and right edges in whole pixels, and whether they are those of a scene of split_scenes drawn wider
-// than 4:3, where an edge within 1 pixel of the screen's side is at it: the game draws Frigid Bridges' quarters 1 pixel
-// inside the screen, x 1 to 159 and 161 to 319, and End of the Line's finish shot from x 1 to 320, which drawn from x 1
-// left a black column at 4:3's left edge. A picture no wider than 4:3 (Original, or a window of 4:3) keeps the game's
+// than 4:3, where an edge within 2 pixels of the screen's side is at it: the game draws Frigid Bridges' quarters 1 pixel
+// inside the screen, x 1 to 159 and 161 to 319, End of the Line's finish shot from x 1 to 320, which drawn from x 1
+// left a black column at 4:3's left edge, and Aces High's winner's view, its edge a pixel short of the line at the
+// screen's side, from x 0 to 318 or 2 to 320, which left a column of the clear colour at the window's side once
+// us.toml's hook takes the line away there. A picture no wider than 4:3 (Original, or a window of 4:3) keeps the game's
 // edges, as a TV showed them, and so does a scene drawn at 4:3 (board_back_4x3).
 static s32 split_edges(HuCamera* camera, s32* left, s32* right) {
     *left = (s32)camera->screenLeft;
@@ -42,13 +44,32 @@ static s32 split_edges(HuCamera* camera, s32* left, s32* right) {
     if (!split_scene || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
         return FALSE;
     }
-    if (*left <= 1) {
+    if (*left <= 2) {
         *left = 0;
     }
-    if (*right >= SPLIT_W - 1) {
+    if (*right >= SPLIT_W - 2) {
         *right = SPLIT_W;
     }
     return TRUE;
+}
+
+// A camera's top and bottom edges, and in a scene of split_scenes drawn wider than 4:3 (split_edges) whose camera is
+// the whole width, an edge within 2 lines of the screen's top or bottom at it: Aces High's winner's view, its edge a
+// pixel short of the line at the screen's top or bottom, y 0 to 238 or 2 to 240, left a band of the clear colour along
+// the window's edge once us.toml's hook takes the line away there.
+#define SPLIT_H 240
+static void split_rows(HuCamera* camera, s32 split, s32 left, s32 right, s32* top, s32* bottom) {
+    *top = (s32)camera->screenTop;
+    *bottom = (s32)camera->screenBottom;
+    if (!split || (left != 0) || (right != SPLIT_W)) {
+        return;
+    }
+    if (*top <= 2) {
+        *top = 0;
+    }
+    if (*bottom >= SPLIT_H - 2) {
+        *bottom = SPLIT_H;
+    }
 }
 
 // Whether a camera of a scene of split_scenes, by its edges (split_edges), is a piece of the split screen widened to the
@@ -85,17 +106,20 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
 
 RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
-    s32 left, right;
+    s32 split, left, right, top, bottom;
 
     // @recomp A piece of a split screen (split_piece) to the window's side, its edges by the screen's middle where the
     // game has them.
-    if (split_edges(camera, &left, &right) && split_piece(left, right)) {
+    split = split_edges(camera, &left, &right);
+    if (split && split_piece(left, right)) {
         camera_view_split_scissor(dispList, left, (s32)camera->screenTop, right, (s32)camera->screenBottom);
         return;
     }
     // @recomp The whole screen, or the border (in the board's sideways wipe between turns too), to the window's edges;
-    // a scene of split_scenes' whole screen 1 pixel short of its side (split_edges) as the whole screen.
-    camera_view_scissor(dispList, left, (s32)camera->screenTop, right, (s32)camera->screenBottom);
+    // a scene of split_scenes' whole screen 2 pixels short of its side or its top or bottom (split_edges, split_rows)
+    // as the whole screen.
+    split_rows(camera, split, left, right, &top, &bottom);
+    camera_view_scissor(dispList, left, top, right, bottom);
     // @recomp The camera's list func_8001B0B4_main writes for the models on a board, which each model calls before it
     // is drawn, ends with a call of D_800A09C8_main after this scissor, a list that sets the clip ratio
     // (gSPClipRatio(FRUSTRATIO_2)) among the RSP's and RDP's modes, and RT64 counts a clip ratio set as a new viewport:
@@ -263,7 +287,11 @@ static const OverscanScene overscan_scenes[] = {
 // - 0x10, Cosmic Coaster: its two tracks side by side, the strip of track the game draws between them kept in the
 //   window's middle. Each track's space, its stars, rocks and the Bowser panels, is 3D and goes on past 4:3.
 // - 0x17, Aces High: its four players' quarters, the black lines between them and the radar where they meet kept in
-//   the window's middle. Each quarter's sky and its bank of cloud are 3D and go on past 4:3.
+//   the window's middle. Each quarter's sky and its bank of cloud are 3D and go on past 4:3. Once a player wins, the
+//   point where the quarters meet moves to the screen's far corner of theirs, the line down the screen moved with
+//   their widened quarter's edge and not drawn once it is at the side, nor the line across once it is at the top or
+//   bottom (us.toml's hook in func_8010D1D8_aces_high), the winner's view, x 0 to 318 or 2 to 320 by y 0 to 238 or 2
+//   to 240, then widened as the whole screen (split_edges, split_rows).
 // - 0x24, Frigid Bridges: its four players' quarters, x 1 to 159 and 161 to 319, y 1 to 119 and 121 to 239.
 // - 0x30, Eye Sore: its four players' views, the brick strips between them kept in the window's middle. Each view's
 //   room is 3D and drawn whole in its widened view, the dark the game shows past its walls at 4:3's corners beside it.
