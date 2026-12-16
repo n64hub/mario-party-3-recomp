@@ -15,14 +15,17 @@
 // its compressed bytes until it is decompressed, on the game's heap (HuMemMemoryAllocPerm), which the game sized for
 // its 36, so one in a slot past the game's holds them in board_back_archive's buffer for the slot, and the game's
 // func_800E7018, which frees them once a tile is decompressed, leaves those. A tile past 4:3 that still takes the heap
-// (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there.
+// (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there. func_800E7018
+// took back the tiles the threads had finished by the time it ran, which this PC's speed decided; here it takes back
+// every tile sent, waiting for any not finished yet (tiles_on_their_way), so the heap is the same every frame on any PC.
 //
 // The game keeps the board's camera where a 320x240 picture stays on the map (MBBackPosClamp, which every board's
 // camera goes through), so at the map's edge the wider picture ran past it, where there are no tiles, and a black
 // strip opened at the window's side. Here the camera is kept where the wider picture stays on the map
 // (lib/mario-party-engine's src/aspect_ratio.cpp gives its width), so it stops short of the edge by as much of the
 // map as the window shows past 4:3, and all a 4:3 picture showed there is still on screen. A map narrower than the
-// picture keeps its camera in its middle, with black at both sides. Everything else is the game's as it was.
+// picture keeps its camera in its middle, with black at both sides. The window's shape moving the camera is the one
+// part online play changes (map_past_4x3 says how). Everything else is the game's as it was.
 
 #include "patches.h"
 #include "game/board.h"
@@ -102,6 +105,13 @@ static s32 first_column, first_row;
 static OSMesg read_messages[SLOTS];
 static OSMesg decompress_messages[SLOTS];
 static OSMesg done_messages[SLOTS];
+// Tiles sent to be read and not yet taken back from the decompressing thread's queue. The game's drain took whatever
+// the threads had finished by the time it ran, which depends on the PC's speed, not the game: so a tile's compressed
+// bytes were freed a frame early or late, and the heap and tile_slot's count of tiles on their way to it went with them
+// (two PCs playing online parted there). Here the drain takes every tile sent, waiting for any not finished yet, which
+// is normally none: they have had a frame. So the same tiles are freed on the same frame, on any PC. (From drwienerful's
+// online play for this game, GPL-3.0, which waited for them the same way.)
+static s32 tiles_on_their_way;
 
 _Static_assert(SLOTS - GAME_SLOTS <= BOARD_BACK_ARCHIVES, "a buffer for each slot past the game's");
 
@@ -110,6 +120,8 @@ static OverlayBgEntry* slot(s32 i) {
 }
 
 RECOMP_PATCH void func_800E6EC8_shared_board_000FAAE8(void) {
+    // @recomp None on their way yet.
+    tiles_on_their_way = 0;
     // @recomp Queues as long as there are slots.
     osCreateMesgQueue(&D_80103468_shared_board, read_messages, SLOTS);
     osCreateMesgQueue(&D_80104880_shared_board, decompress_messages, SLOTS);
@@ -127,6 +139,8 @@ RECOMP_PATCH void func_800E6EC8_shared_board_000FAAE8(void) {
 RECOMP_PATCH void func_800E7068_shared_board_000FAC88(void) {
     s32 i;
 
+    // @recomp The threads stop with what they were sent unfinished: nothing to wait for.
+    tiles_on_their_way = 0;
     osJamMesg(&D_80103468_shared_board, NULL, OS_MESG_NOBLOCK);
     osJamMesg(&D_80104880_shared_board, NULL, OS_MESG_NOBLOCK);
     func_800E6FBC_shared_board();
@@ -196,7 +210,10 @@ static u16 tile_index(s32 x, s32 y) {
 RECOMP_PATCH void func_800E7018_shared_board_000FAC38(void) {
     OverlayBgEntry* s;
 
-    while (osRecvMesg(&D_80104928_shared_board, (OSMesg*)&s, OS_MESG_NOBLOCK) == 0) {
+    // @recomp Every tile sent, waiting for those the threads haven't finished yet (tiles_on_their_way says why).
+    while (tiles_on_their_way > 0) {
+        osRecvMesg(&D_80104928_shared_board, (OSMesg*)&s, OS_MESG_BLOCK);
+        tiles_on_their_way--;
         if (s != NULL) {
             // @recomp Not board_back_archive's.
             if (!board_back_own_archive(s->compressedData)) {
@@ -254,7 +271,9 @@ static OverlayBgEntry* tile_slot(u16 tile, s32 games) {
         free_slot->unk2 = tile;
         free_slot->unk1 = bank;
         free_slot->compressedData = (archive != NULL) ? archive : HuMemMemoryAllocPerm(free_slot->compressedSize);
-        osSendMesg(&D_80103468_shared_board, free_slot, OS_MESG_NOBLOCK);
+        if (osSendMesg(&D_80103468_shared_board, free_slot, OS_MESG_NOBLOCK) == 0) {
+            tiles_on_their_way++;
+        }
         return free_slot;
     }
     return NULL;
@@ -263,6 +282,9 @@ static OverlayBgEntry* tile_slot(u16 tile, s32 games) {
 // How much of the map the window shows past each side of the 4:3 picture, at the zoom: a screen x is the map's
 // (x - left) * zoom, and the window reaches 120 * aspect from the picture's middle, as far as the map has room for.
 static f32 map_past_4x3(f32 zoom) {
+    // ONLINE PLAY: the window's shape moves the camera here, and the camera is game state, so two PCs with windows
+    // of different shapes would part. Online play puts the match's one picture shape in place of the window's here
+    // (the engine's play aspect); drwienerful's online play kept every PC at 16:9's.
     f32 side = 120.0f * mp_aspect_ratio() - 160.0f;
 
     if (side > D_80102DC6_shared_board * zoom - 160.0f) {
