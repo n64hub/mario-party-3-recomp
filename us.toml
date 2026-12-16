@@ -501,6 +501,29 @@ func = "func_8010B640_end_of_the_line"
 before_vram = 0x8010BE00
 text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); int16_t id = (int16_t)MEM_H(0x14, ctx->r18); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_split_group(rdram, group, 0x10, (int32_t)(edge.f + 0.5f)); if ((group != 0) && (edge.f != 160.0f) && (edge.f > 0.0f) && (edge.f < 320.0f)) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } } } if ((mp_picture_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
 
+# Aces High's lines between its quarters at the edges of its widened quarters (patches/widescreen.c's split_scenes).
+# Once a player wins, func_8010D1D8_aces_high moves the point where the quarters meet (two floats, x and y, at
+# 0x8010DCB4) 2.5 pixels a frame from the screen's middle towards the far corner of the winner's (x 319 or 1, y 239 or
+# 1), sets the four cameras' scissors and viewports about it (each quarter's edge a pixel short of it), and puts the
+# line down the screen, a basic sprite (its index at 0x8010DE94), at its x each frame. In a picture wider than 4:3 each
+# quarter's edge at x is drawn at 160 + (x - 160) times how much wider than 4:3 the quarters are (the engine's
+# patches/camera_view.c, split_times), and the line, a 4:3 sprite at x, stood inside the winner's quarter as it grew,
+# its sky going on past the line to a strip of the clear colour before the next quarter (#383), and stopped at 4:3's
+# edge in the winner's shot, a black line across its sky. Its group is moved with the point each frame, as the group
+# over a piece whose middle is the point (mp_hud_split_group), and once the point is at the screen's side the line is
+# not drawn (func_8000BB94_main, the sprite's display off) in a picture wider than 4:3, from the frame the winner's
+# view, its edge a pixel short of the point and cut to a whole pixel, is widened to the window's sides (split_edges),
+# and so is the line across the screen once the point is at its top or bottom, the view taken to the screen's top and
+# bottom (split_rows): on a TV those lines were the screen's edges, in its overscan, and in a wide window they were left
+# along an edge of the winner's shot. While the point moves, both lines (the one across the screen too, its index at
+# 0x8010DE92) are nudged as having jumped (recomp_hud_sprite_nudge, no quarters), so RT64 draws them where the game puts
+# them, as it does the quarters' edges, rather than slid inside a quarter in the frames between the game's. From after
+# the line down the screen is put (0x8010D660).
+[[patches.hook]]
+func = "func_8010D1D8_aces_high"
+before_vram = 0x8010D660
+text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010DCB4); y.u = (uint32_t)MEM_W(4, (gpr)(int32_t)0x8010DCB4); int moved = (x.f != 160.0f) || (y.f != 120.0f); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); for (int i = 0; i < 2; i++) { int16_t id = (int16_t)MEM_H(i * 2, (gpr)(int32_t)0x8010DE92); if (id < 0) continue; int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); if (group == 0) continue; if (i == 1) { mp_hud_split_group(rdram, group, 0x10, (int32_t)x.f); } if (moved) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } if ((mp_picture_widening() > 1.01f) && ((i == 1) ? ((x.f < 2.0f) || (x.f >= 319.0f)) : ((y.f < 2.0f) || (y.f >= 239.0f)))) { ctx->r4 = (gpr)(uint16_t)id; func_8000BB94_main(rdram, ctx); } } }"
+
 # Vine With Me's zoom on its winner drawn smoothly in the frames between the game's (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_uncut_start and mp_hud_uncut_end). As the minigame ends it zooms in on the winner, its scale (a float at
 # 0x80115604) going from 1.0 to 2.375 over 30 game frames, and draws its scene as texture rectangles in its own code
