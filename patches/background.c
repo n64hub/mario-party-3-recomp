@@ -15,14 +15,17 @@
 // its compressed bytes until it is decompressed, on the game's heap (HuMemMemoryAllocPerm), which the game sized for
 // its 36, so one in a slot past the game's holds them in board_back_archive's buffer for the slot, and the game's
 // func_800E7018, which frees them once a tile is decompressed, leaves those. A tile past 4:3 that still takes the heap
-// (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there.
+// (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there. func_800E7018
+// took back the tiles the threads had finished by the time it ran, which this PC's speed decided; here it takes back
+// every tile sent, waiting for any not finished yet (tiles_on_their_way), so the heap is the same every frame on any PC.
 //
 // The game keeps the board's camera where a 320x240 picture stays on the map (MBBackPosClamp, which every board's
 // camera goes through), so at the map's edge the wider picture ran past it, where there are no tiles, and a black
 // strip opened at the window's side. Here the camera is kept where the wider picture stays on the map
 // (lib/mario-party-engine's src/aspect_ratio.cpp gives its width), so it stops short of the edge by as much of the
 // map as the window shows past 4:3, and all a 4:3 picture showed there is still on screen. A map narrower than the
-// picture keeps its camera in its middle, with black at both sides. Everything else is the game's as it was.
+// picture keeps its camera in its middle, with black at both sides. The window's shape moving the camera is the one
+// part online play changes (map_past_4x3 says how). Everything else is the game's as it was.
 
 #include "patches.h"
 #include "game/board.h"

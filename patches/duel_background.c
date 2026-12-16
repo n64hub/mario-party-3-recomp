@@ -11,8 +11,10 @@
 // 4:3 first, from the game's 50 slots and 88 more, through queues as long, and draws them through
 // lib/mario-party-engine's board_back.c, each loaded with its neighbours' edge texels. A tile in a slot past the game's
 // holds its compressed bytes in board_back_archive's buffer for the slot, and one past 4:3 in the game's slots is sent
-// only while fewer than EXTRA_IN_FLIGHT are on their way on the heap. The board's camera is kept where the wider
-// picture stays on the map (MBDBackPosClamp, as MBBackPosClamp is there). Everything else is the game's as it was.
+// only while fewer than EXTRA_IN_FLIGHT are on their way on the heap. func_800E59B0 takes back every tile sent, waiting
+// for any not finished yet (tiles_on_their_way), where the game's took those finished by then. The board's camera is
+// kept where the wider picture stays on the map (MBDBackPosClamp, as MBBackPosClamp is there), by the window's shape
+// (online play's change to that is marked in map_past_4x3). Everything else is the game's as it was.
 
 #include "patches.h"
 #include "game/board.h"

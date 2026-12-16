@@ -69,6 +69,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   or longjmp, and `src/game/libultra.cpp`'s setjmp aborts.
 - **The game's threads.** The main thread (id 3) runs the scheduler once a frame; graphics (0x10), the controllers
   (0x14) and audio (0x64, 0x65, started by each overlay that plays its own) have threads of their own.
+- **Real time.** What the game asks those threads, the CPU's clock and the screen's refresh count, it asks once a game
+  frame, from `patches/frame_facts.c` (its header says what), and a board's tile loader takes back every tile it sent
+  each frame (`patches/background.c`, `patches/duel_background.c`), so what the game does doesn't hang on how fast a
+  PC ran it: what online play stands on. Online play's own changes are marked `ONLINE PLAY` where they go.
 - **No 64DD.** libleo's boot of a disk game is linked in and reached only with a 64DD attached; `us.toml` stubs it
   (its code is stored scrambled, and `tools/gen_syms.sh` sizes it so that it can be), and `src/game/libultra.cpp`
   has the libultra functions N64Recomp leaves out that only a 64DD or a Controller Pak reaches.
