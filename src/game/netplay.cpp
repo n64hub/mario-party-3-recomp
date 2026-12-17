@@ -383,11 +383,12 @@ void log_overlay(const uint8_t* rdram) {
 // For tests: np_test.py's emulated pads never press Start (a pause menu would end a run's play), and a minigame's
 // instructions (0x70) begin it only on Start: with Z or A they only practise it, again and again, so a run's board
 // never went past its first minigame. MP3_NP_TEST_START lists overlays ("0x70", or several, "0x70,0x71") on whose
-// screens this PC's controller 1 taps Start: once the overlay has played 90 frames, for 4 frames in every 60. The tap
-// goes into this PC's readings before the engine agrees on them, so every copy plays it alike; the overlay is the same
-// on every copy, and a tap still on its way when the overlay ends lands in the fade that follows it. Unset, nothing.
-// test_start_buttons's word: set while a listed overlay runs, when patches/netplay.c drops this PC's own reading of
-// controller 1 (buttons and stick) for the test's buttons alone.
+// screens every port taps Start: once the overlay has played 30 frames, for 4 frames in every 60, and nothing else.
+// The tap replaces the readings the engine agreed on (patches/netplay.c), not this PC's own: those play an input delay
+// later, and a random Z sent just before the instructions came up still started a practice on them. The overlay is
+// the game's, the same on every copy the same frame, so every copy replaces alike. Unset, nothing.
+// test_start_buttons's word: set while a listed overlay runs, when patches/netplay.c replaces every port's agreed
+// readings (buttons and stick) with the test's buttons alone.
 constexpr uint32_t TEST_ALONE = 0x80000000u;
 
 uint32_t test_start_buttons(const uint8_t* rdram) {
@@ -418,15 +419,15 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
     if (!listed) {
         return 0;
     }
-    // On a listed screen the emulated pad is replaced (TEST_ALONE): a random A or Z there starts a practice, whose R
-    // quits back to the instructions, and a run practised its first minigame for hours.
+    // On a listed screen the pads are replaced (TEST_ALONE): a random A or Z there starts a practice, whose R quits back
+    // to the instructions, and a run practised its first minigame for hours.
     return TEST_ALONE | ((played >= 30 && played % 60 < 4) ? 0x1000u : 0u);  // START (pad.h)
 }
 
 }  // namespace
 
-// u32 mp3_netplay_test_buttons(void): buttons for patches/netplay.c to give this PC's controller 1 this frame, in the
-// low half, and TEST_ALONE when they replace its own reading (test_start_buttons); 0 outside a test.
+// u32 mp3_netplay_test_buttons(void): buttons for patches/netplay.c to give every port's agreed readings this frame,
+// in the low half, and TEST_ALONE when they replace them (test_start_buttons); 0 outside a test.
 extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = test_start_buttons(rdram);
 }

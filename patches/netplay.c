@@ -138,7 +138,7 @@ static void take_local_readings(s32 taken, const u32* io) {
 // frame. Set every agreed frame, so it follows the match (a player who leaves, a seat taken).
 static s16 match_controllers(const u32* io) {
     s16 count = 0;
-    s32 p;
+    s32 p, k;
 
     for (p = 0; p < PORTS; p++) {
         if ((io[IO_ERR(p)] & NO_CONTROLLER) == 0) {
@@ -192,23 +192,27 @@ RECOMP_PATCH s16 FlushController(void) {
     s32 most = RING;
     s32 taken;
     s16 n = 0;
-    s32 p;
+    s32 p, k;
     u32 test;
 
     taken = look_at_local_readings(io);
-    // A test's Start on a minigame's instructions (src/game/netplay.cpp, test_start_buttons): this PC's controller 1,
-    // alone there (bit 31) so the emulated pad's other buttons don't start a practice.
-    test = mp3_netplay_test_buttons();
-    for (p = 0; p < READS; p++) {
-        if (test & 0x80000000u) {
-            io[IO_READ(0, p)] = 0;
-        }
-        io[IO_READ(0, p)] |= (test & 0xFFFFu) << 16;
-    }
     io[IO_FACTS] = frame_facts_here();
     mp3_netplay_noise_mask(noise_mask());
     if (mp_netplay_flush(io) != 0) {
         prc_zero_dead_stack = 1;
+        // A test's Start on a minigame's instructions (src/game/netplay.cpp, test_start_buttons): every port's agreed
+        // readings replaced, alone (bit 31) so the emulated pads' other buttons don't start a practice. The agreed
+        // ones, not this PC's: those play an input delay later, and a random A or Z sent in the frames before the
+        // instructions came up started a practice on them. The screen is the game's, the same on every PC this
+        // frame, so every PC replaces the same readings.
+        test = mp3_netplay_test_buttons();
+        if (test & 0x80000000u) {
+            for (p = 0; p < PORTS; p++) {
+                for (k = 0; k < READS; k++) {
+                    io[IO_READ(p, k)] = (test & 0xFFFFu) << 16;
+                }
+            }
+        }
         frame_facts_agreed(io[IO_FACTS], mp3_netplay_delay());
         take_local_readings(taken, io);
         gNumOfControllers = match_controllers(io);
