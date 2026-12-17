@@ -397,6 +397,17 @@ func = "func_8010A738_baby_bowser_broadside"
 before_vram = 0x8010A738
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); gpr slot = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80110018) + (int16_t)ctx->r4 * 8; if (MEM_B(0, slot) != 0) { gpr group = (gpr)(int32_t)MEM_W(MEM_BU(1, slot) * 4, (gpr)(int32_t)0x800CDD70); if (group != 0) mp_hud_side_group(rdram, group, 0x10, (int16_t)ctx->r5); } }"
 
+# Baby Bowser Bonkers' two score boxes (mp_hud_side_group). func_80109BFC_baby_bowser_bonkers(player, character) makes
+# each player's box as one sprite group of 4 (HuSprGrpCreate(4, 0), its index kept in s2): its two digits, its face
+# and the box, round x 56 for the left player and 266 for the right (in s5), y 30; each frame
+# func_80109990_baby_bowser_bonkers puts the digits again inside the group as they bounce. Each group is drawn at the
+# side of the window its x is on, from the function's end, so the boxes sit in a wide window's top corners rather
+# than inside 4:3.
+[[patches.hook]]
+func = "func_80109BFC_baby_bowser_bonkers"
+before_vram = 0x80109E68
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r18; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int16_t)ctx->r21); }"
+
 # Parasol Plummet's coin counters, basic sprites (lib/marioparty3's esprite.c: InitEspriteSlot, the sprites 0x24 bytes
 # each at the pointer at 0x800CD1DC, each one a group of the sprite manager, its index at 0x4 and its x at 0xA). The
 # two side vines stay at x 24 and 296 so the 3D Hammer Bros. sit on them, with mp_hud_sprite_reach_float keeping their
@@ -528,6 +539,20 @@ func = "func_8010D1D8_aces_high"
 before_vram = 0x8010D660
 text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010DCB4); y.u = (uint32_t)MEM_W(4, (gpr)(int32_t)0x8010DCB4); int moved = (x.f != 160.0f) || (y.f != 120.0f); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); for (int i = 0; i < 2; i++) { int16_t id = (int16_t)MEM_H(i * 2, (gpr)(int32_t)0x8010DE92); if (id < 0) continue; int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); if (group == 0) continue; if (i == 1) { mp_hud_split_group(rdram, group, 0x10, (int32_t)x.f); } if (moved) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } if ((mp3_play_widening() > 1.01f) && ((i == 1) ? ((x.f < 2.0f) || (x.f >= 319.0f)) : ((y.f < 2.0f) || (y.f >= 239.0f)))) { ctx->r4 = (gpr)(uint16_t)id; func_8000BB94_main(rdram, ctx); } } }"
 
+# Aces High's HUD at the window's sides (mp_hud_side_sprites) and over its quarters (mp_hud_split_group).
+# func_801062DC_aces_high sets up each player (its data in s1, the player's index, which quarter is theirs, a u16 at
+# 0x2: even ones left, odd ones right, 0 and 1 on top): two hearts (basic sprites, their indexes at 0x28 and 0x2A) at
+# x 28 or 292 from the table at 0x8010DC50 and the box of the item they hold (its index at 0x30) at x 32 or 288 from
+# the one at 0x8010DC70, at the screen's sides, and the "!" that warns of a shot coming (its index at 0x2E), which
+# func_8010D6D4_aces_high puts each frame where the 3D shows the shot, inside the player's quarter. In a picture wider
+# than 4:3 the hearts and box were left at 4:3's sides, over the quarters' 3D, and are drawn at the window's, as far in
+# as they were from 4:3's (#413); the "!", over a quarter whose middle is at x 80 or 240, moves as far as that middle
+# does, so it stays over the 3D it points at. From after the box is put (0x8010675C).
+[[patches.hook]]
+func = "func_801062DC_aces_high"
+before_vram = 0x8010675C
+text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; mp_hud_side_sprites(rdram, ctx->r17 + 0x28, 2, basic, groups, 0x10); mp_hud_side_sprites(rdram, ctx->r17 + 0x30, 1, basic, groups, 0x10); int16_t id = (int16_t)MEM_H(0x2E, ctx->r17); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, groups); mp_hud_split_group(rdram, group, 0x10, (MEM_HU(0x2, ctx->r17) & 1) ? 240 : 80); } } }"
+
 # Vine With Me's zoom on its winner drawn smoothly in the frames between the game's (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_uncut_start and mp_hud_uncut_end). As the minigame ends it zooms in on the winner, its scale (a float at
 # 0x80115604) going from 1.0 to 2.375 over 30 game frames, and draws its scene as texture rectangles in its own code
@@ -614,6 +639,24 @@ text = "{ union { uint32_t u; float f; } split; split.u = (uint32_t)MEM_W(0, (gp
 func = "func_80107A48_picking_panic"
 before_vram = 0x80109BF8
 text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); }"
+
+# func_80106800_messy_memory(gfx) draws the four players' glove cursors as texture rectangles in its own code, through
+# the display list pointer at gfx: each glove a picture 32 texels square, its tile sized 33 texels each way (0 to 32),
+# its rectangle from its middle out 16 pixels times its scale (a float at 0x18 of its entry), cut to whole pixels, at
+# a step of 1024 over that scale. The console never reaches texel 32, but as FINISH shrinks the gloves their
+# rectangles reached into it at their far edges, and above 320x240 RT64 sampled it: the next row's first texel down
+# each glove's right edge and whatever TMEM held under it, a thin dashed line beside and a fainter one below each
+# glove (#409). Its span has each tile cut to the texel its rectangles' last pixel samples (mp_hud_spanned_start and
+# mp_hud_spanned_end), from a hook at its start and one at its one return.
+[[patches.hook]]
+func = "func_80106800_messy_memory"
+before_vram = 0x80106800
+text = "{ void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_spanned_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_80106800_messy_memory"
+before_vram = 0x80106C28
+text = "{ void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
@@ -762,6 +805,32 @@ text = "{ gpr mp_model_push(uint8_t*, gpr, int32_t, gpr, int32_t, gpr, int32_t);
 func = "func_800250D4_main"
 before_vram = 0x800255C0
 text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+# A model's texture scrolled (lib/mario-party-engine's src/model_ids.cpp, mp_model_scrolled, says why):
+# func_8001E65C_main(model, u, v, width, height) moves the texture coordinates of the model in slot a0 (the same slot
+# as func_8001B0B4_main's s3) on by u and v, wrapped at the texture's width (a3) and height (at 0x10 of the stack), in
+# texels. Treadmill Grill scrolls its four belts with it (func_80109FA8_treadmill_grill, a 32x64 texture), as do Puddle
+# Paddle, Cheep Cheep Chase, Dizzy Dinghies, Baby Bowser Broadside and Baby Bowser Bonkers a model each. Without it the
+# frames between the game's drew the texture where the game frame before had it: the belts stepped once a game frame
+# while the players on them moved smoothly (issue 408).
+[[patches.hook]]
+func = "func_8001E65C_main"
+before_vram = 0x8001E65C
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
+
+# func_8001E888_main(model, u, v, width, height, part name, reset) scrolls one part of a model the same way: the part
+# named (at 0x14 of the stack, found by func_8002C834_main) has its vertices' texture coordinates set to the model's
+# own moved on by u and v, wrapped at the texture's width (a3) and height (at 0x10 of the stack). The slot is tagged
+# whole, as above: RT64 interpolates a vertex's texture coordinates, not a tile's, so the model's other parts, whose
+# coordinates stay put, are drawn as they were. Every caller slides its texture a little each frame, none flips it
+# from picture to picture: Hand Line Sinker, Coconut Conk, River Raiders, Hide and Sneak, Pump Pump Away, Aces High,
+# The Beat Goes On, Fridged Bridges, Three Door Monty, Storm Chasers' rain, Swinging with Sharks' sea, a duel board's,
+# the lamp's backdrop, the clouds after a board and after a duel, and the w03 board. Without it they stepped once a
+# game frame at high refresh rates.
+[[patches.hook]]
+func = "func_8001E888_main"
+before_vram = 0x8001E888
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
 
 # The frame's display lists twice the scene's size, so the tags above have room (lib/mario-party-engine's
 # patches/display_lists.c says why). func_800222B0_main sets the frame's graphics up for a scene: by 0x8002239C it has

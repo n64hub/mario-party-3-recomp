@@ -1,7 +1,9 @@
 # Checks and builds, on Windows and Linux; nothing is deployed or released.
 # The ROM is user-supplied and never in git or CI, so RecompiledFuncs/ (generated from it) doesn't exist here: CI builds
 # every library and every object file of the program except the one that includes that output, and stops short of
-# linking. The patches need no ROM: they are compiled against lib/marioparty3's headers and recompiled with syms/, on Linux.
+# linking. That includes the engine's netplay sources the game doesn't build yet, so the engine's pull requests compile
+# them (EngineNetplayCompileCheck, CMakeLists.txt). The patches need no ROM: they are compiled against lib/marioparty3's
+# headers and recompiled with syms/, on Linux.
 #
 # The submodules and the build directory are cached together, keyed on the runner image and the submodule commits (the
 # configure patches them with N64Recomp-browser's patches/). On an exact hit ninja finds the libraries up to date (the cache
@@ -146,11 +148,12 @@ jobs:
       - name: Build runtime, renderer and frontend libraries
         shell: bash
         run: bash tools/ci/ninja.sh -C build librecomp ultramodern rt64 recompui recompinput nfd
+      # And the engine's netplay sources the game doesn't build yet (EngineNetplayCompileCheck, CMakeLists.txt).
       - name: Compile the game's own sources
         shell: bash
         run: |
           objs=$(ninja -C build -t targets all |
-            grep -oE '^CMakeFiles/MarioParty3Recompiled\.dir/[^:]+\.obj' | grep -v register_overlays)
+            grep -oE '^CMakeFiles/(MarioParty3Recompiled|EngineNetplayCompileCheck)\.dir/[^:]+\.obj' | grep -v register_overlays)
           [ -n "$objs" ] || { echo "no object targets found"; exit 1; }
           echo "$objs"
           bash tools/ci/ninja.sh -C build $objs
@@ -276,10 +279,11 @@ jobs:
       # here naming such a function (hook_configs in patches.toml).
       - name: Build the patches
         run: ninja -C build PatchesLib
+      # And the engine's netplay sources the game doesn't build yet (EngineNetplayCompileCheck, CMakeLists.txt).
       - name: Compile the game's own sources
         run: |
           objs=$(ninja -C build -t targets all |
-            grep -oE '^CMakeFiles/MarioParty3Recompiled\.dir/[^:]+\.o' | grep -v register_overlays)
+            grep -oE '^CMakeFiles/(MarioParty3Recompiled|EngineNetplayCompileCheck)\.dir/[^:]+\.o' | grep -v register_overlays)
           [ -n "$objs" ] || { echo "no object targets found"; exit 1; }
           echo "$objs"
           ninja -C build $objs
