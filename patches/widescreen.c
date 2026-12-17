@@ -241,7 +241,8 @@ static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x1
 //   don't come and go at a wider window's sides.
 // - 0x37, Silly Screws: each half's checkered wall (model 0x580001) with its pipes and screws, 1.78: wider, the black
 //   below the wall's inner edge between the screws, a little of which 4:3 shows at its corner, grows into the half,
-//   and at 32:9 the black past the wall's edges fills each half's outer corners.
+//   and at 32:9 the black past the wall's edges fills each half's outer corners. The wall's end left of the first
+//   screws goes on past what 1.78 shows as its model loads (backdrops.c).
 // - 0x3E, Dorrie Dip: the grass ring's near corners, drawn out past 4:3 as its model loads (backdrops.c), 2.55; past
 //   them, black.
 // - 0x3F, Swinging with Sharks: the cliffs and the water's edge in the play's view, 1.65, past them the clear's green.
