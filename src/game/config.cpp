@@ -3,7 +3,8 @@
 // (interpolation to the display's rate) and Aspect Ratio and HUD Placement (widescreen). The General tab ends with the
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
 // us.toml hooks, then Character Models (src/character_models.cpp in the engine;
-// src/game/character_models.cpp swaps the models). The Graphics tab ends with Input Lag
+// src/game/character_models.cpp swaps the models) and Message Box Text (patches/window_text.c, which asks for it
+// through recomp_window_text_clean). The Graphics tab ends with Input Lag
 // (src/input_lag.cpp in the engine).
 
 #include <filesystem>
@@ -29,6 +30,24 @@ namespace {
         {Bg2DMode::Original4x3, "Original4x3", "4:3"},
     };
     const std::string bg_2d_option = "bg_2d_mode";
+
+    enum class WindowText {
+        Original,
+        HideDuringAnimation,
+        OptionCount
+    };
+    const std::vector<recomp::config::ConfigOptionEnumOption> window_text_options = {
+        {WindowText::Original, "Original", "Original"},
+        {WindowText::HideDuringAnimation, "HideDuringAnimation", "Hide During Animation"},
+    };
+    const std::string window_text_option = "window_text";
+}
+
+// patches/window_text.c: 1 when a message box's text waits for the box to be open.
+extern "C" void recomp_window_text_clean(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    auto value = recompui::config::get_general_config().get_option_value(window_text_option);
+    ctx->r2 = (static_cast<WindowText>(std::get<uint32_t>(value)) == WindowText::HideDuringAnimation) ? 1 : 0;
 }
 
 extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
@@ -50,6 +69,15 @@ void marioparty::init_config() {
     recomp::config::Config& general = recompui::config::create_general_tab(general_options);
     mp_board_options::add(general);
     mp_character_models::add(general);
+    general.add_enum_option(
+        window_text_option,
+        "Message Box Text",
+        "The text of a message box while the box opens and closes.<br/>"
+        "<b>Original:</b> drawn squashed with the box as it grows and shrinks, as on the console. "
+        "<b>Hide During Animation:</b> shown once the box is fully open, and hidden as it starts to close.",
+        window_text_options,
+        WindowText::Original
+    );
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
     mp_texture_filter::default_nearest(graphics);
