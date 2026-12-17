@@ -20,3 +20,4 @@ mp_netplay_flush = 0x8F000038;
 mp3_netplay_noise_mask = 0x8F00003C;
 mp3_netplay_delay = 0x8F000040;
 mp_play_aspect_ratio = 0x8F000044;
+mp3_netplay_test_buttons = 0x8F000048;

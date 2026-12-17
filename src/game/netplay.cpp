@@ -17,6 +17,7 @@
 // mods/netplay/noise.txt, and mods/netplay/src/mod.c's pic_dyn_noise, gfx_dyn_noise and spr_zero_mtx), Copyright (C)
 // 2026 drwienerful, GPL-3.0. The reasons are his findings, from his tests named in them.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -379,7 +380,47 @@ void log_overlay(const uint8_t* rdram) {
     }
 }
 
+// For tests: np_test.py's emulated pads never press Start (a pause menu would end a run's play), and a minigame's
+// instructions (0x70) begin it only on Start: with Z or A they only practise it, again and again, so a run's board
+// never went past its first minigame. MP3_NP_TEST_START lists overlays ("0x70", or several, "0x70,0x71") on whose
+// screens this PC's controller 1 taps Start: once the overlay has played 90 frames, for 4 frames in every 60. The tap
+// goes into this PC's readings before the engine agrees on them, so every copy plays it alike; the overlay is the same
+// on every copy, and a tap still on its way when the overlay ends lands in the fade that follows it. Unset, nothing.
+uint32_t test_start_buttons(const uint8_t* rdram) {
+    static std::vector<uint32_t> overlays;
+    static bool read = false;
+    static uint32_t last = ~0u, played = 0;
+    if (!read) {
+        read = true;
+        if (const char* list = std::getenv("MP3_NP_TEST_START")) {
+            for (const char* p = list; *p != '\0';) {
+                char* end = nullptr;
+                unsigned long v = std::strtoul(p, &end, 0);
+                if (end == p) {
+                    break;
+                }
+                overlays.push_back(uint32_t(v));
+                p = (*end == ',') ? end + 1 : end;
+            }
+        }
+    }
+    if (overlays.empty() || !in_match()) {
+        return 0;
+    }
+    uint32_t overlay = Mem{rdram}.w(OMOVL);
+    played = (overlay == last) ? played + 1 : 0;
+    last = overlay;
+    bool listed = std::find(overlays.begin(), overlays.end(), overlay) != overlays.end();
+    return (listed && played >= 90 && played % 60 < 4) ? 0x1000u : 0u;  // START (pad.h)
+}
+
 }  // namespace
+
+// u32 mp3_netplay_test_buttons(void): buttons for patches/netplay.c to add to this PC's controller 1 readings this
+// frame (test_start_buttons); 0 outside a test.
+extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
+    ctx->r2 = test_start_buttons(rdram);
+}
 
 void marioparty::init_netplay() {
     mp_netplay::Hooks& h = mp_netplay::hooks();
@@ -471,6 +512,11 @@ extern "C" void mp3_netplay_sprites_reset(uint8_t* rdram) { (void)rdram; }
 extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->f0.fl = mp_display_list::picture_aspect();
+}
+
+extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
 }
 
 extern "C" float mp3_play_widening() {

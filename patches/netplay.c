@@ -26,6 +26,7 @@
 u32 mp_netplay_flush(u32* io);
 void mp3_netplay_noise_mask(u32 mask);
 u32 mp3_netplay_delay(void);
+u32 mp3_netplay_test_buttons(void);
 // patches/process.c (the engine's): a process about to sleep zeroes its stack below its stack pointer.
 extern u32 prc_zero_dead_stack;
 // patches/frame_facts.c.
@@ -192,8 +193,14 @@ RECOMP_PATCH s16 FlushController(void) {
     s32 taken;
     s16 n = 0;
     s32 p;
+    u32 test;
 
     taken = look_at_local_readings(io);
+    // A test's Start on a minigame's instructions (src/game/netplay.cpp, test_start_buttons): this PC's controller 1.
+    test = mp3_netplay_test_buttons();
+    for (p = 0; p < READS; p++) {
+        io[IO_READ(0, p)] |= test << 16;
+    }
     io[IO_FACTS] = frame_facts_here();
     mp3_netplay_noise_mask(noise_mask());
     if (mp_netplay_flush(io) != 0) {
