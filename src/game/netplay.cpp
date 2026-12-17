@@ -386,6 +386,10 @@ void log_overlay(const uint8_t* rdram) {
 // screens this PC's controller 1 taps Start: once the overlay has played 90 frames, for 4 frames in every 60. The tap
 // goes into this PC's readings before the engine agrees on them, so every copy plays it alike; the overlay is the same
 // on every copy, and a tap still on its way when the overlay ends lands in the fade that follows it. Unset, nothing.
+// test_start_buttons's word: set while a listed overlay runs, when patches/netplay.c drops this PC's own reading of
+// controller 1 (buttons and stick) for the test's buttons alone.
+constexpr uint32_t TEST_ALONE = 0x80000000u;
+
 uint32_t test_start_buttons(const uint8_t* rdram) {
     static std::vector<uint32_t> overlays;
     static bool read = false;
@@ -411,13 +415,18 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
     played = (overlay == last) ? played + 1 : 0;
     last = overlay;
     bool listed = std::find(overlays.begin(), overlays.end(), overlay) != overlays.end();
-    return (listed && played >= 90 && played % 60 < 4) ? 0x1000u : 0u;  // START (pad.h)
+    if (!listed) {
+        return 0;
+    }
+    // On a listed screen the emulated pad is replaced (TEST_ALONE): a random A or Z there starts a practice, whose R
+    // quits back to the instructions, and a run practised its first minigame for hours.
+    return TEST_ALONE | ((played >= 30 && played % 60 < 4) ? 0x1000u : 0u);  // START (pad.h)
 }
 
 }  // namespace
 
-// u32 mp3_netplay_test_buttons(void): buttons for patches/netplay.c to add to this PC's controller 1 readings this
-// frame (test_start_buttons); 0 outside a test.
+// u32 mp3_netplay_test_buttons(void): buttons for patches/netplay.c to give this PC's controller 1 this frame, in the
+// low half, and TEST_ALONE when they replace its own reading (test_start_buttons); 0 outside a test.
 extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = test_start_buttons(rdram);
 }

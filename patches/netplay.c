@@ -196,10 +196,14 @@ RECOMP_PATCH s16 FlushController(void) {
     u32 test;
 
     taken = look_at_local_readings(io);
-    // A test's Start on a minigame's instructions (src/game/netplay.cpp, test_start_buttons): this PC's controller 1.
+    // A test's Start on a minigame's instructions (src/game/netplay.cpp, test_start_buttons): this PC's controller 1,
+    // alone there (bit 31) so the emulated pad's other buttons don't start a practice.
     test = mp3_netplay_test_buttons();
     for (p = 0; p < READS; p++) {
-        io[IO_READ(0, p)] |= test << 16;
+        if (test & 0x80000000u) {
+            io[IO_READ(0, p)] = 0;
+        }
+        io[IO_READ(0, p)] |= (test & 0xFFFFu) << 16;
     }
     io[IO_FACTS] = frame_facts_here();
     mp3_netplay_noise_mask(noise_mask());
