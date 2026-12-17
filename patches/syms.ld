@@ -17,3 +17,4 @@ recomp_picture_overscan = 0x8F00002C;
 recomp_hud_cursor_at = 0x8F000030;
 recomp_bg_zoom_2d = 0x8F000034;
 recomp_window_text_clean = 0x8F000038;
+mp_hud_share = 0x8F00003C;
