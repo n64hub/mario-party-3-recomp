@@ -5,23 +5,26 @@
 // the game draws the text into, func_8005DAA4_main, which shows it), the "next" arrow member 2. The box opens by
 // growing from a line to its full height in about nine frames (func_80060C14_main) and closes by shrinking back in five
 // (func_80061A5C_main), each step through func_8005BB18_main, which keeps the box's scale (TextWindow +0xEC and +0xF0)
-// and sets it on all 22 sprites. The text is drawn on those frames too, squashed with the box; at a high resolution it
-// is a smear of half-height letters for a moment, which some find hard on the eyes.
+// and sets it on all 22 sprites. The board's boxes (func_80061388_main) widen from a point and then grow from a line
+// to full height in a few frames, through func_8005BBC0_main, the same but for members 4 to 11. The text is drawn on
+// those frames too, squashed with the box; at a high resolution it is a smear of half-height letters for a moment,
+// which some find hard on the eyes.
 //
 // With the option on, the text sprite stays hidden while its own height scale is under 0.99:
-//  - func_8005BB18_main hides a shown text sprite when it squashes the box below that (a box starting to close), and
-//    marks it hidden here;
+//  - func_8005BB18_main or func_8005BBC0_main hides a shown text sprite when it squashes the box below that (a box
+//    starting to close), and marks it hidden here;
 //  - HuSprAttrReset, the game showing the text of a box that is still squashed (the text drawn as the box opens),
 //    leaves it hidden and marks it;
-//  - func_8005BB18_main shows a marked one again once the box is at full height (and, if the option was turned off,
-//    at its next scale);
+//  - either shows a marked one again once the box is at full height (and, if the option was turned off, at its next
+//    scale);
 //  - HuSprAttrSet, the game hiding a marked one itself, drops the mark, so the text stays hidden as the game wants.
 // So the text comes on the frame the box reaches its full height and goes on the first frame it starts to close; the
 // box, its arrow, portrait and sound are the game's. A box the game keeps at another width (the minigame list's
 // boxes, which widen at full height) shows its text as it did: only the height counts.
 //
-// func_8005BB18_main is not in the decomp (INCLUDE_ASM); the one here does what the game's does (its recompiled code:
-// store the scale, then HuSprScaleSet on members 0 to 21). HuSprAttrReset and HuSprAttrSet are sprman.c's.
+// func_8005BB18_main and func_8005BBC0_main are not in the decomp (INCLUDE_ASM); the ones here do what the game's do
+// (their recompiled code: store the scale, then HuSprScaleSet on members 0 to 21, or 0 to 3 and 12 to 21).
+// HuSprAttrReset and HuSprAttrSet are sprman.c's.
 
 #include "patches.h"
 #include "game/window.h"
@@ -66,17 +69,9 @@ static s32 text_window(s16 group, s16 member) {
     return -1;
 }
 
-RECOMP_PATCH void func_8005BB18_main(s16 winId, f32 sx, f32 sy) {
-    TextWindow* win = &D_800CC69C_main[winId];
-    s16 group = win->unk_6C;
-    s16 i;
-
-    *(f32*)((u8*)win + 0xEC) = sx;
-    *(f32*)((u8*)win + 0xF0) = sy;
-    for (i = 0; i < WINDOW_SPRITES; i++) {
-        HuSprScaleSet(group, i, sx, sy);
-    }
-
+// The text rule after a box's scale is set: hide a shown text sprite while the box is squashed, show a marked one at
+// full height (or once the option is off).
+static void after_scale(s16 winId, s16 group, f32 sy) {
     if (!(hidden_here & (1 << winId)) && !(sy < FULL_HEIGHT)) {
         return;
     }
@@ -93,6 +88,36 @@ RECOMP_PATCH void func_8005BB18_main(s16 winId, f32 sx, f32 sy) {
         HuSprAttrSet(group, TEXT_MEMBER, HIDDEN);
         mark(winId, group);
     }
+}
+
+RECOMP_PATCH void func_8005BB18_main(s16 winId, f32 sx, f32 sy) {
+    TextWindow* win = &D_800CC69C_main[winId];
+    s16 group = win->unk_6C;
+    s16 i;
+
+    *(f32*)((u8*)win + 0xEC) = sx;
+    *(f32*)((u8*)win + 0xF0) = sy;
+    for (i = 0; i < WINDOW_SPRITES; i++) {
+        HuSprScaleSet(group, i, sx, sy);
+    }
+    after_scale(winId, group, sy);
+}
+
+// The same, leaving members 4 to 11 (the board's boxes, func_80061388_main, open through this one).
+RECOMP_PATCH void func_8005BBC0_main(s16 winId, f32 sx, f32 sy) {
+    TextWindow* win = &D_800CC69C_main[winId];
+    s16 group = win->unk_6C;
+    s16 i;
+
+    *(f32*)((u8*)win + 0xEC) = sx;
+    *(f32*)((u8*)win + 0xF0) = sy;
+    for (i = 0; i < 4; i++) {
+        HuSprScaleSet(group, i, sx, sy);
+    }
+    for (i = 12; i < WINDOW_SPRITES; i++) {
+        HuSprScaleSet(group, i, sx, sy);
+    }
+    after_scale(winId, group, sy);
 }
 
 RECOMP_PATCH void HuSprAttrReset(s16 group, s16 member, s32 attr) {
