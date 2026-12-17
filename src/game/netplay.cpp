@@ -429,7 +429,9 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
 // u32 mp3_netplay_test_buttons(void): buttons for patches/netplay.c to give every port's agreed readings this frame,
 // in the low half, and TEST_ALONE when they replace them (test_start_buttons); 0 outside a test.
 extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
-    ctx->r2 = test_start_buttons(rdram);
+    // Sign-extended, as a MIPS register holds a 32-bit word: the patch tests TEST_ALONE (bit 31) with bgez, which on
+    // 0x0000000080000000 found it clear, and the pads were never replaced.
+    ctx->r2 = gpr(int32_t(test_start_buttons(rdram)));
 }
 
 void marioparty::init_netplay() {
