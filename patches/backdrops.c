@@ -26,10 +26,20 @@
 //   octagon 70 from its axis that the camera looks into until the start, the frame's white clear past it in each
 //   view's corners; its rim out to five times as far from the axis, the last ring of the pipe's wall a funnel to it,
 //   its panels going on at their own size.
+// - 0x37, Silly Screws: the checkered wall's segment (0x580000), which the game lays four times end to end along z,
+//   the first copy's near end (its z 0) at z 1150; with the camera on the leftmost screws, at the start and when a
+//   player is on them, a 16:9 half showed black past that end at its bottom left. That end goes on by a segment's
+//   length, whose texture repeats twice along it, so where the copies overlap their checks fall on each other.
 // - 0x3F, Swinging with Sharks: the cliff wall (0x600000's attribute 0), which ends at x -1551 at the left of the
 //   opening's close shot of the swing and at x 1592 at the right of the play's view as its camera turns right, each
 //   end on along the wall by as far again as its last panel; and the water (0x600001's attribute 0), one quad from
 //   x -1500 to 1500, both its ends out by a quarter of its width.
+// - 0x22, Curtain Call: the stage's two side curtains (0x430002's attribute 0), each one quad 190 wide, the left at
+//   x -425 (its face 0, from x -75 at its outer edge to 115), the right at 425 (face 1, from -115 to 75 at its outer
+//   edge), whose outer edges a 1.44 picture ends at: past them are the wings, where the Goombas, Boos and Koopas wait
+//   to walk on. Each outer edge goes out by 5 times the curtain's width (to x 1450 from the middle, past a 32:9
+//   window's sides at about 1190), its folds going on mirrored as its texture already wraps, so they hide the wings
+//   at any width.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -50,6 +60,7 @@ enum {
     PICK_X_BELOW, // the corners whose x (in the model's units, after its scale) is less than `value`
     PICK_X_ABOVE, // the corners whose x is more than `value`
     PICK_FAR,   // the corners further than `value` from the model's middle in x and z (in its units, after its scale)
+    PICK_Z_MAX, // the face's corners at its largest z
 };
 
 // Which of the attribute's texture clamps become mirrors.
@@ -83,6 +94,9 @@ static const Widening widenings[] = {
     { 0x600000, 0, PICK_X_ABOVE, FALSE, 1500.0f, 1.0f },
     { 0x600001, 0, PICK_X_MAX, FALSE, 0.0f, 0.25f },
     { 0x600001, 0, PICK_X_MIN, FALSE, 0.0f, 0.25f },
+    { 0x580000, 0, PICK_Z_MAX, FALSE, 0.0f, 1.0f },
+    { 0x430002, 0, PICK_X, FALSE, -75.0f, 5.0f },
+    { 0x430002, 0, PICK_X, FALSE, 75.0f, 5.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -298,6 +312,8 @@ static void widen(u8* data, s32 file) {
                     pick[k] = (pos[k][0] > hi[0] - 1.0f);
                 } else if (wd->pick == PICK_X_MIN) {
                     pick[k] = (pos[k][0] < lo[0] + 1.0f);
+                } else if (wd->pick == PICK_Z_MAX) {
+                    pick[k] = (pos[k][2] > hi[2] - 1.0f);
                 } else if (wd->pick == PICK_T) {
                     f32 t = rdf(corner[k] + 8) - wd->value;
                     pick[k] = (t > -0.002f) && (t < 0.002f);

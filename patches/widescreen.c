@@ -230,21 +230,20 @@ static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x1
 // None has its stage made wider in x past its cap, as Mario Party and Mario Party 2 do with a few seas: Hand, Line and
 // Sinker's grass, Spotlight Swim's floor and The Beat Goes On's water are each one model with the pond, the pool or
 // the island in it, which stretched as much, and the others are rooms, backdrops or courses with something at their
-// edges.
+// edges. Curtain Call (0x22) was here at 1.44, where its outer red curtains end, past them the wings where the Boos,
+// Koopas and Goombas wait to walk on, which a wider picture showed and so spoiled the count; those curtains are drawn
+// out past a 32:9 window's sides as their model loads (backdrops.c) instead.
 // - 0x01, Hand, Line and Sinker: the grass platform's far edge, 2.05, past it the clear's blue.
 // - 0x03, Spotlight Swim: the brick floor's far edge, 1.55, and past it the spotlights drawn out over the clear.
 // - 0x15, Treadmill Grill: the floor's far corner, off the middle, 1.6 on its left.
 // - 0x1A, Locked Out: the room's walls, 1.45.
 // - 0x20, The Beat Goes On: the water's far edge under the sky, 1.8.
-// - 0x22, Curtain Call: the outer red curtains' outer edges at their hems, 1.44 (1.5 at their tops). The stage goes on
-//   past them, and on it the Boos, Koopas and Goombas that wait to walk on and stand where they walked off: at 4:3
-//   the curtains reach past the screen's sides, so a console never showed them, and drawn out to the backdrop's
-//   sides (2.85) they spoiled the count.
 // - 0x26, Cheep Cheep Chase: the corridor's blocks, drawn as far as the camera sees from the middle, 1.8, so that they
 //   don't come and go at a wider window's sides.
 // - 0x37, Silly Screws: each half's checkered wall (model 0x580001) with its pipes and screws, 1.78: wider, the black
 //   below the wall's inner edge between the screws, a little of which 4:3 shows at its corner, grows into the half,
-//   and at 32:9 the black past the wall's edges fills each half's outer corners.
+//   and at 32:9 the black past the wall's edges fills each half's outer corners. The wall's end left of the first
+//   screws goes on past what 1.78 shows as its model loads (backdrops.c).
 // - 0x3E, Dorrie Dip: the grass ring's near corners, drawn out past 4:3 as its model loads (backdrops.c), 2.55; past
 //   them, black.
 // - 0x3F, Swinging with Sharks: the cliffs and the water's edge in the play's view, 1.65, past them the clear's green.
@@ -259,7 +258,7 @@ typedef struct {
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
-    { 0x22, 1.44f }, { 0x26, 1.8f },  { 0x37, 1.78f }, { 0x3E, 2.55f }, { 0x3F, 1.65f },
+    { 0x26, 1.8f },  { 0x37, 1.78f }, { 0x3E, 2.55f }, { 0x3F, 1.65f },
     { 0x41, 3.25f }, { 0x46, 2.4f },
 };
 
