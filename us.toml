@@ -763,6 +763,18 @@ func = "func_800250D4_main"
 before_vram = 0x800255C0
 text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
+# A model's texture scrolled (lib/mario-party-engine's src/model_ids.cpp, mp_model_scrolled, says why):
+# func_8001E65C_main(model, u, v, width, height) moves the texture coordinates of the model in slot a0 (the same slot
+# as func_8001B0B4_main's s3) on by u and v, wrapped at the texture's width (a3) and height (at 0x10 of the stack), in
+# texels. Treadmill Grill scrolls its four belts with it (func_80109FA8_treadmill_grill, a 32x64 texture), as do Puddle
+# Paddle, Cheep Cheep Chase, Dizzy Dinghies, Baby Bowser Broadside and Baby Bowser Bonkers a model each. Without it the
+# frames between the game's drew the texture where the game frame before had it: the belts stepped once a game frame
+# while the players on them moved smoothly (issue 408).
+[[patches.hook]]
+func = "func_8001E65C_main"
+before_vram = 0x8001E65C
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
+
 # The frame's display lists twice the scene's size, so the tags above have room (lib/mario-party-engine's
 # patches/display_lists.c says why). func_800222B0_main sets the frame's graphics up for a scene: by 0x8002239C it has
 # allocated its display lists, one for each of the frames it draws ahead (their count at 0x800D1FF0), into the table at
