@@ -17,6 +17,8 @@
 // 2026 drwienerful, GPL-3.0. The reasons are his findings, from his tests named in them.
 
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <type_traits>
@@ -321,6 +323,43 @@ bool in_match() {
     return s != nullptr && s->error().empty();
 }
 
+// The overlay log, for tests (np_test.py's runs, whose copies have MPNET_LOG): each change of the overlay playing
+// (omovl, the one omOvlGotoEx last went to: the menus, the boards 0x48-0x4E, a minigame's instructions 0x70, the
+// minigames 0x01-0x46), and in the mode select (0x77) of its glove's x (0 until the greeting ends, 0xAC on the middle
+// star, 0x90 on Battle Royale's), as "<frame> <overlay> <glove>" lines in MPNET_LOG/overlays.txt. A run's pads can be
+// timed by it, and its report can say what the match went through.
+constexpr uint32_t OMOVL = 0x800CE200;
+constexpr uint32_t MODE_SELECT_GLOVE_X = 0x8010F730;
+
+void log_overlay(const uint8_t* rdram) {
+    static FILE* file = nullptr;
+    static bool opened = false;
+    static uint32_t last_overlay = ~0u, last_glove = ~0u;
+    netplay::Session* s = mp_netplay::session();
+    if (s == nullptr) {
+        return;
+    }
+    if (!opened) {
+        opened = true;
+        const char* dir = std::getenv("MPNET_LOG");
+        if (dir != nullptr && *dir != '\0') {
+            file = std::fopen((std::string(dir) + "/overlays.txt").c_str(), "w");
+        }
+    }
+    if (file == nullptr) {
+        return;
+    }
+    Mem m{rdram};
+    uint32_t overlay = m.w(OMOVL);
+    uint32_t glove = overlay == 0x77 ? m.w(MODE_SELECT_GLOVE_X) : 0;
+    if (overlay != last_overlay || glove != last_glove) {
+        last_overlay = overlay;
+        last_glove = glove;
+        std::fprintf(file, "%u 0x%02x 0x%02x\n", s->frame_number(), overlay, glove);
+        std::fflush(file);
+    }
+}
+
 }  // namespace
 
 void marioparty::init_netplay() {
@@ -342,9 +381,10 @@ void marioparty::init_netplay() {
     };
 }
 
-// void mp3_netplay_noise_mask(u32 mask): this frame's noise mask, from patches/netplay.c's FlushController.
+// void mp3_netplay_noise_mask(u32 mask): this frame's noise mask, from patches/netplay.c's FlushController, once a
+// frame just before the flush (which is why the overlay log is kept here).
 extern "C" void mp3_netplay_noise_mask(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
+    log_overlay(rdram);
     frame_mask = uint32_t(ctx->r4);
 }
 
