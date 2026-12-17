@@ -336,8 +336,9 @@ bool in_match() {
 
 // The overlay log, for tests (np_test.py's runs, whose copies have MPNET_LOG): each change of the overlay playing
 // (omovl, the one omOvlGotoEx last went to: the menus, the boards 0x48-0x4E, a minigame's instructions 0x70, the
-// minigames 0x01-0x46), and in the mode select (0x77) of its glove's x (0 until the greeting ends, 0xAC on the middle
-// star, 0x90 on Battle Royale's), as "<frame> <overlay> <glove>" lines in MPNET_LOG/overlays.txt. A run's pads can be
+// minigames 0x01-0x46), and in the mode select (0x77) of its glove's x (0 until the greeting ends; x alone doesn't tell
+// the lifts apart: 0x90 was Battle Royale's in one file and Story Mode's in a new one), as "<frame> <overlay> <glove>"
+// lines in MPNET_LOG/overlays.txt, a mode select's line with its words 0x8010F710-0x8010F76F after. A run's pads can be
 // timed by it, and its report can say what the match went through.
 constexpr uint32_t OMOVL = 0x800CE200;
 constexpr uint32_t MODE_SELECT_GLOVE_X = 0x8010F730;
@@ -366,7 +367,14 @@ void log_overlay(const uint8_t* rdram) {
     if (overlay != last_overlay || glove != last_glove) {
         last_overlay = overlay;
         last_glove = glove;
-        std::fprintf(file, "%u 0x%02x 0x%02x\n", s->frame_number(), overlay, glove);
+        std::fprintf(file, "%u 0x%02x 0x%02x", s->frame_number(), overlay, glove);
+        if (overlay == 0x77) {
+            // the mode select's words about the glove (its y, the lift it is on), to tell the lifts apart by
+            for (uint32_t at = MODE_SELECT_GLOVE_X - 0x20; at < MODE_SELECT_GLOVE_X + 0x40; at += 4) {
+                std::fprintf(file, " %08x", m.w(at));
+            }
+        }
+        std::fprintf(file, "\n");
         std::fflush(file);
     }
 }
