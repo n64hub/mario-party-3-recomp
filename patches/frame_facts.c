@@ -62,7 +62,8 @@ RECOMP_PATCH void func_8004D7D8_main(void) {
 
 // The sound players. func_800025B4_main's has the song players and a busy byte; func_8000704C_main's is the sound
 // effects' manager: +0x8 its voices (0xFC bytes each: +0x4 their state, 0 free, 1 ending, 2 and up playing; +0xE the
-// sound's number), +0x14 how many, +0x18 a busy word and +0x34 a flag it holds while it stops voices.
+// sound's number; +0x10 which start this is, from the count at +0x1C that each start on the game's thread adds to),
+// +0x14 how many, +0x18 a busy word and +0x34 a flag it holds while it stops voices.
 extern u8* func_800025B4_main(void);
 extern u8* func_8000704C_main(void);
 extern void func_80006FC4_main(void);
@@ -78,6 +79,7 @@ extern s16 D_800A1910_main; // how many voices the game uses (14)
 
 #define VOICE(m, i) (*(u8**)((m) + 0x8) + (i) * 0xFC)
 #define VOICE_STATE(m, i) (*(s32*)(VOICE(m, i) + 0x4))
+#define VOICE_START(m, i) (*(u32*)(VOICE(m, i) + 0x10))
 
 static u32 sound_busy_here(void) {
     u8* a = func_800025B4_main();
@@ -198,9 +200,18 @@ RECOMP_PATCH void func_80105A8C_koopa(void) { cursor_sound(&D_80109414_koopa); }
 // is kept with it, and each function that takes a voice number gives the real one to the sound thread. A stand-in
 // whose sound has ended, or never got a voice, is passed over; -1 still means every voice. These are all the game's
 // functions that take one.
+//
+// A sound started again while it plays starts again in the same voice: the console gave the game that voice's number
+// once more, and here a new stand-in for it. The older stand-ins still reach the voice, as the console's numbers did,
+// but are no longer in use: only the latest start on a voice counts in the facts. Were they all in use, a sound started
+// each frame would fill every stand-in, and the next taken in turn would be one the game still keeps. Game Guy's
+// Roulette starts its shell's spin five frames running and keeps the last stand-in, and starts the tick each time the
+// shell passes a space: the ticks filled the stand-ins a second into the spin, the game's was handed to a tick, and
+// its pitch bends and its stop as the shell rests went to the tick while the spin played on through the results.
 static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
                                -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 static s16 sound_of[VOICES];
+static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was given for
 static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
 // With every stand-in in use, the next is taken in turn.
@@ -230,6 +241,7 @@ static s32 real_voice(s32 v) {
 
 static u32 facts_here(void) {
     u32 f = sound_busy_here() ? FACT_SOUND_BUSY : 0;
+    u8* m = func_8000704C_main();
     s32 i, n = voice_count();
     for (i = 0; i < SONG_PLAYERS; i++) {
         if (song_state_here(i) != 0) {
@@ -237,7 +249,8 @@ static u32 facts_here(void) {
         }
     }
     for (i = 0; i < n; i++) {
-        if (real_voice(i) >= 0) {
+        s32 r = real_voice(i);
+        if (r >= 0 && VOICE_START(m, r) == start_of[i]) { // a stand-in for its voice's latest start
             f |= FACT_VOICE(i);
         }
     }
@@ -251,6 +264,7 @@ static s32 voice_in_use(s32 v) {
 }
 
 static s32 voice_new(s32 real, s32 id) {
+    u8* m = func_8000704C_main();
     s32 v, n = voice_count();
     if (n == 0) {
         return real;
@@ -263,6 +277,7 @@ static s32 voice_new(s32 real, s32 id) {
     }
     real_of[v] = real;
     sound_of[v] = id;
+    start_of[v] = real >= 0 && m != NULL ? VOICE_START(m, real) : 0;
     started[v] = frame_now;
     return v;
 }
