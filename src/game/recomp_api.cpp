@@ -57,9 +57,13 @@ namespace {
         MEM_W(0, gfx) = (int32_t)(dl + count * 8);
     }
 
+    // The console's 8 MB and the patches' RAM after it (patches/patches.ld, to PATCH_RAM_END): the frame's display lists
+    // are the engine's there since v0.2.99 (lib/mario-party-engine's display_lists_grow, us.toml), and with the console's
+    // 8 MB alone every picture drawn on past 4:3 here found its display list out of range and added nothing: Snowball
+    // Summit's sea stopped at 4:3's edges, black beside it (#411).
     bool is_valid_rdram_ptr(gpr p) {
         uint32_t u = (uint32_t)p;
-        return (u >= 0x80000000u) && (u < 0x80800000u) && ((u & 3u) == 0);
+        return (u >= 0x80000000u) && (u < 0x81000000u) && ((u & 3u) == 0);
     }
 }
 
