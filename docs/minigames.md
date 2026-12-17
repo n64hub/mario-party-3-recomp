@@ -56,7 +56,7 @@ issues.
 | Mario's Puzzle Party (0x1F) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Mario%27s+Puzzle+Party%22) |
 | The Beat Goes On (0x20) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22The+Beat+Goes+On%22) |
 | M.P.I.Q. (0x21) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22M.P.I.Q.%22) |
-| Curtain Call (0x22) | narrower: 1.44 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Curtain+Call%22) |
+| Curtain Call (0x22) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Curtain+Call%22) |
 | Water Whirled (0x23) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Water+Whirled%22) |
 | Frigid Bridges (0x24) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Frigid+Bridges%22) |
 | Awful Tower (0x25) | 4:3: four towers | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Awful+Tower%22) |
