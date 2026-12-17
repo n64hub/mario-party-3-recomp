@@ -397,6 +397,17 @@ func = "func_8010A738_baby_bowser_broadside"
 before_vram = 0x8010A738
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); gpr slot = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80110018) + (int16_t)ctx->r4 * 8; if (MEM_B(0, slot) != 0) { gpr group = (gpr)(int32_t)MEM_W(MEM_BU(1, slot) * 4, (gpr)(int32_t)0x800CDD70); if (group != 0) mp_hud_side_group(rdram, group, 0x10, (int16_t)ctx->r5); } }"
 
+# Baby Bowser Bonkers' two score boxes (mp_hud_side_group). func_80109BFC_baby_bowser_bonkers(player, character) makes
+# each player's box as one sprite group of 4 (HuSprGrpCreate(4, 0), its index kept in s2): its two digits, its face
+# and the box, round x 56 for the left player and 266 for the right (in s5), y 30; each frame
+# func_80109990_baby_bowser_bonkers puts the digits again inside the group as they bounce. Each group is drawn at the
+# side of the window its x is on, from the function's end, so the boxes sit in a wide window's top corners rather
+# than inside 4:3.
+[[patches.hook]]
+func = "func_80109BFC_baby_bowser_bonkers"
+before_vram = 0x80109E68
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r18; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, (int16_t)ctx->r21); }"
+
 # Parasol Plummet's coin counters, basic sprites (lib/marioparty3's esprite.c: InitEspriteSlot, the sprites 0x24 bytes
 # each at the pointer at 0x800CD1DC, each one a group of the sprite manager, its index at 0x4 and its x at 0xA). The
 # two side vines stay at x 24 and 296 so the 3D Hammer Bros. sit on them, with mp_hud_sprite_reach_float keeping their
