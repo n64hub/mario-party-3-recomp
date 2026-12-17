@@ -818,6 +818,20 @@ func = "func_8001E65C_main"
 before_vram = 0x8001E65C
 text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
 
+# func_8001E888_main(model, u, v, width, height, part name, reset) scrolls one part of a model the same way: the part
+# named (at 0x14 of the stack, found by func_8002C834_main) has its vertices' texture coordinates set to the model's
+# own moved on by u and v, wrapped at the texture's width (a3) and height (at 0x10 of the stack). The slot is tagged
+# whole, as above: RT64 interpolates a vertex's texture coordinates, not a tile's, so the model's other parts, whose
+# coordinates stay put, are drawn as they were. Every caller slides its texture a little each frame, none flips it
+# from picture to picture: Hand Line Sinker, Coconut Conk, River Raiders, Hide and Sneak, Pump Pump Away, Aces High,
+# The Beat Goes On, Fridged Bridges, Three Door Monty, Storm Chasers' rain, Swinging with Sharks' sea, a duel board's,
+# the lamp's backdrop, the clouds after a board and after a duel, and the w03 board. Without it they stepped once a
+# game frame at high refresh rates.
+[[patches.hook]]
+func = "func_8001E888_main"
+before_vram = 0x8001E888
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
+
 # The frame's display lists twice the scene's size, so the tags above have room (lib/mario-party-engine's
 # patches/display_lists.c says why). func_800222B0_main sets the frame's graphics up for a scene: by 0x8002239C it has
 # allocated its display lists, one for each of the frames it draws ahead (their count at 0x800D1FF0), into the table at
