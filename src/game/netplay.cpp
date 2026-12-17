@@ -8,7 +8,8 @@
 //   sprite matrices a window's shape changes, and the heaps' free blocks.
 // - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
 //   the game does, not only what it shows (a PC whose differ is refused).
-// - The natives patches/netplay.c and us.toml's sprite hooks call.
+// - The natives patches/netplay.c and us.toml's sprite hooks call, and the play widening us.toml's hooks that move
+//   or hide what stays in game memory read (mp3_play_widening).
 //
 // Desktop builds only (online play has no web build); the web build has the natives as stubs that say "off".
 //
@@ -28,6 +29,10 @@
 
 #include "recomp.h"
 #include "marioparty3.h"
+
+namespace mp_display_list {
+float picture_aspect();  // the engine's src/aspect_ratio.cpp: the window's picture's shape
+}
 
 #ifndef __EMSCRIPTEN__
 
@@ -416,6 +421,18 @@ extern "C" void mp3_netplay_sprites_reset(uint8_t* rdram) {
     }
 }
 
+// float mp3_play_widening(void): how many times wider than 4:3 the game plays, for us.toml's hooks whose result stays
+// in the game's memory (a reach that shows or hides a model, a wall's radius, a place a sprite or a model starts at).
+// In a match the shape every copy agreed at connect (the engine's Session::play_aspect, the widest window in the room),
+// so copies with windows of different shapes keep the same game; out of one, the window's own, as
+// mp_picture_widening. The patches read the same through the engine's native mp_play_aspect_ratio. A hook that only
+// draws keeps mp_picture_widening (the engine's docs/netplay.md, Window shapes in a match).
+extern "C" float mp3_play_widening() {
+    netplay::Session* s = mp_netplay::session();
+    float aspect = (s != nullptr && s->play_aspect() > 0.0f) ? s->play_aspect() : mp_display_list::picture_aspect();
+    return aspect > 4.0f / 3.0f ? aspect / (4.0f / 3.0f) : 1.0f;
+}
+
 #else  // __EMSCRIPTEN__: no online play.
 
 void marioparty::init_netplay() {}
@@ -441,5 +458,16 @@ extern "C" void mp3_netplay_group_killed(uint8_t* rdram, gpr group) {
 }
 
 extern "C" void mp3_netplay_sprites_reset(uint8_t* rdram) { (void)rdram; }
+
+// The engine's native (src/netplay/engine_native.cpp, not in the web build): the window's shape, with no match.
+extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->f0.fl = mp_display_list::picture_aspect();
+}
+
+extern "C" float mp3_play_widening() {
+    float aspect = mp_display_list::picture_aspect();
+    return aspect > 4.0f / 3.0f ? aspect / (4.0f / 3.0f) : 1.0f;
+}
 
 #endif

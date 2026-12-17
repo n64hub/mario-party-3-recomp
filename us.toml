@@ -503,7 +503,7 @@ text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = 
 [[patches.hook]]
 func = "func_8010B640_end_of_the_line"
 before_vram = 0x8010BE00
-text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); int16_t id = (int16_t)MEM_H(0x14, ctx->r18); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_split_group(rdram, group, 0x10, (int32_t)(edge.f + 0.5f)); if ((group != 0) && (edge.f != 160.0f) && (edge.f > 0.0f) && (edge.f < 320.0f)) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } } } if ((mp_picture_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
+text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); int16_t id = (int16_t)MEM_H(0x14, ctx->r18); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_split_group(rdram, group, 0x10, (int32_t)(edge.f + 0.5f)); if ((group != 0) && (edge.f != 160.0f) && (edge.f > 0.0f) && (edge.f < 320.0f)) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } } } if ((mp3_play_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
 
 # Aces High's lines between its quarters at the edges of its widened quarters (patches/widescreen.c's split_scenes).
 # Once a player wins, func_8010D1D8_aces_high moves the point where the quarters meet (two floats, x and y, at
@@ -526,7 +526,7 @@ text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr
 [[patches.hook]]
 func = "func_8010D1D8_aces_high"
 before_vram = 0x8010D660
-text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010DCB4); y.u = (uint32_t)MEM_W(4, (gpr)(int32_t)0x8010DCB4); int moved = (x.f != 160.0f) || (y.f != 120.0f); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); for (int i = 0; i < 2; i++) { int16_t id = (int16_t)MEM_H(i * 2, (gpr)(int32_t)0x8010DE92); if (id < 0) continue; int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); if (group == 0) continue; if (i == 1) { mp_hud_split_group(rdram, group, 0x10, (int32_t)x.f); } if (moved) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } if ((mp_picture_widening() > 1.01f) && ((i == 1) ? ((x.f < 2.0f) || (x.f >= 319.0f)) : ((y.f < 2.0f) || (y.f >= 239.0f)))) { ctx->r4 = (gpr)(uint16_t)id; func_8000BB94_main(rdram, ctx); } } }"
+text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010DCB4); y.u = (uint32_t)MEM_W(4, (gpr)(int32_t)0x8010DCB4); int moved = (x.f != 160.0f) || (y.f != 120.0f); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); for (int i = 0; i < 2; i++) { int16_t id = (int16_t)MEM_H(i * 2, (gpr)(int32_t)0x8010DE92); if (id < 0) continue; int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); if (group == 0) continue; if (i == 1) { mp_hud_split_group(rdram, group, 0x10, (int32_t)x.f); } if (moved) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } if ((mp3_play_widening() > 1.01f) && ((i == 1) ? ((x.f < 2.0f) || (x.f >= 319.0f)) : ((y.f < 2.0f) || (y.f >= 239.0f)))) { ctx->r4 = (gpr)(uint16_t)id; func_8000BB94_main(rdram, ctx); } } }"
 
 # Vine With Me's zoom on its winner drawn smoothly in the frames between the game's (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_uncut_start and mp_hud_uncut_end). As the minigame ends it zooms in on the winner, its scale (a float at
@@ -795,15 +795,15 @@ text = "{ void mp_model_tile_bounds(uint8_t*, gpr, gpr, gpr*, gpr, gpr*); mp_mod
 # shrinking. The large one from the left starts at x -20, a 60 by 30 picture at scale 2 mostly past 4:3's left edge,
 # so in a wide picture it showed up whole at once and slid on (#295). The x a cloud is drawn at (the float at 0xC of
 # s0, loaded into f0 at 0x8010D814 and made the sprite's at 0x8010D848) is moved out from the screen's middle by as
-# much as the picture is wider than 4:3 (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening): each
+# much as the picture is wider than 4:3 (src/game/netplay.cpp, mp3_play_widening: as the game plays): each
 # starts as far past the window's edge and comes in across the window, as across 4:3 on the console. At 4:3, 1: the
 # same.
 [[patches.hook]]
 func = "func_8010D490_marios_puzzle_party"
 before_vram = 0x8010D818
-text = "{ float mp_picture_widening(void); ctx->f0.fl = 160.0f + (ctx->f0.fl - 160.0f) * mp_picture_widening(); }"
+text = "{ float mp3_play_widening(void); ctx->f0.fl = 160.0f + (ctx->f0.fl - 160.0f) * mp3_play_widening(); }"
 
-# Cheep Cheep Chase's course to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening):
+# Cheep Cheep Chase's course to the window's edges (src/game/netplay.cpp, mp3_play_widening):
 # each frame the minigame shows a piece of its course (wall, floor and water) only once it is within 700 of the
 # camera's target along the course (0x800D6AC4), and a prop within 1000, which ends just past 4:3's sides, so a wider
 # window showed black past them. Those reaches, and the ones behind the camera where the game hides them again, are
@@ -812,7 +812,7 @@ text = "{ float mp_picture_widening(void); ctx->f0.fl = 160.0f + (ctx->f0.fl - 1
 [[patches.hook]]
 func = "func_80108F78_cheep_cheep_chase"
 before_vram = 0x80108FE8
-text = "{ float mp_picture_widening(void); ctx->f22.fl *= mp_picture_widening(); }"
+text = "{ float mp3_play_widening(void); ctx->f22.fl *= mp3_play_widening(); }"
 
 # ... and hidden again once it is 1700 behind (f20, added at 0x80109044), the other side of 4:3, where the game also
 # moves the piece it hides on to the course's front (func_801091FC): that reach stretched too, so a wider window's left
@@ -820,34 +820,34 @@ text = "{ float mp_picture_widening(void); ctx->f22.fl *= mp_picture_widening();
 [[patches.hook]]
 func = "func_80108F78_cheep_cheep_chase"
 before_vram = 0x80109044
-text = "{ float mp_picture_widening(void); ctx->f20.fl = 1700.0f * mp_picture_widening(); }"
+text = "{ float mp3_play_widening(void); ctx->f20.fl = 1700.0f * mp3_play_widening(); }"
 
 # func_801090E0_cheep_cheep_chase, its last piece: 700.0 in f2.
 [[patches.hook]]
 func = "func_801090E0_cheep_cheep_chase"
 before_vram = 0x80109140
-text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); }"
+text = "{ float mp3_play_widening(void); ctx->f2.fl *= mp3_play_widening(); }"
 
 # func_80106AA0_cheep_cheep_chase, its props: 1000.0 in f2.
 [[patches.hook]]
 func = "func_80106AA0_cheep_cheep_chase"
 before_vram = 0x80106D68
-text = "{ float mp_picture_widening(void); ctx->f2.fl *= mp_picture_widening(); }"
+text = "{ float mp3_play_widening(void); ctx->f2.fl *= mp3_play_widening(); }"
 
 # func_801067B0_cheep_cheep_chase, the braziers on the walkway: each shown once it is within 800 ahead of the camera's
 # target (a double in f2, loaded each brazier) and hidden 700 behind it (in f4), where the game moves it 3000 on.
 [[patches.hook]]
 func = "func_801067B0_cheep_cheep_chase"
 before_vram = 0x80106818
-text = "{ float mp_picture_widening(void); ctx->f2.d *= (double)mp_picture_widening(); }"
+text = "{ float mp3_play_widening(void); ctx->f2.d *= (double)mp3_play_widening(); }"
 
 [[patches.hook]]
 func = "func_801067B0_cheep_cheep_chase"
 before_vram = 0x80106854
-text = "{ float mp_picture_widening(void); ctx->f4.d *= (double)mp_picture_widening(); }"
+text = "{ float mp3_play_widening(void); ctx->f4.d *= (double)mp3_play_widening(); }"
 
-# Tidal Toss's knocked-out players past a wide window's sides (lib/mario-party-engine/src/aspect_ratio.cpp,
-# mp_picture_widening): a player knocked over the arena's rim (radius 690) slides on outward until it meets a round
+# Tidal Toss's knocked-out players past a wide window's sides (src/game/netplay.cpp,
+# mp3_play_widening): a player knocked over the arena's rim (radius 690) slides on outward until it meets a round
 # wall the minigame sets up around it, 1380 out with its floor at -800 (func_800E1404_minigame), and lies there for the
 # rest of the minigame and its results, 60 inside the wall. Off to the sides that is just past 4:3's sides, so a wider
 # window showed them lying in its margins. The wall stretched by as much as the picture is wider, so they slide on
@@ -855,9 +855,9 @@ text = "{ float mp_picture_widening(void); ctx->f4.d *= (double)mp_picture_widen
 [[patches.hook]]
 func = "func_80106514_tidal_toss"
 before_vram = 0x8010658C
-text = "{ float mp_picture_widening(void); union { uint32_t u; float f; } reach; reach.u = (uint32_t)ctx->r6; reach.f *= mp_picture_widening(); ctx->r6 = (gpr)(int32_t)reach.u; }"
+text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } reach; reach.u = (uint32_t)ctx->r6; reach.f *= mp3_play_widening(); ctx->r6 = (gpr)(int32_t)reach.u; }"
 
-# A board's models to the window's edges (lib/mario-party-engine/src/aspect_ratio.cpp, mp_picture_widening): each
+# A board's models to the window's edges (src/game/netplay.cpp, mp3_play_widening): each
 # frame a board model (a player, a coin, a gate, a prop) is hidden while its middle is off the screen, more than 50
 # past 4:3's sides (x below -50 or above 370 of MBCamera3Dto2D's 320), so a wider window showed it pop in and out
 # well inside its edges. Its projected x, at 0x10($sp) and read only by that check, is moved toward the screen's
@@ -866,7 +866,7 @@ text = "{ float mp_picture_widening(void); union { uint32_t u; float f; } reach;
 [[patches.hook]]
 func = "func_800D93C0_shared_board_000ECFE0"
 before_vram = 0x800D951C
-text = "{ float mp_picture_widening(void); union { uint32_t u; float f; } x; x.u = MEM_W(0x10, ctx->r29); x.f = 160.0f + (x.f - 160.0f) / mp_picture_widening(); MEM_W(0x10, ctx->r29) = x.u; }"
+text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } x; x.u = MEM_W(0x10, ctx->r29); x.f = 160.0f + (x.f - 160.0f) / mp3_play_widening(); MEM_W(0x10, ctx->r29) = x.u; }"
 
 # Board Movement and Map Scrolling (lib/mario-party-engine/src/board_options.cpp), Original by default.
 # Fast board movement: the game's own walking speed (GwSystem's walk_speed, 0x800CD06D: 0 Fast, 1 Normal, 2 Slow, as
@@ -1113,7 +1113,7 @@ text = "{ void mp_model_walked(uint8_t*, gpr); mp_model_walked(rdram, ctx->r18);
 [[patches.hook]]
 func = "func_80117A3C_msetup"
 before_vram = 0x80117B78
-text = "{ float mp_picture_widening(void); static uint32_t written[3]; static float original[3]; int menu = (int16_t)MEM_H(0xE, ctx->r23); if (menu >= 0 && menu < 3) { union { uint32_t u; float f; } x; x.u = MEM_W(0x0, ctx->r2); if (x.u != written[menu]) { original[menu] = x.f; } if (original[menu] < -500.0f || original[menu] > 500.0f) { x.f = original[menu] * mp_picture_widening(); MEM_W(0x0, ctx->r2) = x.u; written[menu] = x.u; } } }"
+text = "{ float mp3_play_widening(void); static uint32_t written[3]; static float original[3]; int menu = (int16_t)MEM_H(0xE, ctx->r23); if (menu >= 0 && menu < 3) { union { uint32_t u; float f; } x; x.u = MEM_W(0x0, ctx->r2); if (x.u != written[menu]) { original[menu] = x.f; } if (original[menu] < -500.0f || original[menu] > 500.0f) { x.f = original[menu] * mp3_play_widening(); MEM_W(0x0, ctx->r2) = x.u; written[menu] = x.u; } } }"
 
 # Input Lag (lib/mario-party-engine/src/input_lag.cpp), Reduced by default. func_8000EBEC_main, the graphics thread's
 # loop, starts a frame at its own tick: its top waits until the frame's retraces (the count at D_800B19A0_main, 2) have

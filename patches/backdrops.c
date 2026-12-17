@@ -36,6 +36,9 @@
 #include "game/data.h"
 
 f32 mp_aspect_ratio(void);
+// The engine's src/netplay/engine_native.cpp: the shape the game plays by, the one every copy in a match agreed (the
+// window's own out of one): a model widened or not stays in the game's memory.
+f32 mp_play_aspect_ratio(void);
 
 // Which corners of a face a widening moves.
 enum {
@@ -409,11 +412,12 @@ static void widen(u8* data, s32 file) {
     }
 }
 
-// The model of data file `file`, widened as it loads for a picture wider than 4:3.
+// The model of data file `file`, widened as it loads for a picture wider than 4:3: the shape the game plays by
+// (mp_play_aspect_ratio), as the model's vertices are game memory, the same on every copy in a match.
 static u16 backdrops_model(s32 file, s32 flags) {
     void* data = DataRead(file);
 
-    if (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
+    if (mp_play_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
         widen(data, file);
     }
     return Hu3DModelCreate(data, flags);

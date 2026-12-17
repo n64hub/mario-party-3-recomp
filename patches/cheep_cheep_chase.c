@@ -27,7 +27,9 @@ extern u8* D_8010E360_cheep_cheep_chase;
 extern f32 D_8010E014_cheep_cheep_chase;
 extern u8 D_800D6A90_main;
 
-f32 mp_aspect_ratio(void);
+// The engine's src/netplay/engine_native.cpp: the shape the game plays by, the one every copy in a match agreed (the
+// window's own out of one): what is shown or hidden here is game state.
+f32 mp_play_aspect_ratio(void);
 void func_8001E65C_main(s16 model, s32 arg1, f32 scroll, s32 arg3, s32 arg4);
 void func_801093CC_cheep_cheep_chase(s16 model);
 void func_80106484_cheep_cheep_chase(omObjData* object);
@@ -40,7 +42,7 @@ static s16 cheep_water_front[CHEEP_WATER_EXTRA];
 static s16 cheep_water_back[CHEEP_WATER_EXTRA];
 
 static f32 cheep_widening(void) {
-    f32 widening = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 widening = mp_play_aspect_ratio() / (4.0f / 3.0f);
 
     return (widening > 1.0f) ? widening : 1.0f;
 }
