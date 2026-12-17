@@ -196,8 +196,8 @@ RECOMP_PATCH void func_80105A8C_koopa(void) { cursor_sound(&D_80109414_koopa); }
 // is free depends on which sounds the sound thread has already ended. Here the game gets a stand-in number from 0 to
 // D_800A1910_main-1, the lowest not in use: playing at the frame's start (the facts), or started since. The real voice
 // is kept with it, and each function that takes a voice number gives the real one to the sound thread. A stand-in
-// whose sound has ended, or never got a voice, is passed over; -1 still means every voice. These are all the game's
-// functions that take one.
+// whose sound has ended is passed over; a sound that got no voice gives -1, as on the console, and -1 still means
+// every voice. These are all the game's functions that take one.
 static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
                                -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 static s16 sound_of[VOICES];
@@ -252,7 +252,12 @@ static s32 voice_in_use(s32 v) {
 
 static s32 voice_new(s32 real, s32 id) {
     s32 v, n = voice_count();
-    if (n == 0) {
+    // A sound that got no voice gives the game -1, as the console's did: the voice it keeps for it is then -1, every
+    // voice, so changing or stopping it changes or stops them all. Game Guy's Roulette starts its shell's looping spin
+    // (0x512) a frame at a time while it speeds up, and keeps what the last start gave: -1, as the spin already plays.
+    // It bends every voice's pitch as the shell slows and stops every voice when it rests. A stand-in there, which
+    // stands for no voice, stopped nothing, and the spin played on through the results (issue 418).
+    if (n == 0 || real < 0) {
         return real;
     }
     for (v = 0; v < n && voice_in_use(v); v++) {
