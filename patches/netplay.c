@@ -130,6 +130,23 @@ static void take_local_readings(s32 taken, const u32* io) {
     osSendMesg(&D_800ABFA0_main, NULL, OS_MESG_BLOCK);
 }
 
+// Online: the match's count of controllers, the ports a player plays (the agreed errors), counted as _InitController
+// (src/pad.c) counts the ports at boot. The game keeps the boot's count in gNumOfControllers, and the party's setup
+// offers a player for each: a PC that booted with one controller offered one player in a match of four (np_test, four
+// seats: every other player the computer's), and PCs that booted with different counts would differ from the first
+// frame. Set every agreed frame, so it follows the match (a player who leaves, a seat taken).
+static s16 match_controllers(const u32* io) {
+    s16 count = 0;
+    s32 p;
+
+    for (p = 0; p < PORTS; p++) {
+        if ((io[IO_ERR(p)] & NO_CONTROLLER) == 0) {
+            count++;
+        }
+    }
+    return count;
+}
+
 // ---- The board backgrounds' tile loaders ----
 // A board (shared_board) and a duel board (name_81) unpack their background's tiles on two threads of their own
 // (patches/background.c, patches/duel_background.c), whose stacks, queues and slots are overlay memory the threads
@@ -183,6 +200,7 @@ RECOMP_PATCH s16 FlushController(void) {
         prc_zero_dead_stack = 1;
         frame_facts_agreed(io[IO_FACTS], mp3_netplay_delay());
         take_local_readings(taken, io);
+        gNumOfControllers = match_controllers(io);
         most = READS;
     }
     frame++;
