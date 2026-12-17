@@ -142,6 +142,12 @@ std::vector<NoiseRange> noise_list() {
         // The HUD at the window's sides (us.toml's hooks on func_800579E4_main) draws by the window's shape.
         noise(0x800bd810, 0x800bd830, -1,
               "D_800BD810_main, a sprite's 4 corners, written and read only by the sprite drawing (sprput.c)"),
+        // Found on this card's run (np_test frame 9146, a board's opening, 16:9 Expand against 4:3): the one word a
+        // repair couldn't settle, so the match ended.
+        noise(0x800bd800, 0x800bd804, -1,
+              "D_800BD800_main, where a model's display list starts: func_80054218_main zeroes it and sets it, and "
+              "func_80054658_main only tests it and puts it in a G_DL command; the lists' lengths go by the window's "
+              "shape"),
         noise(0x800cbb80, 0x800cc080, -1,
               "gMesgRingBuffer, the drawing lists' messages to the swap-chain thread, which only it reads"),
     };
