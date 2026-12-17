@@ -23,6 +23,7 @@ extern s32 D_800A0AE8_main[][2];
 
 s32 recomp_camera_list_ends(void);
 f32 mp_aspect_ratio(void);
+f32 mp_hud_share(void);
 
 // Whether the scene playing draws its screen split between players with each piece widened to the window's side
 // (split_scenes, widescreen_overlay).
@@ -109,9 +110,11 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     s32 split, left, right, top, bottom;
 
     // @recomp A piece of a split screen (split_piece) to the window's side, its edges by the screen's middle where the
-    // game has them.
+    // game has them, and its edges inside the screen where they land whether RT64 fits its pass or not, for the HUD
+    // placement (camera_view_hud_share): Aces High's winner's quarter, as it grew, ran past the line beside it (#413).
     split = split_edges(camera, &left, &right);
     if (split && split_piece(left, right)) {
+        camera_view_hud_share(mp_hud_share());
         camera_view_split_scissor(dispList, left, (s32)camera->screenTop, right, (s32)camera->screenBottom);
         return;
     }

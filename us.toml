@@ -528,6 +528,20 @@ func = "func_8010D1D8_aces_high"
 before_vram = 0x8010D660
 text = "{ float mp_picture_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010DCB4); y.u = (uint32_t)MEM_W(4, (gpr)(int32_t)0x8010DCB4); int moved = (x.f != 160.0f) || (y.f != 120.0f); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); for (int i = 0; i < 2; i++) { int16_t id = (int16_t)MEM_H(i * 2, (gpr)(int32_t)0x8010DE92); if (id < 0) continue; int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); if (group == 0) continue; if (i == 1) { mp_hud_split_group(rdram, group, 0x10, (int32_t)x.f); } if (moved) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } if ((mp_picture_widening() > 1.01f) && ((i == 1) ? ((x.f < 2.0f) || (x.f >= 319.0f)) : ((y.f < 2.0f) || (y.f >= 239.0f)))) { ctx->r4 = (gpr)(uint16_t)id; func_8000BB94_main(rdram, ctx); } } }"
 
+# Aces High's HUD at the window's sides (mp_hud_side_sprites) and over its quarters (mp_hud_split_group).
+# func_801062DC_aces_high sets up each player (its data in s1, the player's index, which quarter is theirs, a u16 at
+# 0x2: even ones left, odd ones right, 0 and 1 on top): two hearts (basic sprites, their indexes at 0x28 and 0x2A) at
+# x 28 or 292 from the table at 0x8010DC50 and the box of the item they hold (its index at 0x30) at x 32 or 288 from
+# the one at 0x8010DC70, at the screen's sides, and the "!" that warns of a shot coming (its index at 0x2E), which
+# func_8010D6D4_aces_high puts each frame where the 3D shows the shot, inside the player's quarter. In a picture wider
+# than 4:3 the hearts and box were left at 4:3's sides, over the quarters' 3D, and are drawn at the window's, as far in
+# as they were from 4:3's (#413); the "!", over a quarter whose middle is at x 80 or 240, moves as far as that middle
+# does, so it stays over the 3D it points at. From after the box is put (0x8010675C).
+[[patches.hook]]
+func = "func_801062DC_aces_high"
+before_vram = 0x8010675C
+text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); gpr groups = (gpr)(int32_t)0x800CDD70; mp_hud_side_sprites(rdram, ctx->r17 + 0x28, 2, basic, groups, 0x10); mp_hud_side_sprites(rdram, ctx->r17 + 0x30, 1, basic, groups, 0x10); int16_t id = (int16_t)MEM_H(0x2E, ctx->r17); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, groups); mp_hud_split_group(rdram, group, 0x10, (MEM_HU(0x2, ctx->r17) & 1) ? 240 : 80); } } }"
+
 # Vine With Me's zoom on its winner drawn smoothly in the frames between the game's (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_uncut_start and mp_hud_uncut_end). As the minigame ends it zooms in on the winner, its scale (a float at
 # 0x80115604) going from 1.0 to 2.375 over 30 game frames, and draws its scene as texture rectangles in its own code
