@@ -494,3 +494,23 @@ else()
 endif()
 
 set_property(TARGET MarioParty3Recompiled PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+# The engine's netplay sources (lib/mario-party-engine/src/netplay) this game doesn't build yet: compiled, never linked,
+# with the game's headers, definitions and options, so that a break in one fails CI here and on the engine's pull
+# requests, which run this CI with their own commit (the Online menu and the engine's netplay native include recompui,
+# librecomp and ultramodern, which only a game's build has). A source the game lists drops out of this target, and with
+# every one listed there is no target. CI compiles its objects beside the game's; no other build asks for them.
+if (NOT EMSCRIPTEN)
+    file(GLOB MP_ENGINE_NETPLAY_UNBUILT ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/*.cpp)
+    get_target_property(MP_GAME_SOURCES MarioParty3Recompiled SOURCES)
+    list(REMOVE_ITEM MP_ENGINE_NETPLAY_UNBUILT ${MP_GAME_SOURCES})
+    if (MP_ENGINE_NETPLAY_UNBUILT)
+        add_library(EngineNetplayCompileCheck OBJECT EXCLUDE_FROM_ALL ${MP_ENGINE_NETPLAY_UNBUILT})
+        target_include_directories(EngineNetplayCompileCheck PRIVATE
+            $<TARGET_PROPERTY:MarioParty3Recompiled,INCLUDE_DIRECTORIES>
+            ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay
+        )
+        target_compile_options(EngineNetplayCompileCheck PRIVATE $<TARGET_PROPERTY:MarioParty3Recompiled,COMPILE_OPTIONS>)
+        target_link_libraries(EngineNetplayCompileCheck PRIVATE recompui recompinput librecomp ultramodern rt64)
+    endif()
+endif()
