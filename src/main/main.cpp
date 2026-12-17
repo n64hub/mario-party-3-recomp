@@ -540,6 +540,7 @@ int main(int argc, char** argv) {
     recompinput::players::set_player_count_range(1, 4);
 
     marioparty::init_config();
+    marioparty::init_netplay();
 
     recompui::register_launcher_init_callback(on_launcher_init);
     recompui::register_launcher_update_callback(on_launcher_update);

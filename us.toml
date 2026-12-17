@@ -92,12 +92,12 @@ text = "{ void mp_hud_panel_at(uint8_t*, int32_t, gpr, int32_t, int32_t, gpr); i
 [[patches.hook]]
 func = "HuSprGrpKill"
 before_vram = 0x800525C8
-text = "{ void mp_hud_group_killed(uint8_t*, gpr); mp_hud_group_killed(rdram, (gpr)(int32_t)MEM_W((int16_t)ctx->r4 * 4, (gpr)(int32_t)0x800CDD70)); }"
+text = "{ void mp_hud_group_killed(uint8_t*, gpr); void mp3_netplay_group_killed(uint8_t*, gpr); gpr g = (gpr)(int32_t)MEM_W((int16_t)ctx->r4 * 4, (gpr)(int32_t)0x800CDD70); mp_hud_group_killed(rdram, g); mp3_netplay_group_killed(rdram, g); }"
 
 [[patches.hook]]
 func = "func_80052330_main"
 before_vram = 0x80052330
-text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
+text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*); mp_hud_reset(rdram); mp3_netplay_sprites_reset(rdram); }"
 
 # Story Mode's and Party Mode's setups (omovl 0x78, the word at 0x800CE200) fly their Lakitus' cloud menus in and out,
 # each a puff, a green border and a row of stars drawn as dozens of sprites of a few pictures, by about 11 pixels a

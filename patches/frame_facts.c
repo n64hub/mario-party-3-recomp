@@ -7,8 +7,8 @@
 // - func_8004D7D8_main, which the main loop (src/main.c) calls at the start of each game frame and nowhere else, counts
 //   the frames (frame_now) and takes this frame's facts (facts_here): whether the sound players are busy, which of the
 //   song players 0-3 are playing and which sound effects' voices are. The game is given those, not what the sound
-//   thread says when it asks later in the frame. Online play puts in place of them every PC's, joined, at the line
-//   marked ONLINE PLAY.
+//   thread says when it asks later in the frame. Online play puts in place of them every PC's, joined
+//   (frame_facts_agreed, called by patches/netplay.c).
 // - A screen change waits for the sound (func_80000DF0_main), a song's end (func_800034D8_main) and "is this sound
 //   effect playing?" (func_800078F8_main) answer from the facts.
 // - A new sound effect's voice (func_80007064_main, func_8004AC5C_main) is a stand-in number the game keeps, chosen
@@ -51,8 +51,8 @@ RECOMP_PATCH void func_8004D7D8_main(void) {
     frame_now++;
     facts = facts_here();
     facts_from = frame_now;
-    // ONLINE PLAY: every PC's facts joined in place of this one's, from the frame they all have (facts_from): busy
-    // or playing on one PC is busy or playing on all.
+    // Online play then puts every PC's facts, joined, in place of these (frame_facts_agreed, from patches/netplay.c's
+    // FlushController, which the main loop calls right after this).
 
     D_800B246C_main = 0;
     mask = osSetIntMask(1);
@@ -368,4 +368,16 @@ RECOMP_PATCH s32 func_8004AD8C_main(s16 id) {
         voice_stop_real(m, r);
     }
     return (s16)r;
+}
+
+// ---- Online play (patches/netplay.c) ----
+// This frame's facts, which FlushController reports, and in their place every PC's joined (busy or playing on one PC
+// is busy or playing on all), from the frame `delay` frames back that every PC has reported: the same on every PC.
+u32 frame_facts_here(void) {
+    return facts;
+}
+
+void frame_facts_agreed(u32 agreed, u32 delay) {
+    facts = agreed;
+    facts_from = (frame_now > delay) ? frame_now - delay : 0;
 }

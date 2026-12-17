@@ -94,6 +94,10 @@ void func_800E7018_shared_board_000FAC38(void);
 void func_800E9AF0_shared_board(void* arg0, s32 arg1);
 f32 mp_aspect_ratio(void);
 s32 recomp_bg_zoom_2d(void);
+// patches/netplay.c: online play's noise mask follows the loader (loader 0, a board's).
+void netplay_loader_started(s32 loader);
+void netplay_loader_drained(s32 loader);
+void netplay_loader_stopped(s32 loader);
 
 // The slots past the game's 36, and their tiles.
 static OverlayBgEntry extra_slots[SLOTS - GAME_SLOTS];
@@ -120,6 +124,8 @@ static OverlayBgEntry* slot(s32 i) {
 }
 
 RECOMP_PATCH void func_800E6EC8_shared_board_000FAAE8(void) {
+    // @recomp Online play's noise mask.
+    netplay_loader_started(0);
     // @recomp None on their way yet.
     tiles_on_their_way = 0;
     // @recomp Queues as long as there are slots.
@@ -139,6 +145,8 @@ RECOMP_PATCH void func_800E6EC8_shared_board_000FAAE8(void) {
 RECOMP_PATCH void func_800E7068_shared_board_000FAC88(void) {
     s32 i;
 
+    // @recomp Online play's noise mask.
+    netplay_loader_stopped(0);
     // @recomp The threads stop with what they were sent unfinished: nothing to wait for.
     tiles_on_their_way = 0;
     osJamMesg(&D_80103468_shared_board, NULL, OS_MESG_NOBLOCK);
@@ -210,6 +218,8 @@ static u16 tile_index(s32 x, s32 y) {
 RECOMP_PATCH void func_800E7018_shared_board_000FAC38(void) {
     OverlayBgEntry* s;
 
+    // @recomp Online play's noise mask.
+    netplay_loader_drained(0);
     // @recomp Every tile sent, waiting for those the threads haven't finished yet (tiles_on_their_way says why).
     while (tiles_on_their_way > 0) {
         osRecvMesg(&D_80104928_shared_board, (OSMesg*)&s, OS_MESG_BLOCK);

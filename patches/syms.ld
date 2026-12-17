@@ -16,3 +16,6 @@ recomp_camera_list_ends = 0x8F000028;
 recomp_picture_overscan = 0x8F00002C;
 recomp_hud_cursor_at = 0x8F000030;
 recomp_bg_zoom_2d = 0x8F000034;
+mp_netplay_flush = 0x8F000038;
+mp3_netplay_noise_mask = 0x8F00003C;
+mp3_netplay_delay = 0x8F000040;
