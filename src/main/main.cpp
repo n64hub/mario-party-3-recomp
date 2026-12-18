@@ -63,6 +63,9 @@
 #include "../../lib/mario-party-engine/src/launcher_background.h"
 #include "../../lib/mario-party-engine/src/launcher_rom.h"
 #include "../../lib/mario-party-engine/src/crash_report.h"
+#ifndef __EMSCRIPTEN__
+#include "../../lib/mario-party-engine/src/netplay/menu.h"
+#endif
 #if defined(__linux__)
 #include "window_icon_bmp.h"
 #endif
@@ -427,10 +430,23 @@ void on_launcher_update(recompui::LauncherMenu*) {
     recompui::hide_all_contexts();
 }
 
+// The start menu: add_default_options()'s, with Online under Start Game (lib/mario-party-engine/docs/netplay.md, The
+// Online menu), which shows only to a tester who set MPNET_ONLINE=1.
+static void add_start_menu_options(recompui::GameOptionsMenu* menu, const recomp::GameEntry& game) {
+    menu->add_start_game_or_load_rom_option();
+#ifndef __EMSCRIPTEN__  // online play is the desktop's (CMakeLists.txt)
+    mp_netplay_menu::add_option(menu, game.game_id, game.mod_game_id);
+#endif
+    menu->add_setup_controls_option();
+    menu->add_settings_option();
+    menu->add_mods_option();
+    menu->add_exit_option();
+}
+
 void on_launcher_init(recompui::LauncherMenu* menu) {
     const recomp::GameEntry& game = supported_games[0];
     auto game_options_menu = menu->init_game_options_menu(game.game_id, game.mod_game_id, game.display_name, game.thumbnail_bytes);
-    game_options_menu->add_default_options();
+    add_start_menu_options(game_options_menu, game);
     mp_launcher_background::set(menu, std::span<const char>(launcher_background_bytes));
 }
 
@@ -540,6 +556,7 @@ int main(int argc, char** argv) {
     recompinput::players::set_player_count_range(1, 4);
 
     marioparty::init_config();
+    marioparty::init_netplay();
 
     recompui::register_launcher_init_callback(on_launcher_init);
     recompui::register_launcher_update_callback(on_launcher_update);

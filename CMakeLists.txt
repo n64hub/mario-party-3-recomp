@@ -294,7 +294,34 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/camera_list.cpp
     ${CMAKE_SOURCE_DIR}/src/game/rules_book.cpp
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
 )
+# Online play (lib/mario-party-engine/docs/netplay.md): the engine's netplay, on the desktop (the web build has
+# src/game/netplay.cpp's stubs).
+if (NOT EMSCRIPTEN)
+    target_sources(MarioParty3Recompiled PRIVATE
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/digest.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/game_set.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/lobby.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/mailbox.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/pads.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/punch.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/room_code.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/session.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/sha256.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/stun.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/udp.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/upnp.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/engine_native.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/menu.cpp
+    )
+    target_include_directories(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay)
+    if (WIN32)
+        target_link_libraries(MarioParty3Recompiled PRIVATE ws2_32 winhttp)
+    else()
+        target_link_libraries(MarioParty3Recompiled PRIVATE ${CMAKE_DL_LIBS})  # libcurl, loaded for the room code mailbox
+    endif()
+endif()
 if (MP_PATCHES)
     target_sources(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
     # register_patches.cpp includes the patches' section table, which the command above writes in the middle of a

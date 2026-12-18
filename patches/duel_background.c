@@ -70,7 +70,14 @@ void func_800E5954_name_81(void);
 void func_800E5974_name_81_000CD744(void);
 void func_800E890C_name_81(void* arg0, s32 arg1);
 f32 mp_aspect_ratio(void);
+// The engine's src/netplay/engine_native.cpp: the window shape the game plays by, the one every copy in a match agreed
+// (the window's own out of one), for what stays in the game's memory (its docs/netplay.md, Window shapes in a match).
+f32 mp_play_aspect_ratio(void);
 s32 recomp_bg_zoom_2d(void);
+// patches/netplay.c: online play's noise mask follows the loader (loader 1, a duel board's).
+void netplay_loader_started(s32 loader);
+void netplay_loader_drained(s32 loader);
+void netplay_loader_stopped(s32 loader);
 
 // The slots past the game's 50, and their tiles.
 static OverlayBgEntry extra_slots[SLOTS - GAME_SLOTS];
@@ -97,6 +104,8 @@ static OverlayBgEntry* slot(s32 i) {
 }
 
 RECOMP_PATCH void func_800E5860_name_81_000CD630(void) {
+    // @recomp Online play's noise mask.
+    netplay_loader_started(1);
     // @recomp None on their way yet.
     tiles_on_their_way = 0;
     // @recomp Queues as long as there are slots.
@@ -117,6 +126,8 @@ RECOMP_PATCH void func_800E5860_name_81_000CD630(void) {
 RECOMP_PATCH void func_800E59B0_name_81_000CD780(void) {
     OverlayBgEntry* s;
 
+    // @recomp Online play's noise mask.
+    netplay_loader_drained(1);
     // @recomp Every tile sent, waiting for those the threads haven't finished yet (tiles_on_their_way says why).
     while (tiles_on_their_way > 0) {
         osRecvMesg(&D_80104740_name_81, (OSMesg*)&s, OS_MESG_BLOCK);
@@ -134,6 +145,8 @@ RECOMP_PATCH void func_800E59B0_name_81_000CD780(void) {
 RECOMP_PATCH void func_800E5A00_name_81_000CD7D0(void) {
     s32 i;
 
+    // @recomp Online play's noise mask.
+    netplay_loader_stopped(1);
     // @recomp The threads stop with what they were sent unfinished: nothing to wait for.
     tiles_on_their_way = 0;
     osJamMesg(&D_80103210_name_81, NULL, OS_MESG_NOBLOCK);
@@ -254,10 +267,10 @@ RECOMP_PATCH OverlayBgEntry* func_800E5D18_name_81(u16 tile) {
 // How much of the map the window shows past each side of the 4:3 picture, at the zoom: a screen x is the map's
 // (x - left) * zoom, and the window reaches 120 * aspect from the picture's middle, as far as the map has room for.
 static f32 map_past_4x3(f32 zoom) {
-    // ONLINE PLAY: the window's shape moves the camera here, and the camera is game state, so two PCs with windows
-    // of different shapes would part. Online play puts the match's one picture shape in place of the window's here
-    // (the engine's play aspect); drwienerful's online play kept every PC at 16:9's.
-    f32 side = 120.0f * mp_aspect_ratio() - 160.0f;
+    // @recomp The shape the game plays by (mp_play_aspect_ratio): the window's shape moves the camera here, and the
+    // camera is game state, so in a match every copy clamps it by the one shape the match agreed (the widest window's)
+    // and copies with windows of different shapes stay the same game; drwienerful's online play kept every PC at 16:9.
+    f32 side = 120.0f * mp_play_aspect_ratio() - 160.0f;
 
     if (side > D_80102D36_name_81 * zoom - 160.0f) {
         side = D_80102D36_name_81 * zoom - 160.0f;
