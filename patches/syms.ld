@@ -19,3 +19,4 @@ recomp_bg_zoom_2d = 0x8F000034;
 recomp_window_text_clean = 0x8F000038;
 mp_hud_share = 0x8F00003C;
 recomp_hud_scene_zoom = 0x8F000040;
+recomp_hud_scene_centre = 0x8F000044;
