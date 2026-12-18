@@ -128,16 +128,16 @@ RECOMP_PATCH s32 func_80000DF0_main(void) {
 
 // ---- Has the song stopped? ----
 // Song player h's state: 0 stopped, 3 as the game starts a song (func_8000332C_main, on the game's thread), then what
-// the sound thread sets while it plays it, and 0 when it has ended (the game's stop, func_80003A70_main, sets 2). The per-frame func_8004AE28_main
-// marks the music stopped when it reads 0 (D_800A1906_main's bit 0, which minigames wait on), and two of the game's
-// functions stop song player 1 when it reads 4, so a song's end came a frame early or late. Here a player playing at
-// the facts' frame counts as playing. One stopped then is stopped, unless the game started a song in it since (the
-// frame us.toml's hook in func_8000332C_main notes through frame_facts_song_started): then it reads 3, as the game set
-// it, whatever the sound thread has done with it since. Online, the facts are from online play's delay back, and a
-// song started inside it that the sound thread ended before they caught up read 0 on one PC and 3 or 4 on another, as
-// the sound thread got to it: four of Eatsa Pizza's frames parted that way in a test of four PCs on a bad network.
-// (Read while the facts say playing, the state is still this PC's: 0 tests can't tell, but a 4 test can, the case
-// that is left.)
+// the sound thread sets while it plays it, and 0 when it has ended (the game's stop, func_80003A70_main, sets 2). The
+// per-frame func_8004AE28_main marks the music stopped when it reads 0 (D_800A1906_main's bit 0, which minigames wait
+// on), and two of the game's functions stop song player 1 when it reads 4, so a song's end came a frame early or late
+// as the sound thread got to it. Here a player playing at the facts' frame counts as playing. One stopped then is
+// stopped, unless the game started a song in it since (the frame us.toml's hook in func_8000332C_main notes through
+// frame_facts_song_started): then it reads 3, as the game set it, whatever the sound thread has done with it since.
+// Online, the facts are from online play's delay back, and a song started inside it that the sound thread ended before
+// they caught up read 0 on one PC and 3 or 4 on another: four of Eatsa Pizza's frames parted that way in a test of four
+// PCs on a bad network. (Read while the facts say playing, the state is still this PC's: 0 tests can't tell, but a 4
+// test can, the case that is left.)
 static u32 song_started[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
 
 // From us.toml's hook in func_8000332C_main, once it has set player h's state to 3.
