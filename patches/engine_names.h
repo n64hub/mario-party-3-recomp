@@ -53,4 +53,23 @@ void* func_8000EF10_main(void); // the ring's next graphicsMessage (src/graphics
 #define GFX_TASK_3D(ucode) ((ucode) <= 2)
 #define GFX_TASK_NEAR_CLIP(ucode) ((ucode) == 0)
 
+// The message boxes (src/window.c's TextWindow) for patches/window_text.c's: WINDOWS_MAX slots at D_800CC69C_main, a
+// box's slot free at -1 in unk5E (its sprite group, unk_6C, left there when it ends), the array there while the window
+// system is (D_800A2150_main, set as func_8005A6B0_main makes it). Its text is member 1 of the group; HuSprAttrReset and
+// HuSprAttrSet show and hide a sprite (patches/window_text.c's).
+#include "game/window.h"
+#include "game/sprite.h"
+extern u8 D_800A2150_main;
+
+#define WINDOW_TEXT_WINDOWS WINDOWS_MAX
+#define WINDOW_TEXT_READY (D_800A2150_main != 0 && D_800CC69C_main != NULL)
+#define WINDOW_TEXT_LIVE(i) (D_800CC69C_main[i].unk5E != -1)
+#define WINDOW_TEXT_GROUP(i) (D_800CC69C_main[i].unk_6C)
+#define WINDOW_TEXT_FIRST 1
+#define WINDOW_TEXT_LAST 1
+#define WINDOW_TEXT_ATTR(g, m) (HuSprGrpData[g]->members[m]->unk_5C)
+#define WINDOW_TEXT_HEIGHT(g, m) (HuSprGrpData[g]->members[m]->unk_54)
+#define WINDOW_TEXT_SHOW(g, m) HuSprAttrReset(g, m, 0x8000)
+#define WINDOW_TEXT_HIDE(g, m) HuSprAttrSet(g, m, 0x8000)
+
 #endif
