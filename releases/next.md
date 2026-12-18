@@ -1,3 +1,0 @@
-**Changed:**
-
-- **N64Recomp-browser v0.337.0**: its renderer creates the depth copy that Mario Party 2's see-through models (Sneak 'n' Snore's window beams) depend on on Direct3D 12 too, where it was never created before, so the players and barrels behind them no longer vanish in Mario Party Trinity, which draws Mario Party 2's minigames through this game's renderer. Mario Party 3's own drawing doesn't use that copy and looks the same. It also brings the runtime's frame-clock nudge, so online play (shown only with MPNET_ONLINE=1) now slows a copy that runs ahead of the others instead of leaving it ahead, as Mario Party 2's already does.
