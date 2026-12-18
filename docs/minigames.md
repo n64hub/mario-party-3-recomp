@@ -5,14 +5,18 @@ issues.
 
 - **Widescreen**, with Aspect Ratio Expand, as played in a 32:9 window from a plan `tools/wide_plan.mjs` prints. Work
   that changes what a minigame draws at the sides plays it that way again and corrects its row in the same commit.
-  `tools/ci/check_repo.py` holds each cell to one of these, and *narrower* and *4:3* to `patches/widescreen.c`'s
-  `short_scenes` and `overlays_4x3`, whose comments give each one's reason in full. N is a window's width over its
-  height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
+  `tools/ci/check_repo.py` holds each cell to one of these, and *narrower*, *zoomed to* and *4:3* to
+  `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes` and `overlays_4x3`, whose comments give each one's reason
+  in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
     a backdrop as wide as the screen stretched with it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
+  - *zoomed to N: what is cut*: a 2D picture the size of the screen, which the 3D stands on, is zoomed with the 3D
+    about the screen's middle until both reach the window's sides, the top and bottom cut, up to an aspect of N:1 with
+    black past it, a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
+    on still show. At 2D Backgrounds' Original it is drawn at 4:3.
   - *4:3: why*: drawn at 4:3 with black at the sides, for the reason given, mostly a 2D picture the size of the screen,
     which a stretch would distort and the 3D stands on.
   - *not seen: why*: nobody has looked at it in a wide window.
@@ -44,7 +48,7 @@ issues.
 | Log Jam (0x13) | 4:3: 2D ground and logs | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Log+Jam%22) |
 | Slot Synch (0x14) | 4:3: stage of screen size | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slot+Synch%22) |
 | Treadmill Grill (0x15) | narrower: 1.6 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Treadmill+Grill%22) |
-| Toadstool Titan (0x16) | 4:3: room of screen size | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Toadstool+Titan%22) |
+| Toadstool Titan (0x16) | zoomed to 1.78: the top of the back wall and the floor's front border | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Toadstool+Titan%22) |
 | Aces High (0x17) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Aces+High%22) |
 | Bounce 'n' Trounce (0x18) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bounce+%27n%27+Trounce%22) |
 | Ice Rink Risk (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Ice+Rink+Risk%22) |
