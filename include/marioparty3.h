@@ -24,6 +24,10 @@ namespace marioparty {
 
     // The settings (config.cpp): RecompFrontend's tabs.
     void init_config();
+
+    // Online play's hooks (netplay.cpp): the noise list, the dynamic noise, the settings that must match. Before the
+    // first frame.
+    void init_netplay();
 }
 
 #endif
