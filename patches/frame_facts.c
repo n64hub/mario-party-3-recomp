@@ -9,8 +9,8 @@
 //   song players 0-3 are playing and which sound effects' voices are. The game is given those, not what the sound
 //   thread says when it asks later in the frame. Online play puts in place of them every PC's, joined, at the line
 //   marked ONLINE PLAY.
-// - A screen change waits for the sound (func_80000DF0_main), a song's end (func_800034D8_main) and "is this sound
-//   effect playing?" (func_800078F8_main) answer from the facts.
+// - A screen change waits for the sound (func_80000DF0_main), a song's end (func_800034D8_main, with the frames the
+//   game started songs on) and "is this sound effect playing?" (func_800078F8_main) answer from the facts.
 // - A new sound effect's voice (func_80007064_main, func_8004AC5C_main) is a stand-in number the game keeps, chosen
 //   from the facts, and the functions that take a voice number translate it back to the one the sound thread gave.
 // - Five random helpers seed from the frame count instead of the CPU's clock, and the three copies of the cursor sound's
@@ -127,18 +127,36 @@ RECOMP_PATCH s32 func_80000DF0_main(void) {
 }
 
 // ---- Has the song stopped? ----
-// Song player h's state, which the sound thread sets to 0 when the song ends. The per-frame func_8004AE28_main marks the
-// music stopped when it reads 0 (D_800A1906_main's bit 0, which minigames wait on), so a song's end came a frame early
-// or late. Here a player playing at the frame's start counts as playing this whole frame. One stopped then is stopped,
-// unless the game started a song in it since (func_8000332C_main sets its state on the game's thread): then it plays.
-// (A song that starts and ends inside online play's delay is the one case left that the facts don't see.)
+// Song player h's state: 0 stopped, 3 as the game starts a song (func_8000332C_main, on the game's thread), then what
+// the sound thread sets while it plays it, and 0 when it has ended (the game's stop, func_80003A70_main, sets 2). The
+// per-frame func_8004AE28_main marks the music stopped when it reads 0 (D_800A1906_main's bit 0, which minigames wait
+// on), and two of the game's functions stop song player 1 when it reads 4, so a song's end came a frame early or late
+// as the sound thread got to it. Here a player playing at the facts' frame counts as playing. One stopped then is
+// stopped, unless the game started a song in it since (the frame us.toml's hook in func_8000332C_main notes through
+// frame_facts_song_started): then it reads 3, as the game set it, whatever the sound thread has done with it since.
+// Online, the facts are from online play's delay back, and a song started inside it that the sound thread ended before
+// they caught up read 0 on one PC and 3 or 4 on another: four of Eatsa Pizza's frames parted that way in a test of four
+// PCs on a bad network. (Read while the facts say playing, the state is still this PC's: 0 tests can't tell, but a 4
+// test can, the case that is left.)
+static u32 song_started[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
+
+// From us.toml's hook in func_8000332C_main, once it has set player h's state to 3.
+void frame_facts_song_started(s32 h) {
+    if (h >= 0 && h < SONG_PLAYERS) {
+        song_started[h] = frame_now;
+    }
+}
+
 // @recomp
 RECOMP_PATCH u32 func_800034D8_main(s32 h) {
     u32 local = song_state_here(h);
-    if (h >= 0 && h < SONG_PLAYERS && (facts & FACT_SONG(h))) {
+    if (h < 0 || h >= SONG_PLAYERS) {
+        return local;
+    }
+    if (facts & FACT_SONG(h)) {
         return local != 0 ? local : 1;
     }
-    return local;
+    return (song_started[h] != NEVER && song_started[h] >= facts_from) ? 3 : 0;
 }
 
 // ---- Random helpers ----
