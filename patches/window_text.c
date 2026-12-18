@@ -40,6 +40,7 @@ extern s32 D_800A1EA0_main;
 #define WINDOW_SPRITES 0x16
 #define HIDDEN 0x8000
 #define FULL_HEIGHT 0.99f
+#define FIRST_WINDOW 2
 
 // Per box: its text sprite hidden here, and the sprite group it was in (a box's slot is reused by later boxes).
 static u16 hidden_here;
@@ -54,15 +55,19 @@ static s32 marked(s32 win, s16 group) {
     return (hidden_here & (1 << win)) && hidden_group[win] == group;
 }
 
-// The box whose text sprite this is, or -1.
+// The box whose text sprite this is, or -1. Only a box in use counts: slots 0 and 1 are the box list's two ends and
+// never a box (the game makes boxes in 2 to 15, func_8005A968_main), and a box's end (func_8005F364_main) frees its
+// slot (+0x5E -1) but leaves its sprite group in +0x6C. Their +0x6C is whatever that memory held (not cleared, and no
+// group of theirs), so a box whose group matched one of them had its text hidden and marked on that slot, and its own
+// scale never showed it again: Tumble's setup and Story Mode boxes stayed blank.
 static s32 text_window(s16 group, s16 member) {
     s32 i;
 
     if (member != TEXT_MEMBER || D_800CC69C_main == NULL) {
         return -1;
     }
-    for (i = 0; i < WINDOWS_MAX; i++) {
-        if (D_800CC69C_main[i].unk_6C == group) {
+    for (i = FIRST_WINDOW; i < WINDOWS_MAX; i++) {
+        if (D_800CC69C_main[i].unk5E != -1 && D_800CC69C_main[i].unk_6C == group) {
             return i;
         }
     }

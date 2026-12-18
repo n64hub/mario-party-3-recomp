@@ -24,6 +24,24 @@ extern s32 D_800A0AE8_main[][2];
 s32 recomp_camera_list_ends(void);
 f32 mp_aspect_ratio(void);
 f32 mp_hud_share(void);
+s32 recomp_bg_zoom_2d(void);
+void recomp_hud_scene_zoom(f32 widest);
+
+// The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
+static f32 scene_zoomed = 0.0f;
+
+// How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to its widest (zoomed_scenes).
+static f32 scene_zoom(void) {
+    f32 widest = mp_aspect_ratio();
+
+    if (scene_zoomed <= 0.0f) {
+        return 1.0f;
+    }
+    if (widest > scene_zoomed) {
+        widest = scene_zoomed;
+    }
+    return (widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f;
+}
 
 // Whether the scene playing draws its screen split between players with each piece widened to the window's side
 // (split_scenes, widescreen_overlay).
@@ -85,12 +103,16 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     HuCamMtxs* camMtx = &camera->mtxs[D_800D418E_main];
     Vp* viewport = &camera->viewports[D_800D418E_main];
     s32 view, split, left, right;
+    f32 zoom = scene_zoom();
 
-    viewport->vp.vscale[0] = (s16)camera->screenScale.x;
-    viewport->vp.vscale[1] = (s16)camera->screenScale.y;
+    // @recomp A scene of zoomed_scenes' 3D zoomed as its picture is (scene_zoom), about the screen's centre: its
+    // viewport's middle too, which Toadstool Titan's zoom on its winner moves, so the window shows what the game shows
+    // at 4:3 and no more.
+    viewport->vp.vscale[0] = (s16)(camera->screenScale.x * zoom);
+    viewport->vp.vscale[1] = (s16)(camera->screenScale.y * zoom);
     viewport->vp.vscale[2] = (s16)camera->screenScale.z;
-    viewport->vp.vtrans[0] = (s16)camera->screenPos.x;
-    viewport->vp.vtrans[1] = (s16)camera->screenPos.y;
+    viewport->vp.vtrans[0] = (s16)(SPLIT_W * 2 + (camera->screenPos.x - SPLIT_W * 2) * zoom);
+    viewport->vp.vtrans[1] = (s16)(SPLIT_H * 2 + (camera->screenPos.y - SPLIT_H * 2) * zoom);
     viewport->vp.vtrans[2] = (s16)camera->screenPos.z;
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection; a piece of a split
@@ -178,7 +200,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x13, Log Jam: its ground and the logs on it a 2D picture of the screen's size, under a sky drawn across the
 //   window.
 // - 0x14, Slot Synch: a stage of the screen's size, and the slot machines' reels past it.
-// - 0x16, Toadstool Titan: a room of the screen's size, and past 4:3 the crowd of Marios coming into it.
 // - 0x1D, Messy Memory: the room, its shelves and their posts, is a 2D picture of the screen's size, and the things
 //   on the shelves are 3D. Stretched over a wide window, the posts stood far out past the things between them.
 // - 0x1E, Picture Imperfect: a picture of the screen's size, and past it the stage, the players cut in two at 4:3's
@@ -219,7 +240,7 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x7A, the opening and the title: the story's pictures and the title's, its logo and the characters, are 2D pictures
 //   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
 //   window is.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1D,
+static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x1D,
                                    0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x38, 0x39, 0x3B, 0x42,
                                    0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
 
@@ -255,6 +276,25 @@ typedef struct {
     u8 overlay;
     f32 widest;
 } ShortScene;
+
+// The minigames the game draws at 4:3 whose picture is a 2D picture of the screen's size, the players' 3D placed on it,
+// and whose sides don't go on from each other: carried past 4:3 it would take art the game doesn't have, and the 3D past
+// it shows what the game keeps off its screen. At 2D Backgrounds' Zoom to Fill the picture and the 3D are zoomed
+// together about the screen's centre until they reach the window's sides, the top and bottom cut, up to the widest each
+// is drawn, past which the window is black beside it (board_back_scene_widest): the picture by lib/mario-party-engine's
+// recomp_hud_scene_zoom, and what a function draws in its own rectangles by the engine's mp_hud_zoomed_picture_start and
+// mp_hud_zoomed_picture_end around it (us.toml's hooks), the 3D by the camera's viewport (func_80012640_main), as Mario
+// Party 2 zooms its held minigames. At Original each is drawn at 4:3, as overlays_4x3's are. The widest is where what
+// must stay in view (the HUD, the scores, the players at the edges of their play) is still in view at the top and
+// bottom:
+// - 0x16, Toadstool Titan: its room, a picture of the screen's size func_8010AD8C_toadstool_titan draws in rectangles of
+//   its own, and past 4:3 the crowd of Marios coming into it, which the zoom keeps out of view as 4:3 does. At 1.78 the
+//   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
+//   border are cut, and the players at the front corners, where they start, still stand whole above the window's
+//   bottom (measured at 16:9); wider would cut them.
+static const ShortScene zoomed_scenes[] = {
+    { 0x16, 1.78f },
+};
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
@@ -329,6 +369,14 @@ void widescreen_overlay(s32 overlay) {
             widest = short_scenes[i].widest;
         }
     }
+    scene_zoomed = 0.0f;
+    for (i = 0; i < sizeof(zoomed_scenes) / sizeof(zoomed_scenes[0]); i++) {
+        if (zoomed_scenes[i].overlay == overlay) {
+            scene_zoomed = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 0.0f;
+            widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
+        }
+    }
+    recomp_hud_scene_zoom(scene_zoomed);
     for (i = 0; i < sizeof(overscan_scenes) / sizeof(overscan_scenes[0]); i++) {
         if (overscan_scenes[i].overlay == overlay) {
             edges = overscan_scenes[i].edges;
