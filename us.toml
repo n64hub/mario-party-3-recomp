@@ -1202,3 +1202,12 @@ text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r3 = 
 func = "func_8000EBEC_main"
 before_vram = 0x8000EE70
 text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 0; }"
+
+# A song's start (patches/frame_facts.c, "Has the song stopped?"): func_8000332C_main(song, options) picks the song
+# player (s0) from the song's table or the options, and has just set its state to 3 here. frame_facts_song_started
+# notes the frame, the patch itself, recompiled (RecompiledPatches): after this the function only clears the busy
+# halfword through s2 and returns s0, so a0 and the patch's own use of the other caller-saved registers change nothing.
+[[patches.hook]]
+func = "func_8000332C_main"
+before_vram = 0x800034A4
+text = "{ void frame_facts_song_started(uint8_t*, recomp_context*); ctx->r4 = ctx->r16; frame_facts_song_started(rdram, ctx); }"
