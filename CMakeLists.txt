@@ -95,6 +95,21 @@ endif()
 # behind __EMSCRIPTEN__.
 include(${CMAKE_SOURCE_DIR}/lib/N64Recomp-browser/patches/apply.cmake)
 n64recomp_browser_apply_patches(${CMAKE_SOURCE_DIR}/lib)
+# A probe's own changes to rt64 (bot card 17975226320390000, not for merging): each runtime-patches/rt64-*.patch, on top
+# of N64Recomp-browser's, once.
+file(GLOB MP_RT64_PROBE_PATCHES ${CMAKE_SOURCE_DIR}/runtime-patches/rt64-*.patch)
+foreach(patch IN LISTS MP_RT64_PROBE_PATCHES)
+    execute_process(COMMAND git apply --reverse --check ${patch} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/lib/rt64
+        RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
+    if (NOT result EQUAL 0)
+        execute_process(COMMAND git apply --whitespace=nowarn ${patch} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/lib/rt64
+            RESULT_VARIABLE result)
+        if (NOT result EQUAL 0)
+            message(FATAL_ERROR "${patch} doesn't apply to lib/rt64")
+        endif()
+        message(STATUS "patched lib/rt64 with ${patch}")
+    endif()
+endforeach()
 
 # The engine draws a frame in several RSP tasks (one a camera, the board's sprites and text in a later one), which RT64
 # interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on with Emscripten and here on the desktop too: each
