@@ -98,6 +98,13 @@ static s32 split_piece(s32 left, s32 right) {
     return (left < right) && ((left == 0) != (right == SPLIT_W));
 }
 
+// The viewports a zoomed scene's cameras are drawn with (func_80012640_main), one for each of the 3 frames in flight as
+// the game keeps its own in each camera. They are patch memory: the game's viewport keeps the game's numbers whatever
+// the window's shape, so PCs playing together with different windows hold the same game memory (online play compares
+// it; np_test with a 4:3 window beside a 16:9 one parted in Toadstool Titan on that viewport alone).
+#define ZOOMED_CAMERAS 16
+static Vp zoomed_viewports[3][ZOOMED_CAMERAS];
+
 RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
     HuCamMtxs* camMtx = &camera->mtxs[D_800D418E_main];
@@ -105,15 +112,27 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     s32 view, split, left, right;
     f32 zoom = scene_zoom();
 
+    viewport->vp.vscale[0] = (s16)camera->screenScale.x;
+    viewport->vp.vscale[1] = (s16)camera->screenScale.y;
+    viewport->vp.vscale[2] = (s16)camera->screenScale.z;
+    viewport->vp.vtrans[0] = (s16)camera->screenPos.x;
+    viewport->vp.vtrans[1] = (s16)camera->screenPos.y;
+    viewport->vp.vtrans[2] = (s16)camera->screenPos.z;
+
     // @recomp A scene of zoomed_scenes' 3D zoomed as its picture is (scene_zoom), about the screen's centre: its
     // viewport's middle too, which Toadstool Titan's zoom on its winner moves, so the window shows what the game shows
-    // at 4:3 and no more.
-    viewport->vp.vscale[0] = (s16)(camera->screenScale.x * zoom);
-    viewport->vp.vscale[1] = (s16)(camera->screenScale.y * zoom);
-    viewport->vp.vscale[2] = (s16)camera->screenScale.z;
-    viewport->vp.vtrans[0] = (s16)(SPLIT_W * 2 + (camera->screenPos.x - SPLIT_W * 2) * zoom);
-    viewport->vp.vtrans[1] = (s16)(SPLIT_H * 2 + (camera->screenPos.y - SPLIT_H * 2) * zoom);
-    viewport->vp.vtrans[2] = (s16)camera->screenPos.z;
+    // at 4:3 and no more. Drawn with a copy (zoomed_viewports).
+    if ((zoom != 1.0f) && (camIndex >= 0) && (camIndex < ZOOMED_CAMERAS) && (D_800D418E_main >= 0) &&
+        (D_800D418E_main < 3)) {
+        Vp* zoomed = &zoomed_viewports[D_800D418E_main][camIndex];
+
+        *zoomed = *viewport;
+        zoomed->vp.vscale[0] = (s16)(camera->screenScale.x * zoom);
+        zoomed->vp.vscale[1] = (s16)(camera->screenScale.y * zoom);
+        zoomed->vp.vtrans[0] = (s16)(SPLIT_W * 2 + (camera->screenPos.x - SPLIT_W * 2) * zoom);
+        zoomed->vp.vtrans[1] = (s16)(SPLIT_H * 2 + (camera->screenPos.y - SPLIT_H * 2) * zoom);
+        viewport = zoomed;
+    }
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection; a piece of a split
     // screen widened to the window's side (split_piece) on the engine's split screen's viewport from the window's centre.

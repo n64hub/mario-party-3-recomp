@@ -383,11 +383,16 @@ static void voice_stop_real(u8* m, s32 r) {
 RECOMP_PATCH void func_80007DD8_main(s32 v) {
     u8* m = func_8000704C_main();
     s32 r = real_voice(v);
-    if (m == NULL || r == NO_VOICE) {
-        return;
-    }
+    // Freed whether this PC's sound had ended already or not, as the game stops it on every PC. Freed only where the
+    // sound still played, a stand-in stopped within the facts' delay of its start stayed in use on the PCs whose sound
+    // had ended and not on the others, and the next sound effect got another stand-in on each: a minigame player's
+    // voice (func_800E19FC_minigame keeps it at 0xC5 of the player's data) parted PCs in np_test's Awful Tower and Slot
+    // Synch over a bad network.
     if (v >= 0 && v < VOICES) {
         started[v] = NEVER;
+    }
+    if (m == NULL || r == NO_VOICE) {
+        return;
     }
     voice_stop_real(m, r);
 }
