@@ -451,6 +451,8 @@ void marioparty::init_netplay() {
         }
         return out;
     };
+    // The start menu's Online (main.cpp's on_launcher_init) shows for a game that has registered.
+    mp_netplay::register_game();
 }
 
 // void mp3_netplay_noise_mask(u32 mask): this frame's noise mask, from patches/netplay.c's FlushController, once a

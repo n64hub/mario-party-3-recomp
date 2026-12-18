@@ -311,6 +311,7 @@ if (NOT EMSCRIPTEN)
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/sha256.cpp
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/stun.cpp
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/udp.cpp
+        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/upnp.cpp
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/engine_native.cpp
         ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/menu.cpp
     )
