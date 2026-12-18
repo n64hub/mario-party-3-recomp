@@ -24,8 +24,8 @@
 #include "patches.h"
 #include "game/audio.h"
 
-// The frame this one is, counted from boot, and the frame the facts are from: this one, or with online play's delay
-// an earlier one every PC has reported.
+// The frame this one is, counted from boot, and the frame the facts are from: this one, or online the one the oldest of
+// every PC's reports for this frame was taken on (the facts' age, the same on every PC).
 static u32 frame_now;
 static u32 facts_from;
 static u32 facts;
@@ -35,6 +35,7 @@ static u32 facts;
 #define FACT_SONG(h) (2u << (h))
 #define VOICES 24
 #define FACT_VOICE(v) (1u << (5 + (v)))
+#define FACT_SONG_1_AT_4 (1u << 29) // song player 1 reads 4 (see "Has the song stopped?")
 #define NEVER 0xFFFFFFFFu
 
 static u32 facts_here(void);
@@ -128,35 +129,60 @@ RECOMP_PATCH s32 func_80000DF0_main(void) {
 
 // ---- Has the song stopped? ----
 // Song player h's state: 0 stopped, 3 as the game starts a song (func_8000332C_main, on the game's thread), then what
-// the sound thread sets while it plays it, and 0 when it has ended (the game's stop, func_80003A70_main, sets 2). The
-// per-frame func_8004AE28_main marks the music stopped when it reads 0 (D_800A1906_main's bit 0, which minigames wait
-// on), and two of the game's functions stop song player 1 when it reads 4, so a song's end came a frame early or late
-// as the sound thread got to it. Here a player playing at the facts' frame counts as playing. One stopped then is
-// stopped, unless the game started a song in it since (the frame us.toml's hook in func_8000332C_main notes through
-// frame_facts_song_started): then it reads 3, as the game set it, whatever the sound thread has done with it since.
-// Online, the facts are from online play's delay back, and a song started inside it that the sound thread ended before
-// they caught up read 0 on one PC and 3 or 4 on another: four of Eatsa Pizza's frames parted that way in a test of four
-// PCs on a bad network. (Read while the facts say playing, the state is still this PC's: 0 tests can't tell, but a 4
-// test can, the case that is left.)
+// the sound thread sets while it plays it, and 0 when it has ended; the game's stop (func_80003A70_main) sets one at 3
+// or more to 2. The per-frame func_8004AE28_main marks the music stopped when it reads 0 (D_800A1906_main's bit 0, which
+// minigames wait on), and two of the game's functions (func_800499B0_main and func_80048EE8_main) pause song player 1
+// when it reads 4, noting it in D_800A1785_main, so a song's end came a frame early or late as the sound thread got to
+// it. Here the answer is the facts', with what the game itself did since their frame (us.toml's hooks in
+// func_8000332C_main and func_80003A70_main note the frames, through frame_facts_song_started and _stopped):
+// - started since: 3, as the game set it, whatever the sound thread has done with it since;
+// - stopped since: 2 if it was playing at the facts' frame or started since, as the game set it, else 0;
+// - else playing at the facts' frame: 4 for song player 1 if it read 4 then (FACT_SONG_1_AT_4), 3 otherwise; else 0.
+// So every PC answers the same. Online, the facts are from the facts' age back, and a song started or stopped inside it
+// that the sound thread had got to on one PC and not another read differently: four of Eatsa Pizza's frames parted that
+// way, and a minigame's results its music's end (D_800A1906_main), in tests of four PCs on a bad network.
 static u32 song_started[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
+static u32 song_stopped[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
+static u8 song_stopped_last[SONG_PLAYERS]; // the later of the two is the stop (both can be one frame's)
 
 // From us.toml's hook in func_8000332C_main, once it has set player h's state to 3.
 void frame_facts_song_started(s32 h) {
     if (h >= 0 && h < SONG_PLAYERS) {
         song_started[h] = frame_now;
+        song_stopped_last[h] = 0;
     }
+}
+
+// From us.toml's hook at func_80003A70_main's start: player h stopped, every player with h < 0.
+void frame_facts_song_stopped(s32 h) {
+    s32 i;
+    for (i = 0; i < SONG_PLAYERS; i++) {
+        if (h < 0 || h == i) {
+            song_stopped[i] = frame_now;
+            song_stopped_last[i] = 1;
+        }
+    }
+}
+
+static s32 since_facts(u32 frame) {
+    return frame != NEVER && frame >= facts_from;
 }
 
 // @recomp
 RECOMP_PATCH u32 func_800034D8_main(s32 h) {
-    u32 local = song_state_here(h);
     if (h < 0 || h >= SONG_PLAYERS) {
-        return local;
+        return song_state_here(h);
+    }
+    if (since_facts(song_stopped[h]) && song_stopped_last[h]) {
+        return ((facts & FACT_SONG(h)) || since_facts(song_started[h])) ? 2 : 0;
+    }
+    if (since_facts(song_started[h])) {
+        return 3;
     }
     if (facts & FACT_SONG(h)) {
-        return local != 0 ? local : 1;
+        return (h == 1 && (facts & FACT_SONG_1_AT_4)) ? 4 : 3;
     }
-    return (song_started[h] != NEVER && song_started[h] >= facts_from) ? 3 : 0;
+    return 0;
 }
 
 // ---- Random helpers ----
@@ -265,6 +291,9 @@ static u32 facts_here(void) {
         if (song_state_here(i) != 0) {
             f |= FACT_SONG(i);
         }
+    }
+    if (song_state_here(1) == 4) {
+        f |= FACT_SONG_1_AT_4;
     }
     for (i = 0; i < n; i++) {
         s32 r = real_voice(i);
@@ -410,12 +439,12 @@ RECOMP_PATCH s32 func_8004AD8C_main(s16 id) {
 
 // ---- Online play (patches/netplay.c) ----
 // This frame's facts, which FlushController reports, and in their place every PC's joined (busy or playing on one PC
-// is busy or playing on all), from the frame `delay` frames back that every PC has reported: the same on every PC.
+// is busy or playing on all), taken `age` frames back (the oldest PC's): the same on every PC.
 u32 frame_facts_here(void) {
     return facts;
 }
 
-void frame_facts_agreed(u32 agreed, u32 delay) {
+void frame_facts_agreed(u32 agreed, u32 age) {
     facts = agreed;
-    facts_from = (frame_now > delay) ? frame_now - delay : 0;
+    facts_from = (frame_now > age) ? frame_now - age : 0;
 }

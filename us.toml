@@ -1211,3 +1211,11 @@ text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 
 func = "func_8000332C_main"
 before_vram = 0x800034A4
 text = "{ void frame_facts_song_started(uint8_t*, recomp_context*); ctx->r4 = ctx->r16; frame_facts_song_started(rdram, ctx); }"
+
+# A song's stop (the same): func_80003A70_main(h) stops song player h, every player with h < 0, setting a playing one's
+# state to 2. frame_facts_song_stopped notes the frame, on every PC whether the song still played here or not. Hooked
+# at the function's first instruction, so only a0 (h), which the function still reads, is kept across the call.
+[[patches.hook]]
+func = "func_80003A70_main"
+before_vram = 0x80003A70
+text = "{ void frame_facts_song_stopped(uint8_t*, recomp_context*); gpr h = ctx->r4; frame_facts_song_stopped(rdram, ctx); ctx->r4 = h; }"

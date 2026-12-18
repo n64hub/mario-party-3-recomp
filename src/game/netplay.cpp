@@ -462,11 +462,12 @@ extern "C" void mp3_netplay_noise_mask(uint8_t* rdram, recomp_context* ctx) {
     frame_mask = uint32_t(ctx->r4);
 }
 
-// u32 mp3_netplay_delay(void): the match's input delay, in frames (0 with none).
-extern "C" void mp3_netplay_delay(uint8_t* rdram, recomp_context* ctx) {
+// u32 mp3_netplay_facts_age(void): how many frames back the facts mp_netplay_flush just gave were taken (the engine's
+// mp_netplay::facts_age, the same on every PC; 0 out of a match). Not this PC's input delay: each PC reports with its
+// own, which differ and move, and counting back by it parted PCs on what the game started or stopped in between.
+extern "C" void mp3_netplay_facts_age(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    netplay::Session* s = mp_netplay::session();
-    ctx->r2 = s != nullptr ? s->delay() : 0;
+    ctx->r2 = mp_netplay::facts_age();
 }
 
 // us.toml's hooks on HuSprGrpKill (the group's address) and func_80052330_main.
@@ -510,7 +511,7 @@ extern "C" void mp3_netplay_noise_mask(uint8_t* rdram, recomp_context* ctx) {
     (void)ctx;
 }
 
-extern "C" void mp3_netplay_delay(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void mp3_netplay_facts_age(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = 0;
 }

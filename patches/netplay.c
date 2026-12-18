@@ -25,13 +25,13 @@
 // The engine's native (engine_native.h) and this game's (src/game/netplay.cpp), syms.ld.
 u32 mp_netplay_flush(u32* io);
 void mp3_netplay_noise_mask(u32 mask);
-u32 mp3_netplay_delay(void);
+u32 mp3_netplay_facts_age(void);
 u32 mp3_netplay_test_buttons(void);
 // patches/process.c (the engine's): a process about to sleep zeroes its stack below its stack pointer.
 extern u32 prc_zero_dead_stack;
 // patches/frame_facts.c.
 u32 frame_facts_here(void);
-void frame_facts_agreed(u32 agreed, u32 delay);
+void frame_facts_agreed(u32 agreed, u32 age);
 
 extern u8 D_800CE2D0_main[4 * 8];
 extern u8 D_800D5418_main[4 * 8];
@@ -213,7 +213,7 @@ RECOMP_PATCH s16 FlushController(void) {
                 }
             }
         }
-        frame_facts_agreed(io[IO_FACTS], mp3_netplay_delay());
+        frame_facts_agreed(io[IO_FACTS], mp3_netplay_facts_age());
         take_local_readings(taken, io);
         gNumOfControllers = match_controllers(io);
         most = READS;

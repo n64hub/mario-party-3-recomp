@@ -21,6 +21,6 @@ mp_hud_share = 0x8F00003C;
 recomp_hud_scene_zoom = 0x8F000040;
 mp_netplay_flush = 0x8F000044;
 mp3_netplay_noise_mask = 0x8F000048;
-mp3_netplay_delay = 0x8F00004C;
+mp3_netplay_facts_age = 0x8F00004C;
 mp_play_aspect_ratio = 0x8F000050;
 mp3_netplay_test_buttons = 0x8F000054;
