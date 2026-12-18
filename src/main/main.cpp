@@ -70,7 +70,7 @@
 #include "window_icon_bmp.h"
 #endif
 
-const std::string version_string = "0.2.107";
+const std::string version_string = "0.2.108";
 
 template<typename... Ts>
 void exit_error(const char* str, Ts ...args) {
@@ -431,7 +431,9 @@ void on_launcher_update(recompui::LauncherMenu*) {
 }
 
 // The start menu: add_default_options()'s, with Online under Start Game (lib/mario-party-engine/docs/netplay.md, The
-// Online menu), which shows only to a tester who set MPNET_ONLINE=1.
+// Online menu), which shows only to a tester who set MPNET_ONLINE=1. A page has no Mods and no Exit, as
+// add_default_options() leaves them out there (N64Recomp-browser's patches/RecompFrontend.patch): a page has no mods,
+// and a program that ends leaves the page dead.
 static void add_start_menu_options(recompui::GameOptionsMenu* menu, const recomp::GameEntry& game) {
     menu->add_start_game_or_load_rom_option();
 #ifndef __EMSCRIPTEN__  // online play is the desktop's (CMakeLists.txt)
@@ -439,8 +441,10 @@ static void add_start_menu_options(recompui::GameOptionsMenu* menu, const recomp
 #endif
     menu->add_setup_controls_option();
     menu->add_settings_option();
+#ifndef __EMSCRIPTEN__
     menu->add_mods_option();
     menu->add_exit_option();
+#endif
 }
 
 void on_launcher_init(recompui::LauncherMenu* menu) {
