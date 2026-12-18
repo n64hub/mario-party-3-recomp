@@ -294,6 +294,29 @@ void drawing(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
+constexpr uint32_t OMOVL = 0x800CE200;
+
+// Game Guy's Magic Boxes (overlay 0x44) cuts its spotlights into a 320x240 CI4 mask the HUD stretches over the window,
+// and patches/game_guys_magic_boxes.c cuts them by the window's shape (mp_aspect_ratio), so each player's spotlights sit
+// on the boxes their own window shows. Only the drawing reads the mask, so its three buffers (pointers at 0x8010C9F4,
+// 0x8010C9F8 and 0x8010C9FC, perm heap blocks) are noise while the minigame runs: np3 (16:9, 4:3 and 21:9 windows)
+// parted at frame 28871 on them alone, 353 frames into the minigame, and needed 10 repairs until it ended.
+void spotlights(const Mem& m, std::vector<Range>& dynamic) {
+    if (m.w(OMOVL) != 0x44) {
+        return;
+    }
+    for (uint32_t i = 0; i < 3; i++) {
+        uint32_t p = m.w(0x8010C9F4 + i * 4);
+        if (!m.in(p - 0x10, 0x10) || m.b(p - 0x10 + 4) != 0xA5 || m.b(p - 0x10 + 5) == 0) {
+            continue;  // not a heap block in use
+        }
+        uint32_t size = m.w(p - 0x10);
+        if (size > 0x10 && size <= 0x10000) {
+            add(dynamic, p, size - 0x10);
+        }
+    }
+}
+
 std::string value_text(const recomp::config::ConfigValueVariant& value) {
     return std::visit(
         [](const auto& v) -> std::string {
@@ -341,7 +364,6 @@ bool in_match() {
 // the lifts apart: 0x90 was Battle Royale's in one file and Story Mode's in a new one), as "<frame> <overlay> <glove>"
 // lines in MPNET_LOG/overlays.txt, a mode select's line with its words 0x8010F710-0x8010F76F after. A run's pads can be
 // timed by it, and its report can say what the match went through.
-constexpr uint32_t OMOVL = 0x800CE200;
 constexpr uint32_t MODE_SELECT_GLOVE_X = 0x8010F730;
 
 void log_overlay(const uint8_t* rdram) {
@@ -442,6 +464,7 @@ void marioparty::init_netplay() {
         noise_mask = frame_mask;
         tiles_on_their_way(m, dynamic);
         drawing(m, dynamic);
+        spotlights(m, dynamic);
     };
     h.settings = []() {
         std::vector<std::pair<std::string, std::string>> out;
