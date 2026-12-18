@@ -26,9 +26,14 @@ f32 mp_aspect_ratio(void);
 f32 mp_hud_share(void);
 s32 recomp_bg_zoom_2d(void);
 void recomp_hud_scene_zoom(f32 widest);
+void recomp_hud_scene_centre(s32 line);
 
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
+
+// The line of the 4:3 screen the zoomed scene is zoomed about (zoom_centres, below), in quarter pixels as a viewport's
+// are: the screen's middle unless the scene names another.
+static s32 scene_centre_y = 240 * 2;
 
 // How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to its widest (zoomed_scenes).
 static f32 scene_zoom(void) {
@@ -98,6 +103,27 @@ static s32 split_piece(s32 left, s32 right) {
     return (left < right) && ((left == 0) != (right == SPLIT_W));
 }
 
+// The viewports a zoomed scene's cameras are drawn with (func_80012640_main), one for each of the 3 frames in flight as
+// the game keeps its own in each camera. They are patch memory: the game's viewport keeps the game's numbers whatever
+// the window's shape, so PCs playing together with different windows hold the same game memory (online play compares
+// it; np_test with a 4:3 window beside a 16:9 one parted in Toadstool Titan on that viewport alone).
+#define ZOOMED_CAMERAS 16
+static Vp zoomed_viewports[3][ZOOMED_CAMERAS];
+
+// An edge of a zoomed scene's scissor as far from the screen's middle (middle) as its zoom takes it, kept to the
+// screen, 0 to end.
+static s32 zoomed_edge(s32 edge, s32 middle, s32 end, f32 zoom) {
+    f32 at = middle + (edge - middle) * zoom;
+
+    if (at <= 0.0f) {
+        return 0;
+    }
+    if (at >= (f32)end) {
+        return end;
+    }
+    return (s32)at;
+}
+
 RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     HuCamera* camera = &gCameraList[camIndex];
     HuCamMtxs* camMtx = &camera->mtxs[D_800D418E_main];
@@ -105,15 +131,28 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     s32 view, split, left, right;
     f32 zoom = scene_zoom();
 
-    // @recomp A scene of zoomed_scenes' 3D zoomed as its picture is (scene_zoom), about the screen's centre: its
-    // viewport's middle too, which Toadstool Titan's zoom on its winner moves, so the window shows what the game shows
-    // at 4:3 and no more.
-    viewport->vp.vscale[0] = (s16)(camera->screenScale.x * zoom);
-    viewport->vp.vscale[1] = (s16)(camera->screenScale.y * zoom);
+    viewport->vp.vscale[0] = (s16)camera->screenScale.x;
+    viewport->vp.vscale[1] = (s16)camera->screenScale.y;
     viewport->vp.vscale[2] = (s16)camera->screenScale.z;
-    viewport->vp.vtrans[0] = (s16)(SPLIT_W * 2 + (camera->screenPos.x - SPLIT_W * 2) * zoom);
-    viewport->vp.vtrans[1] = (s16)(SPLIT_H * 2 + (camera->screenPos.y - SPLIT_H * 2) * zoom);
+    viewport->vp.vtrans[0] = (s16)camera->screenPos.x;
+    viewport->vp.vtrans[1] = (s16)camera->screenPos.y;
     viewport->vp.vtrans[2] = (s16)camera->screenPos.z;
+
+    // @recomp A scene of zoomed_scenes' 3D zoomed as its picture is (scene_zoom), about the screen's centre, or about
+    // the line zoom_centres names, as the engine zooms its picture (recomp_hud_scene_centre): its viewport's middle
+    // too, which Toadstool Titan's zoom on its winner moves, so the window shows what the game shows
+    // at 4:3 and no more. Drawn with a copy (zoomed_viewports).
+    if ((zoom != 1.0f) && (camIndex >= 0) && (camIndex < ZOOMED_CAMERAS) && (D_800D418E_main >= 0) &&
+        (D_800D418E_main < 3)) {
+        Vp* zoomed = &zoomed_viewports[D_800D418E_main][camIndex];
+
+        *zoomed = *viewport;
+        zoomed->vp.vscale[0] = (s16)(camera->screenScale.x * zoom);
+        zoomed->vp.vscale[1] = (s16)(camera->screenScale.y * zoom);
+        zoomed->vp.vtrans[0] = (s16)(SPLIT_W * 2 + (camera->screenPos.x - SPLIT_W * 2) * zoom);
+        zoomed->vp.vtrans[1] = (s16)(scene_centre_y + (camera->screenPos.y - scene_centre_y) * zoom);
+        viewport = zoomed;
+    }
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection; a piece of a split
     // screen widened to the window's side (split_piece) on the engine's split screen's viewport from the window's centre.
@@ -144,6 +183,16 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     // a scene of split_scenes' whole screen 2 pixels short of its side or its top or bottom (split_edges, split_rows)
     // as the whole screen.
     split_rows(camera, split, left, right, &top, &bottom);
+    // @recomp A zoomed scene's scissor zoomed as its viewport is (func_80012640_main), about the same middle, an edge
+    // zoomed past the screen's side at it: the opening's, 8 pixels inside the screen (the engine's INSET_*, widened only
+    // while the opening was held at 4:3), cut its zoomed 3D at 4:3 short of those 8 pixels, Luigi and Peach cut off
+    // straight across the castle's lawn with the lighter grass of the zoomed picture past them.
+    if ((scene_zoom() > 1.0f) && !camera_view_widened(left, right)) {
+        left = zoomed_edge(left, SPLIT_W / 2, SPLIT_W, scene_zoom());
+        right = zoomed_edge(right, SPLIT_W / 2, SPLIT_W, scene_zoom());
+        top = zoomed_edge(top, scene_centre_y / 4, SPLIT_H, scene_zoom());
+        bottom = zoomed_edge(bottom, scene_centre_y / 4, SPLIT_H, scene_zoom());
+    }
     camera_view_scissor(dispList, left, top, right, bottom);
     // @recomp The camera's list func_8001B0B4_main writes for the models on a board, which each model calls before it
     // is drawn, ends with a call of D_800A09C8_main after this scissor, a list that sets the clip ratio
@@ -173,76 +222,49 @@ RECOMP_PATCH void func_8002AF40_main(void) {
     camera_view_span(&gMainGfxPos);
 }
 
-// The scenes the game draws at 4:3 whatever the window's width, by their overlay (OvlLoad, overlays.c, calls
-// widescreen_overlay as each loads): the engine keeps black at the window's sides while one plays (board_back.h's
-// board_back_scene_widest, at 4:3), its src/wipe.cpp drawing it over whatever the scene's 3D reaches past 4:3 at the end of each
-// frame (us.toml's hook at func_8001B0B4_main's gDPFullSync), and the camera's view and the HUD stay inside 4:3.
-// - 0x05, Crazy Cogs: the wooden floor with its screws and broken planks, the gears on it and the panel the lone player
-//   turns them from fill the screen. Stretched over a wide window, the big gear was a wide ellipse and the panel sat away
-//   from it.
-// - 0x06, Hide and Sneak: the forest and the path past the stage's curtains are a 2D picture of the screen's size, and
-//   so is the tray the players' buttons sit in. Stretched over a wide window, the path's hiding places moved out from
-//   the stump, the rock and the house standing on them, and the tray from its buttons.
-// - 0x07, Ridiculous Relay: a 2D course of the screen's size, and the Bullet Bills and the hang glider past it.
+// The scenes not widened yet, by their overlay (OvlLoad, overlays.c, calls widescreen_overlay as each loads): the game
+// draws them at 4:3 whatever the window's width, and the engine keeps black at the window's sides while one plays
+// (board_back.h's board_back_scene_widest, at 4:3), its src/wipe.cpp drawing it over whatever the scene's 3D reaches
+// past 4:3 at the end of each frame (us.toml's hook at func_8001B0B4_main's gDPFullSync), and the camera's view and the
+// HUD stay inside 4:3. The goal is a picture to the window's sides in every scene, so each one here is work still to
+// do, not a choice: its reason is what widening it has to solve, and what was tried. Zoomed with its 3D as
+// zoomed_scenes' are (below), each of these showed something at 4:3's size, black or drawn out of place inside the
+// zoomed picture.
 // - 0x08, Thwomp Pull: two halves side by side, the pole between them, and the Thwomps past 4:3. Each half widened to
 //   the window's side (split_scenes) showed white past where its blue sky, a 2D picture, ends at 4:3's edge, and under
-//   it the backs of the course's snow walls, a dark grid, and a snow mound up against the camera.
-// - 0x09, River Raiders: the riverbanks' far edge is narrower than 4:3, and past 4:3 the river's near part went on
-//   beside black corners as wide as the window.
-// - 0x0B, Eatsa Pizza: the plate, the table and the cutlery around the 3D pizza are a 2D picture of the screen's size.
-//   Stretched over a wide window, the plate was nearly three times the pizza's width.
+//   it the backs of the course's snow walls, a dark grid, and a snow mound up against the camera. Zoomed, each half's
+//   sky stayed at its 4:3 size.
+// - 0x0B, Eatsa Pizza: the pizza, two 2D halves on a plate and table of the screen's size. Zoomed with its 3D (at
+//   1.55), 16:9 showed it right, but in a wider window the pizza's halves were drawn out to the window's sides, about
+//   twice as wide as the zoomed scene, as a picture as wide as the screen is stretched behind a scene, not zoomed with it.
 // - 0x0F, Picking Panic: a team's half above the other's, and past 4:3 the tree's branches and the players' lines.
 //   Each half widened to the window's side showed black past 4:3: the tree, the clouds and the sky behind it end at
-//   4:3's edges, and only the stripe between the halves went on.
-// - 0x11, Puddle Paddle: the sand board is built about as wide as 4:3, and past it only a strip of water at its sides.
-// - 0x12, Etch 'n' Catch: the notebook is a 2D picture of the screen's size, and the lines the players draw are drawn
-//   into it. Stretched over a wide window, each line showed further from the middle than the player drawing it.
+//   4:3's edges, and only the stripe between the halves went on. Zoomed, the halves' backdrops stayed at 4:3's size.
 // - 0x13, Log Jam: its ground and the logs on it a 2D picture of the screen's size, under a sky drawn across the
-//   window.
-// - 0x14, Slot Synch: a stage of the screen's size, and the slot machines' reels past it.
-// - 0x1D, Messy Memory: the room, its shelves and their posts, is a 2D picture of the screen's size, and the things
-//   on the shelves are 3D. Stretched over a wide window, the posts stood far out past the things between them.
-// - 0x1E, Picture Imperfect: a picture of the screen's size, and past it the stage, the players cut in two at 4:3's
-//   edge and their stars.
-// - 0x25, Awful Tower: four quarters, each a player's tower, and the ground under them past 4:3.
-// - 0x27, Pipe Cleaners: the wall behind the pipes, with the A and B pads by each pipe's opening, is a 2D picture of
-//   the screen's size. Stretched over a wide window, the pads moved out from the 3D openings they belong to.
-// - 0x2A, Stacked Deck: the carpet the 3D cards lie on and the toy blocks at its corners are a 2D picture of the
-//   screen's size. Stretched over a wide window, the carpet went on far past the cards. It is drawn in perspective, its
-//   pattern's rows narrowing to the back: drawn on from its edges, mirrored, they would fold back into themselves.
-// - 0x2B, Three Door Monty: the castle's wall and its three doors are a 2D picture of the screen's size. Stretched
-//   over a wide window, the Z and A doors stood out past where the players run to them.
+//   window. Zoomed, black corners showed on the ground and the hills under the logs.
+// - 0x14, Slot Synch: a stage of the screen's size, and the slot machines' reels past it. Zoomed, the stage's wall
+//   stayed at 4:3's size: it is no sprite (zooming every sprite of the scene zoomed the score panels, not the wall), and
+//   what draws it is not found yet.
+// - 0x25, Awful Tower: four quarters, each a player's tower, and the ground under them past 4:3. Zoomed, the quarters'
+//   backdrops stayed at 4:3's size.
+// - 0x2B, Three Door Monty: a 2D wall of the screen's size and its three doors, the moat under them. Zoomed with its 3D
+//   (at 1.6, about line 210), 16:9 showed the moat's strip under the doors black, and 32:9 the wall zoomed about twice
+//   as much as the players, only the middle door in view.
 // - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves. Each
 //   view widened to the window's side showed black past 4:3: the jungle's layers, its trees, plants and Piranha
-//   Plants, end at 4:3's edges, and only the vines went on past them.
-// - 0x34, Bowser Toss: a player's half above the other's, and the wall between them past 4:3. Each half widened to
-//   the window's side fills it in the flight and where Bowser lands, but at the throw showed black past the gate tower
-//   the course starts at, on the left, and past where the castle's wall is drawn, on the right.
-// - 0x38, Crowd Cover: the desk, the paper and the paints are a 2D picture of the screen's size, the players at the
-//   paper's corners. Stretched over a wide window, the paper went on far past them. The desk around the paper is drawn
-//   in perspective: drawn on from its edges, mirrored, it would fold back into itself.
-// - 0x39, Tick Tock Hop: the clock's face is a 2D picture of the screen's size, and its hand and the players on it
-//   are 3D. Stretched over a wide window, the 3 and the 9 moved out past the hand's reach.
-// - 0x3B, Winner's Wheel: a black stage of the screen's size, and past 4:3 rows of Piranha Plants and a player seen
-//   close, cut off at its edge.
-// - 0x42, Game Guy's Roulette, 0x43, Game Guy's Lucky 7, and 0x45, Game Guy's Sweet Surprise: the room, with the
-//   roulette's stand, Lucky 7's numbered blocks or Sweet Surprise's table, is a 2D picture of the screen's size, and
-//   Game Guy, the roulette's wheel and the Chain Chomps are 3D. Stretched over a wide window, what they stand on
-//   moved out from under them.
+//   Plants, end at 4:3's edges, and only the vines went on past them. Zoomed, the views' jungle stayed at 4:3's size.
+// - 0x3B, Winner's Wheel: a 2D stage of the screen's size, the wheel on a star before a brick wall. Zoomed with its 3D
+//   (at 1.78), 16:9 showed it right, but at 32:9 the star behind the wheel was drawn as a red and blue ring stretched
+//   across the picture, as Eatsa Pizza's halves were.
 // - 0x4F, a board's results on the star stage, while its curtain and cannon play: the curtain is a 2D picture of the
 //   screen's size with black at its sides, and past 4:3 a player waiting for the cannon stood at the window's right
-//   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it).
+//   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it), and a
+//   zoom of the whole overlay would cut its 3D: the curtain and cannon need a zoom of their own.
 // - 0x58, the boot logos: the Nintendo 64, Nintendo and Hudson Soft logos before the opening are each a 2D picture of
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
-//   as the window is.
-// - 0x6C-0x6F, Story Mode's star stamp card: the card and its background are a 2D picture of the screen's size, with the
-//   stamps and characters drawn over it. Stretched over a wide window, the card stretched wider than its stamps.
-// - 0x7A, the opening and the title: the story's pictures and the title's, its logo and the characters, are 2D pictures
-//   of the screen's size. Stretched over a wide window, the title's logo and characters were drawn as much wider as the
-//   window is.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x07, 0x08, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x13, 0x14, 0x1D,
-                                   0x1E, 0x25, 0x27, 0x2A, 0x2B, 0x31, 0x34, 0x38, 0x39, 0x3B, 0x42,
-                                   0x43, 0x45, 0x4F, 0x58, 0x6C, 0x6D, 0x6E, 0x6F, 0x7A };
+//   as the window is. Held, the black past 4:3 goes on from the black around the logos, so a wide window shows the
+//   logos as the console does on a black screen; zoomed, they would only grow.
+static const u8 overlays_4x3[] = { 0x08, 0x0B, 0x0F, 0x13, 0x14, 0x25, 0x2B, 0x31, 0x3B, 0x4F, 0x58 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -285,16 +307,67 @@ typedef struct {
 // recomp_hud_scene_zoom, and what a function draws in its own rectangles by the engine's mp_hud_zoomed_picture_start and
 // mp_hud_zoomed_picture_end around it (us.toml's hooks), the 3D by the camera's viewport (func_80012640_main), as Mario
 // Party 2 zooms its held minigames. At Original each is drawn at 4:3, as overlays_4x3's are. The widest is where what
-// must stay in view (the HUD, the scores, the players at the edges of their play) is still in view at the top and
-// bottom:
+// must stay in view (the players at the edges of their play, the pads and cards they play with) is still in view at
+// the top and bottom; the HUD drawn over the 3D (timers, coin counts, scores, text windows) is not zoomed and stays
+// where the game puts it. Zoomed about the screen's middle, 1.78 shows lines 30 to 210 of 240, 1.62 lines 21 to 219,
+// 1.55 lines 17 to 223, 1.5 lines 13 to 227 and 1.45 lines 10 to 230 (zoom_centres, below, for those zoomed about
+// another line). Each was played at 16:9 and 32:9 against the build before it:
+// - 0x05, Crazy Cogs, 1.78: the floor's bolted top and bottom edges past the cog panel.
+// - 0x06, Hide and Sneak, 1.78 about line 180 (zoom_centres): the curtain and the treetops over the hiding places.
+// - 0x07, Ridiculous Relay, 1.5: the blue band at the course's top and the waves at its bottom; the racers in the sky,
+//   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
+//   top.
+// - 0x09, River Raiders, 1.78: the river's banks at the top and bottom.
+// - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
+// - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it.
 // - 0x16, Toadstool Titan: its room, a picture of the screen's size func_8010AD8C_toadstool_titan draws in rectangles of
 //   its own, and past 4:3 the crowd of Marios coming into it, which the zoom keeps out of view as 4:3 does. At 1.78 the
 //   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
 //   border are cut, and the players at the front corners, where they start, still stand whole above the window's
 //   bottom (measured at 16:9); wider would cut them.
+// - 0x1D, Messy Memory, 1.45: the room's window at the top and its floor's front edge; the players at the front of the
+//   room and the cards for the things to put back stand in the band 1.78 would cut.
+// - 0x1E, Picture Imperfect, 1.45: the picture's top and bottom borders; its panels and ! buttons and the brick base
+//   with its pipes are in the band 1.78 would cut.
+// - 0x27, Pipe Cleaners, 1.55: the tiled wall's top and bottom bands; the players' A and B pads at the top and bottom
+//   are in the band 1.78 would cut.
+// - 0x2A, Stacked Deck, 1.78: the carpet's far band, the tops of its three ? marks, and its near edge.
+// - 0x34, Bowser Toss, 1.78: the top half's sky and the bottom half's ground under its pipe. Its end wipes in bands 24
+//   lines apart, drawn where the game puts them.
+// - 0x38, Crowd Cover, 1.62 about line 164 (zoom_centres): the desk over the paper and under it; the players and the
+//   Toads' cards at the paper's bottom stay whole.
+// - 0x39, Tick Tock Hop, 1.78: the clock's wooden case over and under its face.
+// - 0x42, Game Guy's Roulette, 1.78: the curtain's top and the roulette table's front.
+// - 0x43, Game Guy's Lucky 7, 1.78: the curtain's top and the checkered floor's front.
+// - 0x45, Game Guy's Sweet Surprise, 1.78: the curtain's top and the stage's front edge with its lights.
+// - 0x6C to 0x6F, Story Mode's scenes, 1.55: the sky's top and the grass's front; the star's eyes stay in view at its
+//   highest.
+// - 0x7A, the opening and the title, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside
+//   the screen's edges, is zoomed with it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides.
 static const ShortScene zoomed_scenes[] = {
-    { 0x16, 1.78f },
+    { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x09, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f },
+    { 0x16, 1.78f }, { 0x1D, 1.45f }, { 0x1E, 1.45f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x34, 1.78f },
+    { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f }, { 0x45, 1.78f }, { 0x6C, 1.55f },
+    { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f }, { 0x7A, 1.78f },
 };
+
+// The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
+// stay in view is nearer its bottom than its top: that line stays where it is, and the zoom cuts as much less off the
+// bottom, as much more off the top (recomp_hud_scene_centre). Zoomed by z (the widest over 4:3) about line c, the
+// window shows lines c - c / z to c + (240 - c) / z; to show lines a to b, c is a * z / (z - 1), b following from it.
+// - 0x06, Hide and Sneak: the tray the players' buttons sit in, on lines 197 to 223, under the hiding places, the rock's
+//   top at 33. About line 180, 1.78 shows lines 45 to 225: the tray whole and the hiding places with their markers.
+//   About line 135 it showed 34 to 214, the tray's icons cut off at the window's bottom.
+// - 0x11, Puddle Paddle: the players' rafts down to the sand board's bottom. About line 160, 1.55 shows lines 22 to
+//   229.
+// - 0x38, Crowd Cover: the players at the paper's bottom corners and the Toads' cards between them, down to line 224,
+//   the crowd of Toads over the paper from 30. About line 164, 1.62 shows lines 29 to 227.
+typedef struct {
+    u8 overlay;
+    u8 line;
+} SceneCentre;
+
+static const SceneCentre zoom_centres[] = { { 0x06, 180 }, { 0x11, 160 }, { 0x38, 164 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
@@ -358,6 +431,7 @@ void widescreen_overlay(s32 overlay) {
     const u8* edges = none;
     f32 widest = 0.0f;
     u32 i;
+    s32 line;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -377,6 +451,15 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     recomp_hud_scene_zoom(scene_zoomed);
+    scene_centre_y = SPLIT_H * 2;
+    line = 0;
+    for (i = 0; i < sizeof(zoom_centres) / sizeof(zoom_centres[0]); i++) {
+        if ((scene_zoomed > 0.0f) && (zoom_centres[i].overlay == overlay)) {
+            line = zoom_centres[i].line;
+            scene_centre_y = line * 4;
+        }
+    }
+    recomp_hud_scene_centre(line);
     for (i = 0; i < sizeof(overscan_scenes) / sizeof(overscan_scenes[0]); i++) {
         if (overscan_scenes[i].overlay == overlay) {
             edges = overscan_scenes[i].edges;
