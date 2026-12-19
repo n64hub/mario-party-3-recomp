@@ -25,10 +25,12 @@
 #include "game/audio.h"
 
 // The frame this one is, counted from boot, and the frame the facts are from: this one, or online the one the oldest of
-// every PC's reports for this frame was taken on (the facts' age, the same on every PC).
+// every PC's reports for this frame was taken on (the facts' age, the same on every PC). The facts and their frame are
+// taken anew each frame, and online play compares the game's memory while they are still this PC's own (in
+// mp_netplay_flush, before frame_facts_agreed), so they are no state online play compares or repairs: the count is.
 NETPLAY_STATE static u32 frame_now;
-NETPLAY_STATE static u32 facts_from;
-NETPLAY_STATE static u32 facts;
+static u32 facts_from;
+static u32 facts;
 
 #define FACT_SOUND_BUSY 1u
 #define SONG_PLAYERS 4
