@@ -145,6 +145,9 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 # In Ridiculous Relay and Picture Imperfect (omovl 0x07 and 0x1E), whose scenes are zoomed whole in a wide window
 # (patches/widescreen.c's zoomed_scenes), the sprites drawn here are pieces of the scene's picture, its course and its
 # panels, and go to mp_hud_sprite_behind: zoomed with the scene, not left at 4:3's places as the HUD is.
+# A sprite the engine zooms with a scene zoomed whole that is drawn in triangles (bit 0x40000000 of its flags at 0x24),
+# not texture rectangles, goes to mp_hud_sprite_zoom_fields with its x and y (floats at 0x4 and 0x8) and its scales
+# (0x18 and 0x1C), which the engine zooms for its draw and puts back at its end: Log Jam's hills and grass.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
