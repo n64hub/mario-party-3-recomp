@@ -69,6 +69,14 @@ clean() {
     [ -z "$(git status --porcelain --ignore-submodules=dirty)" ] || { echo "the tree has uncommitted changes" >&2; exit 1; }
 }
 
+# The notes publish asks of this commit: checked before each build too, so a release commit that publish would refuse
+# stops in seconds, not after both builds and their boots (v0.2.109's first commit kept an empty releases/next.md).
+notes="releases/$tag.md"
+noted() {
+    [ -s "$notes" ] || { echo "no $notes: write the release notes for players first" >&2; exit 1; }
+    [ ! -e releases/next.md ] || { echo "releases/next.md is still there: move it to $notes in the release's PR" >&2; exit 1; }
+}
+
 # Each configure patches the submodules' files (N64Recomp-browser's patches/apply.cmake, from CMakeLists.txt), so a
 # clone kept from one release to the next holds the last build's patches. Where the pins or the patches have moved
 # since, the files go back to their commits before the submodules move, so the new patches go onto pinned files as in
@@ -93,6 +101,7 @@ setup() {
 
 case "${1:-}" in
 windows)
+    noted
     if [ -n "${WINDOWS_BUILD:-}" ]; then
         build=$WINDOWS_BUILD
         [ -f "$build/MarioParty3Recompiled.exe" ] && [ -f "$build/MarioParty3Recompiled.pdb" ] ||
@@ -122,6 +131,7 @@ windows)
     echo "$stage.zip ($(du -h "$stage.zip" | cut -f1))"
     ;;
 linux)
+    noted
     # The build, in tools/docker/Dockerfile.linux's image: in this host's Docker, or right here when already in it.
     linux_build="set -euo pipefail
         git config --global --add safe.directory '*'
@@ -174,12 +184,10 @@ publish)
     "") kind=() ;;
     *) echo "publish takes --prerelease or nothing" >&2; exit 1 ;;
     esac
-    notes="releases/$tag.md"
-    [ -s "$notes" ] || { echo "no $notes: write the release notes for players first" >&2; exit 1; }
+    noted
     clean
     git fetch -q origin main
     git merge-base --is-ancestor "$commit" origin/main || { echo "HEAD is not on origin/main" >&2; exit 1; }
-    [ ! -e releases/next.md ] || { echo "releases/next.md is still there: move it to $notes in the release's PR" >&2; exit 1; }
     ! gh release view "$tag" > /dev/null 2>&1 || { echo "release $tag exists: bump version_string first" >&2; exit 1; }
     files=("out/$name-windows-x64.zip" "out/$name-linux-x64.tar.gz")
     for f in "${files[@]}"; do
