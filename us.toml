@@ -318,8 +318,9 @@ text = "{ float mp_hud_sprite_shift(uint8_t*); if (((int32_t)MEM_W(0, (gpr)(int3
 # The minigame roulette's list (MBMgCallListExec_000F295C, its object in s2, the list's state in its work[0] at 0x4C and
 # the row its cursor is on in work[1] at 0x50, a timer before the spin, state 1) steps its hand (the group at
 # 0x80102C12) and the green highlight down the names a row at a time, and wraps from the last to the first: RT64 slid
-# both up the list in the frames between, over the middle name. The engine's mp_hud_cursor_at unpairs the game frame
-# the cursor leaps in (hud.cpp), told the row where the function returns, after the hand is placed.
+# both between the rows in the frames between, the highlighted name's text over the next row or gone from its green
+# bar, and at the wrap up the list over the middle name. The engine's mp_hud_cursor_at unpairs each game frame the
+# cursor moves in (hud.cpp), told the row where the function returns, after the hand is placed.
 [[patches.hook]]
 func = "MBMgCallListExec_000F295C"
 before_vram = 0x800DF7D4
