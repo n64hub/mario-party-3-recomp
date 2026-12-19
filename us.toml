@@ -580,6 +580,9 @@ text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); v
 # the frames between whole columns slid most of their width, the dark behind them showing. mp_hud_uncut_split, from
 # the start hooks, draws the lower half's strips with their tiles' other mirror bit, which draws the same, so RT64
 # pairs each half's only with its own.
+# In a wide window at 2D Backgrounds' Zoom to Fill both spans are zoomed with the scene's 3D (patches/widescreen.c's
+# zoomed_scenes) by mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end, from the same hooks, outside the uncut
+# span. At Original, or in a scene not zoomed, the two do nothing.
 [[patches.hook]]
 func = "func_801087BC_vine_with_me"
 before_vram = 0x801087BC
@@ -639,6 +642,9 @@ text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { u
 # (mp_hud_spanned_start and mp_hud_spanned_end), from the same two hooks: it loads texels past a picture's edge, and
 # with Texture Filtering at Original a high resolution filtered one into a thin line down the bushes at the left of
 # the winners' screen. Its sky and canopy strips, each loaded a texel into the next, are joins and are left whole.
+# In a wide window at 2D Backgrounds' Zoom to Fill both spans are zoomed with the scene's 3D (patches/widescreen.c's
+# zoomed_scenes) by mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end, from the same hooks, as Vine With Me's
+# are; the fruit counters func_80109C00_picking_panic draws are left out of the zoom (below).
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80107A48
@@ -1251,6 +1257,10 @@ func = "func_80108DE8_ridiculous_relay"
 before_vram = 0x8010AE44
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
+# Thwomp Pull's (omovl 0x08) and Awful Tower's (0x25) backdrops, the halves' sky and the quarters' trees, which
+# func_80107FF4_thwomp_pull, func_801089B4_thwomp_pull and func_80107858_awful_tower draw as rectangles in their own
+# code, are zoomed with their 3D the same way: a hook at each one's start and one at its return. Left out, each half's
+# and quarter's backdrop stayed at its 4:3 size inside the zoomed 3D.
 [[patches.hook]]
 func = "func_80107FF4_thwomp_pull"
 before_vram = 0x80107FF4

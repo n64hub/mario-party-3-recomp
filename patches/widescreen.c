@@ -27,7 +27,6 @@ f32 mp_hud_share(void);
 s32 recomp_bg_zoom_2d(void);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_centre(s32 line);
-void recomp_dbg_log(s32 a, s32 b, s32 c, s32 d); // TEMP
 
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
@@ -132,10 +131,6 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     s32 view, split, left, right;
     f32 zoom = scene_zoom();
 
-    if (scene_zoomed > 0.0f) { // TEMP
-        recomp_dbg_log(camIndex, (s32)camera->screenLeft * 1000 + (s32)camera->screenRight,
-                       (s32)camera->screenTop * 1000 + (s32)camera->screenBottom, (s32)(zoom * 100));
-    }
     viewport->vp.vscale[0] = (s16)camera->screenScale.x;
     viewport->vp.vscale[1] = (s16)camera->screenScale.y;
     viewport->vp.vscale[2] = (s16)camera->screenScale.z;
@@ -240,28 +235,12 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // draws them at 4:3 whatever the window's width, and the engine keeps black at the window's sides while one plays
 // (board_back.h's board_back_scene_widest, at 4:3), its src/wipe.cpp drawing it over whatever the scene's 3D reaches
 // past 4:3 at the end of each frame (us.toml's hook at func_8001B0B4_main's gDPFullSync), and the camera's view and the
-// HUD stay inside 4:3. The goal is a picture to the window's sides in every scene, so each one here is work still to
-// do, not a choice: its reason is what widening it has to solve, and what was tried. Zoomed with its 3D as
-// zoomed_scenes' are (below), each of these showed something at 4:3's size, black or drawn out of place inside the
-// zoomed picture.
-// - 0x08, Thwomp Pull: two halves side by side, the pole between them, and the Thwomps past 4:3. Each half widened to
-//   the window's side (split_scenes) showed white past where its blue sky, a 2D picture, ends at 4:3's edge, and under
-//   it the backs of the course's snow walls, a dark grid, and a snow mound up against the camera. Zoomed, each half's
-//   sky stayed at its 4:3 size.
-// - 0x0F, Picking Panic: a team's half above the other's, and past 4:3 the tree's branches and the players' lines.
-//   Each half widened to the window's side showed black past 4:3: the tree, the clouds and the sky behind it end at
-//   4:3's edges, and only the stripe between the halves went on. Zoomed, the halves' backdrops stayed at 4:3's size.
-// - 0x13, Log Jam: its ground and the logs on it a 2D picture of the screen's size, under a sky drawn across the
-//   window. Zoomed, black corners showed on the ground and the hills under the logs.
-// - 0x14, Slot Synch: a stage of the screen's size, and the slot machines' reels past it. Zoomed, the stage's wall
-//   stayed at 4:3's size: it is no sprite (zooming every sprite of the scene zoomed the score panels, not the wall), and
-//   what draws it is not found yet.
-// - 0x25, Awful Tower: four quarters, each a player's tower, and the ground under them past 4:3. Zoomed, the quarters'
-//   backdrops stayed at 4:3's size.
+// HUD stay inside 4:3. Each one's reason is what widening it has to solve, and what was tried.
 // - 0x4F, a board's results on the star stage, while its curtain and cannon play: the curtain is a 2D picture of the
 //   screen's size with black at its sides, and past 4:3 a player waiting for the cannon stood at the window's right
 //   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it), and a
-//   zoom of the whole overlay would cut its 3D: the curtain and cannon need a zoom of their own.
+//   zoom of the whole overlay would cut its 3D: the curtain and cannon need a zoom of their own. The scene plays only at
+//   a board's end, from that board's state: loaded on its own, to play it zoomed, the game crashed.
 // - 0x58, the boot logos: the Nintendo 64, Nintendo and Hudson Soft logos before the opening are each a 2D picture of
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
 //   as the window is. Held, the black past 4:3 goes on from the black around the logos, so a wide window shows the
