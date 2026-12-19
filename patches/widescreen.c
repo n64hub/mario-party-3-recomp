@@ -264,7 +264,7 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
 //   as the window is. Held, the black past 4:3 goes on from the black around the logos, so a wide window shows the
 //   logos as the console does on a black screen; zoomed, they would only grow.
-static const u8 overlays_4x3[] = { 0x08, 0x0B, 0x0F, 0x13, 0x14, 0x25, 0x2B, 0x31, 0x3B, 0x4F, 0x58 };
+static const u8 overlays_4x3[] = { 0x4F, 0x58 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -349,6 +349,8 @@ static const ShortScene zoomed_scenes[] = {
     { 0x16, 1.78f }, { 0x1D, 1.45f }, { 0x1E, 1.45f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x34, 1.78f },
     { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f }, { 0x45, 1.78f }, { 0x6C, 1.55f },
     { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f }, { 0x7A, 1.78f },
+    { 0x08, 1.78f }, { 0x0B, 1.55f }, { 0x0F, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x25, 1.78f },
+    { 0x2B, 1.6f }, { 0x31, 1.78f }, { 0x3B, 1.78f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
@@ -367,7 +369,7 @@ typedef struct {
     u8 line;
 } SceneCentre;
 
-static const SceneCentre zoom_centres[] = { { 0x06, 180 }, { 0x11, 160 }, { 0x38, 164 } };
+static const SceneCentre zoom_centres[] = { { 0x06, 180 }, { 0x11, 160 }, { 0x38, 164 }, { 0x2B, 210 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
