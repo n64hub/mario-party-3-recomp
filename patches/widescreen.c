@@ -27,6 +27,12 @@ f32 mp_hud_share(void);
 s32 recomp_bg_zoom_2d(void);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_centre(s32 line);
+void recomp_hud_picture_sides(s32 sides);
+
+// What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
+// the screen with its edges carried out to the window's.
+#define SIDES_BLACK 0
+#define SIDES_CARRIED 1
 
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
@@ -357,8 +363,9 @@ typedef struct {
 // - 0x45, Game Guy's Sweet Surprise, 1.78: the curtain's top and the stage's front edge with its lights.
 // - 0x6C to 0x6F, Story Mode's scenes, 1.55: the sky's top and the grass's front; the star's eyes stay in view at its
 //   highest.
-// - 0x7A, the opening and the title, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside
-//   the screen's edges, is zoomed with it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides.
+// - 0x7A, the opening, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside the screen's
+//   edges, is zoomed with it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides. The title, the same overlay's
+//   other entry, is not zoomed (widescreen_title, below).
 static const ShortScene zoomed_scenes[] = {
     { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
@@ -493,6 +500,31 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     camera_view_split_right_bare(overlay == 0x33);
+    recomp_hud_picture_sides(SIDES_BLACK);
     board_back_scene_widest(widest);
     recomp_picture_overscan(edges[0], edges[1], edges[2], edges[3]);
+}
+
+// The title, overlay 0x7A's title entry (opTitleObjectSetup; the opening is its other, opDemoObjectSetup), is drawn
+// at 4:3 whatever 2D Backgrounds says, its picture's edges carried out to the window's sides (the engine's src/hud.cpp,
+// as Mario Party's title's are). Its picture is the screen's size, the characters to its top and the copyright line
+// to its bottom, and zoomed with the opening to 1.78 it lost both. Each load of the overlay runs widescreen_overlay
+// first, so the opening, entered anew after the title, is zoomed again.
+void opObjectInit(void);
+void opTitleCreate(void);
+
+static void widescreen_title(void) {
+    scene_zoomed = 0.0f;
+    recomp_hud_scene_zoom(0.0f);
+    scene_centre_y = SPLIT_H * 2;
+    recomp_hud_scene_centre(0);
+    recomp_hud_picture_sides(SIDES_CARRIED);
+    board_back_scene_widest(4.0f / 3.0f);
+}
+
+RECOMP_PATCH void opTitleObjectSetup(void) {
+    opObjectInit();
+    // @recomp The title at 4:3 with its edges carried to the window's sides, not zoomed as the opening is.
+    widescreen_title();
+    opTitleCreate();
 }
