@@ -25,7 +25,9 @@
 // (lib/mario-party-engine's src/aspect_ratio.cpp gives its width), so it stops short of the edge by as much of the
 // map as the window shows past 4:3, and all a 4:3 picture showed there is still on screen. A map narrower than the
 // picture keeps its camera in its middle, with black at both sides. The window's shape moving the camera is the one
-// part online play changes (map_past_4x3 says how). Everything else is the game's as it was.
+// part online play changes (map_past_4x3 says how). A tile in a bank (D_8010345C, which Mario Party 3 never sets) is
+// read from the bank's own bytes, as Mario Party 2 does, so a Mario Party 2 board in Mario Party Trinity animates by
+// them. Everything else is the game's as it was.
 
 #include "patches.h"
 #include "game/board.h"
@@ -52,10 +54,13 @@ typedef struct {
     s32 unkC;
 } MapSize;
 
+// A bank: another picture of some of the map's tiles (Mario Party 2's background animations, its 80053AA0's): its
+// count of tiles plus one, each tile's number on the map (tile_index's), and where each one's bytes start in the ROM,
+// the tile's number first, then its compressed picture, one more for where the last one ends.
 typedef struct {
     s32 unk_00;
     s32* unk_04;
-    char pad08[4];
+    u32* rom;
 } TileBank;
 
 extern MapSize* D_80101248_shared_board;
@@ -245,6 +250,7 @@ static OverlayBgEntry* tile_slot(u16 tile, s32 games) {
     s32 free_index = 0;
     u16 index;
     u16 bank = 0;
+    s32 banked = 0;
     s32 in_flight = 0;
     s32 i;
 
@@ -252,6 +258,7 @@ static OverlayBgEntry* tile_slot(u16 tile, s32 games) {
         for (i = 0; i < D_80103464_shared_board[D_80103460_shared_board].unk_00 - 1; i++) {
             if (tile == D_80103464_shared_board[D_80103460_shared_board].unk_04[i]) {
                 bank = D_8010345C_shared_board;
+                banked = i;
             }
         }
     }
@@ -274,6 +281,14 @@ static OverlayBgEntry* tile_slot(u16 tile, s32 games) {
     index = tile + 1;
     free_slot->romAddr = D_80102DB8_shared_board + D_80101244_shared_board[index];
     free_slot->compressedSize = D_80101244_shared_board[index + 1] - D_80101244_shared_board[index];
+    // @recomp A bank's tile is read from the bank, past its number, as Mario Party 2 does (its 800518B8, by 80053EB0
+    // and 80053EEC). The game kept the bank's slot apart from the map's tile but read the map's: Mario Party 3 never
+    // sets a bank, and Mario Party Trinity's Mario Party 2 boards do, for their background animations.
+    if (bank != 0) {
+        u32* rom = D_80103464_shared_board[D_80103460_shared_board].rom;
+        free_slot->romAddr = rom[banked] + 4;
+        free_slot->compressedSize = rom[banked + 1] - rom[banked] - 4;
+    }
     // @recomp A slot past the game's has its own buffer for them, and a tile past 4:3 takes the heap only while few
     // are on their way there.
     if (free_index >= GAME_SLOTS) {
