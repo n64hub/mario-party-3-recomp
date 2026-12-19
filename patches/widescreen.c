@@ -239,8 +239,8 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // - 0x4F, a board's results on the star stage, while its curtain and cannon play: the curtain is a 2D picture of the
 //   screen's size with black at its sides, and past 4:3 a player waiting for the cannon stood at the window's right
 //   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it), and a
-//   zoom of the whole overlay would cut its 3D: the curtain and cannon need a zoom of their own. The scene plays only at
-//   a board's end, from that board's state: loaded on its own, to play it zoomed, the game crashed.
+//   zoom of the whole overlay would cut its 3D: the curtain and cannon need a zoom of their own. The scene plays only
+//   at a board's end, from that board's state: loaded on its own, to play it zoomed, the game crashed.
 // - 0x58, the boot logos: the Nintendo 64, Nintendo and Hudson Soft logos before the opening are each a 2D picture of
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
 //   as the window is. Held, the black past 4:3 goes on from the black around the logos, so a wide window shows the
@@ -298,12 +298,25 @@ typedef struct {
 // - 0x07, Ridiculous Relay, 1.5: the blue band at the course's top and the waves at its bottom; the racers in the sky,
 //   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
 //   top.
+// - 0x08, Thwomp Pull, 1.78: the sky over each half's course and the snow at its front; the pole between the halves and
+//   its score stay in view. Each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull and
+//   func_801089B4_thwomp_pull) is zoomed with its 3D, and each half's 3D cut at the window's side and the screen's
+//   middle as a widened split screen's (func_800127C4_main): its sky had stayed at 4:3's size, and its 3D stopped at
+//   4:3's sides.
+// - 0x09, River Raiders, 1.78: the river's banks at the top and bottom.
 // - 0x0B, Eatsa Pizza, 1.55: the table's edges over and under the plate. The pizza is two 2D pictures, each half the
 //   screen's width, which the engine zooms as pieces of the scene's picture: left as a picture as wide as the screen
 //   is drawn behind a scene, a 32:9 window drew each half out to its side, about twice as wide as the zoomed scene.
-// - 0x09, River Raiders, 1.78: the river's banks at the top and bottom.
+// - 0x0F, Picking Panic, 1.78: the top of the upper team's tree and the bottom of the lower team's. The halves' scenes
+//   are zoomed by the hooks on func_80107A48_picking_panic and func_80109C00_picking_panic, but for each team's fruit
+//   counter (us.toml), which stays at its place: zoomed, the upper half's went up past the window's top, cut in half.
 // - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
 // - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it.
+// - 0x13, Log Jam, 1.78: the sky's top and the grass's front. The hills and the grass are pictures the screen's width
+//   drawn in triangles, which the engine zooms by their own place and scales (us.toml's sprite hook,
+//   mp_hud_sprite_zoom_fields): left at 4:3's size, black corners showed under the zoomed sky.
+// - 0x14, Slot Synch, 1.78: the sky over the stands and the stage's front; the score panels and the slots stay in view.
+//   The stage's wall is drawn in triangles, zoomed as Log Jam's hills are.
 // - 0x16, Toadstool Titan: its room, a picture of the screen's size func_8010AD8C_toadstool_titan draws in rectangles of
 //   its own, and past 4:3 the crowd of Marios coming into it, which the zoom keeps out of view as 4:3 does. At 1.78 the
 //   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
@@ -313,18 +326,23 @@ typedef struct {
 //   room and the cards for the things to put back stand in the band 1.78 would cut.
 // - 0x1E, Picture Imperfect, 1.45: the picture's top and bottom borders; its panels and ! buttons and the brick base
 //   with its pipes are in the band 1.78 would cut.
+// - 0x25, Awful Tower, 1.78: the tops and bottoms of the quarters' towers. Each quarter's trees (us.toml's hooks on
+//   func_80107858_awful_tower) are zoomed with its 3D, and its 3D cut as a widened split screen's, as Thwomp Pull's
+//   halves are.
 // - 0x27, Pipe Cleaners, 1.55: the tiled wall's top and bottom bands; the players' A and B pads at the top and bottom
 //   are in the band 1.78 would cut.
 // - 0x2A, Stacked Deck, 1.78: the carpet's far band, the tops of its three ? marks, and its near edge.
-// - 0x2B, Three Door Monty, 1.6: the brick wall's top over the doors' button signs, and a strip of the cobbles' front.
+// - 0x2B, Three Door Monty, 1.55 about line 140 (zoom_centres): the brick wall's top over the doors' button signs, and
+//   a strip of the cobbles' front under the players. The signs, which say which button opens which door, stay whole:
+//   1.6 about line 210 cut them in half.
 //   The wall, drawn in strips of its own (us.toml's wide strips hooks), is zoomed with the scene (the engine's
 //   mp_hud_wide_strips_picture_start): stretched to the window's sides as a wide strips picture is, it grew about twice
 //   as much as the players at 32:9, only the middle door in view, and the moat under the doors went black at 16:9.
-// - 0x34, Bowser Toss, 1.78: the top half's sky and the bottom half's ground under its pipe. Its end wipes in bands 24
-//   lines apart, drawn where the game puts them.
 // - 0x31, Vine With Me, 1.78: the top of the upper team's jungle and the bottom of the lower team's; the band between
 //   the views, its players' heads and the goal stay in view, and each view's vines and Piranha Plants are zoomed with
 //   it.
+// - 0x34, Bowser Toss, 1.78: the top half's sky and the bottom half's ground under its pipe. Its end wipes in bands 24
+//   lines apart, drawn where the game puts them.
 // - 0x38, Crowd Cover, 1.62 about line 164 (zoom_centres): the desk over the paper and under it; the players and the
 //   Toads' cards at the paper's bottom stay whole.
 // - 0x39, Tick Tock Hop, 1.78: the clock's wooden case over and under its face.
@@ -340,23 +358,25 @@ typedef struct {
 // - 0x7A, the opening and the title, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside
 //   the screen's edges, is zoomed with it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides.
 static const ShortScene zoomed_scenes[] = {
-    { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x09, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f },
-    { 0x16, 1.78f }, { 0x1D, 1.45f }, { 0x1E, 1.45f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x34, 1.78f },
-    { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f }, { 0x45, 1.78f }, { 0x6C, 1.55f },
-    { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f }, { 0x7A, 1.78f },
-    { 0x08, 1.78f }, { 0x0B, 1.55f }, { 0x0F, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x25, 1.78f },
-    { 0x2B, 1.6f }, { 0x31, 1.78f }, { 0x3B, 1.78f },
+    { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
+    { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
+    { 0x1D, 1.45f }, { 0x1E, 1.45f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
+    { 0x31, 1.78f }, { 0x34, 1.78f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f },
+    { 0x43, 1.78f }, { 0x45, 1.78f }, { 0x6C, 1.55f }, { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f },
+    { 0x7A, 1.78f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
-// stay in view is nearer its bottom than its top: that line stays where it is, and the zoom cuts as much less off the
-// bottom, as much more off the top (recomp_hud_scene_centre). Zoomed by z (the widest over 4:3) about line c, the
+// stay in view is nearer one edge than the other: that line stays where it is, and the zoom cuts less off the side
+// it is nearer, more off the other (recomp_hud_scene_centre). Zoomed by z (the widest over 4:3) about line c, the
 // window shows lines c - c / z to c + (240 - c) / z; to show lines a to b, c is a * z / (z - 1), b following from it.
 // - 0x06, Hide and Sneak: the tray the players' buttons sit in, on lines 197 to 223, under the hiding places, the rock's
 //   top at 33. About line 180, 1.78 shows lines 45 to 225: the tray whole and the hiding places with their markers.
 //   About line 135 it showed 34 to 214, the tray's icons cut off at the window's bottom.
 // - 0x11, Puddle Paddle: the players' rafts down to the sand board's bottom. About line 160, 1.55 shows lines 22 to
 //   229.
+// - 0x2B, Three Door Monty: the doors' button signs from line 24, and the players' feet down to 212. About line 140,
+//   1.55 shows lines 20 to 226; about line 210, 1.6 showed 35 to 235, the signs cut in half.
 // - 0x38, Crowd Cover: the players at the paper's bottom corners and the Toads' cards between them, down to line 224,
 //   the crowd of Toads over the paper from 30. About line 164, 1.62 shows lines 29 to 227.
 typedef struct {
@@ -364,7 +384,7 @@ typedef struct {
     u8 line;
 } SceneCentre;
 
-static const SceneCentre zoom_centres[] = { { 0x06, 180 }, { 0x11, 160 }, { 0x38, 164 }, { 0x2B, 210 } };
+static const SceneCentre zoom_centres[] = { { 0x06, 180 }, { 0x11, 160 }, { 0x2B, 140 }, { 0x38, 164 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
