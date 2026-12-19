@@ -1,0 +1,177 @@
+diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
+index 438ca61..446ad17 100644
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -3,6 +3,7 @@
+ //
+ 
+ #include "rt64_framebuffer_renderer.h"
++#include <cstdlib>
+ 
+ #include "../include/rt64_extended_gbi.h"
+ 
+@@ -181,6 +182,7 @@ namespace RT64 {
+         frameParams.frameCount = 0;
+         frameParams.viewUbershaders = false;
+         frameParams.ditherNoiseStrength = 1.0f;
++        frameParams.consoleGrain = 0.0f;
+ 
+         shaderUploader = std::make_unique<BufferUploader>(worker->device);
+         descCommonSet = std::make_unique<FramebufferRendererDescriptorCommonSet>(shaderLibrary->samplerLibrary, worker->device->getCapabilities().raytracing, worker->device);
+@@ -210,6 +212,10 @@ namespace RT64 {
+         rspSmoothNormalVector.clear();
+         frameParams.viewUbershaders = ubershadersVisible;
+         frameParams.ditherNoiseStrength = ditherNoiseStrength;
++
++        // Console grain, a prototype (bot card 17975226320390000): RT64_CONSOLE_GRAIN=<strength>, read once, 0 or unset off.
++        static const float ConsoleGrain = []() { const char *v = getenv("RT64_CONSOLE_GRAIN"); return (v != nullptr) ? std::max(float(atof(v)), 0.0f) : 0.0f; }();
++        frameParams.consoleGrain = ConsoleGrain;
+         framebufferCount = 0;
+ 
+         // Create dummy color target if it hasn't been created yet.
+@@ -748,14 +754,15 @@ namespace RT64 {
+ 
+                 // Simulate dither noise.
+                 if (triangles.postBlendDitherNoise) {
++                    const bool depth = triangles.postBlendDitherNoiseDepth;
+                     if (triangles.postBlendDitherNoiseNegative) {
+-                        worker->commandList->setPipeline(postBlendDitherNoiseSubNegativePipeline);
++                        worker->commandList->setPipeline(depth ? postBlendDitherNoiseDepthPipelines[2] : postBlendDitherNoiseSubNegativePipeline);
+                     }
+                     else {
+-                        worker->commandList->setPipeline(postBlendDitherNoiseAddPipeline);
++                        worker->commandList->setPipeline(depth ? postBlendDitherNoiseDepthPipelines[0] : postBlendDitherNoiseAddPipeline);
+                         drawCallTriangles(drawCall);
+ 
+-                        worker->commandList->setPipeline(postBlendDitherNoiseSubPipeline);
++                        worker->commandList->setPipeline(depth ? postBlendDitherNoiseDepthPipelines[1] : postBlendDitherNoiseSubPipeline);
+                     }
+ 
+                     drawCallTriangles(drawCall);
+@@ -1593,6 +1600,9 @@ namespace RT64 {
+         postBlendDitherNoiseAddPipeline = rasterShaderUber->postBlendDitherNoiseAddPipeline.get();
+         postBlendDitherNoiseSubPipeline = rasterShaderUber->postBlendDitherNoiseSubPipeline.get();
+         postBlendDitherNoiseSubNegativePipeline = rasterShaderUber->postBlendDitherNoiseSubNegativePipeline.get();
++        for (int i = 0; i < 3; i++) {
++            postBlendDitherNoiseDepthPipelines[i] = rasterShaderUber->postBlendDitherNoiseDepthPipelines[i].get();
++        }
+ 
+         // Make a new render target draw call.
+         RenderTargetDrawCall &targetDrawCall = framebuffer.renderTargetDrawCall;
+@@ -2042,6 +2052,7 @@ namespace RT64 {
+                         triangles.faceCount = p.drawsNothing ? 0 : call.callDesc.triangleCount;
+                         triangles.vertexTestZ = (vertexTestZCallIndex >= 0);
+                         triangles.postBlendDitherNoise = false;
++                        triangles.postBlendDitherNoiseDepth = false;
+ 
+                         float invRatioScale = 1.0f / aspectRatioScale;
+                         float horizontalMisalignment = 0.0f;
+@@ -2202,7 +2213,9 @@ namespace RT64 {
+                             if (p.postBlendNoise) {
+                                 // Indicate if post blend dither noise should be applied.
+                                 bool rgbDitherNoise = (call.shaderDesc.otherMode.rgbDither() == G_CD_NOISE);
+-                                triangles.postBlendDitherNoise = rgbDitherNoise && !call.shaderDesc.otherMode.zCmp() && !call.shaderDesc.otherMode.zUpd();
++                                const bool depthTested = call.shaderDesc.otherMode.zCmp() || call.shaderDesc.otherMode.zUpd();
++                                triangles.postBlendDitherNoise = rgbDitherNoise && (!depthTested || (frameParams.consoleGrain > 0.0f));
++                                triangles.postBlendDitherNoiseDepth = depthTested;
+                                 triangles.postBlendDitherNoiseNegative = p.postBlendNoiseNegative;
+                             }
+ 
+diff --git a/src/render/rt64_framebuffer_renderer.h b/src/render/rt64_framebuffer_renderer.h
+index eb606c1..1065dc7 100644
+--- a/src/render/rt64_framebuffer_renderer.h
++++ b/src/render/rt64_framebuffer_renderer.h
+@@ -87,6 +87,7 @@ namespace RT64 {
+         RenderPipeline *postBlendDitherNoiseAddPipeline = nullptr;
+         RenderPipeline *postBlendDitherNoiseSubPipeline = nullptr;
+         RenderPipeline *postBlendDitherNoiseSubNegativePipeline = nullptr;
++        RenderPipeline *postBlendDitherNoiseDepthPipelines[3] = {};
+         std::unique_ptr<FramebufferRendererDescriptorCommonSet> descCommonSet;
+         std::unique_ptr<FramebufferRendererDescriptorTextureSet> descTextureSet;
+         std::unique_ptr<RenderTexture> dummyColorTarget;
+diff --git a/src/render/rt64_framebuffer_renderer_call.h b/src/render/rt64_framebuffer_renderer_call.h
+index 129d16f..275110f 100644
+--- a/src/render/rt64_framebuffer_renderer_call.h
++++ b/src/render/rt64_framebuffer_renderer_call.h
+@@ -77,6 +77,7 @@ namespace RT64 {
+                 bool vertexTestZ : 1;
+                 bool postBlendDitherNoise : 1;
+                 bool postBlendDitherNoiseNegative : 1;
++                bool postBlendDitherNoiseDepth : 1;
+             } triangles;
+ 
+             struct {
+diff --git a/src/render/rt64_raster_shader.cpp b/src/render/rt64_raster_shader.cpp
+index e7a0578..9c264f8 100644
+--- a/src/render/rt64_raster_shader.cpp
++++ b/src/render/rt64_raster_shader.cpp
+@@ -751,6 +751,20 @@ namespace RT64 {
+ 
+         postBlendDesc.pixelShader = postBlendSubNegativePixelShader.get();
+         postBlendDitherNoiseSubNegativePipeline = device->createGraphicsPipeline(postBlendDesc);
++
++        // The same three for a depth-tested draw (console grain): only where the draw itself passed its depth test, its
++        // own depth or nearer, writing none.
++        postBlendDesc.depthEnabled = true;
++        postBlendDesc.depthWriteEnabled = false;
++        postBlendDesc.depthFunction = RenderComparisonFunction::LESS_EQUAL;
++        postBlendDesc.pixelShader = postBlendAddPixelShader.get();
++        targetBlend.blendOp = RenderBlendOperation::ADD;
++        postBlendDitherNoiseDepthPipelines[0] = device->createGraphicsPipeline(postBlendDesc);
++        postBlendDesc.pixelShader = postBlendSubPixelShader.get();
++        targetBlend.blendOp = RenderBlendOperation::REV_SUBTRACT;
++        postBlendDitherNoiseDepthPipelines[1] = device->createGraphicsPipeline(postBlendDesc);
++        postBlendDesc.pixelShader = postBlendSubNegativePixelShader.get();
++        postBlendDitherNoiseDepthPipelines[2] = device->createGraphicsPipeline(postBlendDesc);
+     }
+ 
+     RasterShaderUber::~RasterShaderUber() {
+diff --git a/src/render/rt64_raster_shader.h b/src/render/rt64_raster_shader.h
+index c17d089..f5dfbe0 100644
+--- a/src/render/rt64_raster_shader.h
++++ b/src/render/rt64_raster_shader.h
+@@ -117,6 +117,7 @@ namespace RT64 {
+         std::unique_ptr<RenderPipeline> postBlendDitherNoiseAddPipeline;
+         std::unique_ptr<RenderPipeline> postBlendDitherNoiseSubPipeline;
+         std::unique_ptr<RenderPipeline> postBlendDitherNoiseSubNegativePipeline;
++        std::unique_ptr<RenderPipeline> postBlendDitherNoiseDepthPipelines[3];
+         std::mutex firstPipelineMutex;
+         std::condition_variable firstPipelineCondition;
+         bool pipelinesCreated = false;
+diff --git a/src/shaders/PostBlendDitherNoisePS.hlsl b/src/shaders/PostBlendDitherNoisePS.hlsl
+index a90aeb0..fa1606e 100644
+--- a/src/shaders/PostBlendDitherNoisePS.hlsl
++++ b/src/shaders/PostBlendDitherNoisePS.hlsl
+@@ -25,8 +25,16 @@ void PSMain(
+     gRenderIndex = vertexRenderIndex;
+ #endif
+     int2 pixelPosSeed = floor(vertexPosition.xy);
+-    uint randomSeed = initRand(FrParams.frameCount, RENDER_INDEX * (pixelPosSeed.y * 65536 + pixelPosSeed.x), 16);
+-    const float Range = (7.0f * FrParams.ditherNoiseStrength) / 255.0f;
++    float Range = (7.0f * FrParams.ditherNoiseStrength) / 255.0f;
++    if (FrParams.consoleGrain > 0.0f) {
++        // Console grain: one value per native pixel, on the native grid RasterPS aligns texels to.
++        float2 alignedPos = floor(vertexPosition.xy) + float2(FbParams.horizontalMisalignment, 0.0f);
++        pixelPosSeed = int2(floor(alignedPos / max(FbParams.resolutionScale.yy, 1.0f)));
++        Range *= FrParams.consoleGrain;
++    }
++
++    uint pixelSeed = uint(pixelPosSeed.y * 65536 + pixelPosSeed.x);
++    uint randomSeed = (FrParams.consoleGrain > 0.0f) ? initRand(FrParams.frameCount ^ (RENDER_INDEX * 0x9E3779B9u), pixelSeed, 16) : initRand(FrParams.frameCount, RENDER_INDEX * pixelSeed, 16);
+     resultColor.r = nextRand(randomSeed) * Range;
+     resultColor.g = nextRand(randomSeed) * Range;
+     resultColor.b = nextRand(randomSeed) * Range;
+diff --git a/src/shared/rt64_frame_params.h b/src/shared/rt64_frame_params.h
+index 2e62aaf..fae6523 100644
+--- a/src/shared/rt64_frame_params.h
++++ b/src/shared/rt64_frame_params.h
+@@ -13,6 +13,9 @@ namespace interop {
+         uint frameCount;
+         uint viewUbershaders;
+         float ditherNoiseStrength;
++        // Console grain (RT64_CONSOLE_GRAIN, a prototype): 0 off, else the noise is one value per native pixel, this times
++        // the console's range, and depth-tested draws get it too.
++        float consoleGrain;
+     };
+ #ifdef HLSL_CPU
+ };
