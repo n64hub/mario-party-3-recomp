@@ -93,6 +93,8 @@
 00404241 00000cff fcffffff fffdf2f9 0003dc0b
 # Recorded by tools/record_shaders.sh --add at main 45e9db7, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
+# Missed by plays of chrome main 7e96e59e76da6db39c27c8d6d04233638853a71c, firefox main db7beb1.
+0c087009 00000cff fcffffff fffcf279 0003540b
 section chilly
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
