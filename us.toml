@@ -145,10 +145,13 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 # In Ridiculous Relay and Picture Imperfect (omovl 0x07 and 0x1E), whose scenes are zoomed whole in a wide window
 # (patches/widescreen.c's zoomed_scenes), the sprites drawn here are pieces of the scene's picture, its course and its
 # panels, and go to mp_hud_sprite_behind: zoomed with the scene, not left at 4:3's places as the HUD is.
+# A sprite the engine zooms with a scene zoomed whole that is drawn in triangles (bit 0x40000000 of its flags at 0x24),
+# not texture rectangles, goes to mp_hud_sprite_zoom_fields with its x and y (floats at 0x4 and 0x8) and its scales
+# (0x18 and 0x1C), which the engine zooms for its draw and puts back at its end: Log Jam's hills and grass.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E)) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E)) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -577,25 +580,28 @@ text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); v
 # the frames between whole columns slid most of their width, the dark behind them showing. mp_hud_uncut_split, from
 # the start hooks, draws the lower half's strips with their tiles' other mirror bit, which draws the same, so RT64
 # pairs each half's only with its own.
+# In a wide window at 2D Backgrounds' Zoom to Fill both spans are zoomed with the scene's 3D (patches/widescreen.c's
+# zoomed_scenes) by mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end, from the same hooks, outside the uncut
+# span. At Original, or in a scene not zoomed, the two do nothing.
 [[patches.hook]]
 func = "func_801087BC_vine_with_me"
 before_vram = 0x801087BC
-text = "{ void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x801087BC, 121); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x801087BC); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x801087BC, 121); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x801087BC); }"
 
 [[patches.hook]]
 func = "func_801087BC_vine_with_me"
 before_vram = 0x8010ADA8
-text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x801087BC); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x801087BC); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_8010ADB0_vine_with_me"
 before_vram = 0x8010ADB0
-text = "{ void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x8010ADB0, 121); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x8010ADB0, 121); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_8010ADB0_vine_with_me"
 before_vram = 0x8010CEA0
-text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 # Toadstool Titan's zoom on its winner drawn where the game puts it, as Vine With Me's is above. Its room is a picture,
 # not 3D: func_8010AD8C_toadstool_titan(left, top, right, bottom) draws the part of it inside that rectangle of the
@@ -636,15 +642,18 @@ text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { u
 # (mp_hud_spanned_start and mp_hud_spanned_end), from the same two hooks: it loads texels past a picture's edge, and
 # with Texture Filtering at Original a high resolution filtered one into a thin line down the bushes at the left of
 # the winners' screen. Its sky and canopy strips, each loaded a texel into the next, are joins and are left whole.
+# In a wide window at 2D Backgrounds' Zoom to Fill both spans are zoomed with the scene's 3D (patches/widescreen.c's
+# zoomed_scenes) by mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end, from the same hooks, as Vine With Me's
+# are; the fruit counters func_80109C00_picking_panic draws are left out of the zoom (below).
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80107A48
-text = "{ union { uint32_t u; float f; } split; split.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x80107A48, (int32_t)(split.f * 240.0f)); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); union { uint32_t u; float f; } split; split.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x80107A48, (int32_t)(split.f * 240.0f)); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); mp_hud_spanned_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_80107A48_picking_panic"
 before_vram = 0x80109BF8
-text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 # func_80106800_messy_memory(gfx) draws the four players' glove cursors as texture rectangles in its own code, through
 # the display list pointer at gfx: each glove a picture 32 texels square, its tile sized 33 texels each way (0 to 32),
@@ -667,12 +676,12 @@ text = "{ void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); }"
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x80109C00
-text = "{ union { uint32_t u; float f; } split; split.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x80109C00, (int32_t)(split.f * 240.0f)); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); union { uint32_t u; float f; } split; split.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010EF78); void mp_hud_uncut_split(uint8_t*, uint32_t, int32_t); mp_hud_uncut_split(rdram, 0x80109C00, (int32_t)(split.f * 240.0f)); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x8010B114
-text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80109C00); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 # Chance Time's machine drawn without lines as it drops in (lib/mario-party-engine/src/hud.cpp, mp_hud_loaded_start
 # and mp_hud_loaded_end). func_8010C994_chancetime(gfx) draws it through the display list's pointer at gfx (a0), 172
@@ -1247,3 +1256,53 @@ text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture
 func = "func_80108DE8_ridiculous_relay"
 before_vram = 0x8010AE44
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+# Thwomp Pull's (omovl 0x08) and Awful Tower's (0x25) backdrops, the halves' sky and the quarters' trees, which
+# func_80107FF4_thwomp_pull, func_801089B4_thwomp_pull and func_80107858_awful_tower draw as rectangles in their own
+# code, are zoomed with their 3D the same way: a hook at each one's start and one at its return. Left out, each half's
+# and quarter's backdrop stayed at its 4:3 size inside the zoomed 3D.
+[[patches.hook]]
+func = "func_80107FF4_thwomp_pull"
+before_vram = 0x80107FF4
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+[[patches.hook]]
+func = "func_80107FF4_thwomp_pull"
+before_vram = 0x801089AC
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+[[patches.hook]]
+func = "func_801089B4_thwomp_pull"
+before_vram = 0x801089B4
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+[[patches.hook]]
+func = "func_801089B4_thwomp_pull"
+before_vram = 0x80109744
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+[[patches.hook]]
+func = "func_80107858_awful_tower"
+before_vram = 0x80107858
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+[[patches.hook]]
+func = "func_80107858_awful_tower"
+before_vram = 0x80108878
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+# Picking Panic's fruit counters, a box in each half's top right, are the HUD. func_80109C00_picking_panic draws the
+# boxes in its loop from 0x8010A0B8 to 0x8010A358 (each half's scissor, then the box), and the cherry and count in each
+# in its loop from 0x8010A4E0 to 0x8010ACE0. The zoomed picture ends before the first (0x8010A050) and starts again
+# after the second (0x8010ACE8), so the counters stay at 4:3's places, whole. Zoomed with the scene, the upper half's
+# went up past the top of the window, cut in half; restarted between the loops, the cherry and count were zoomed away
+# from their boxes, cut at the window's top.
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x8010A050
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x8010ACE8
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
