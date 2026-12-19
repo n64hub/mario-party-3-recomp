@@ -1,5 +1,5 @@
 diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
-index 438ca61..446ad17 100644
+index 438ca61..1bec563 100644
 --- a/src/render/rt64_framebuffer_renderer.cpp
 +++ b/src/render/rt64_framebuffer_renderer.cpp
 @@ -3,6 +3,7 @@
@@ -66,17 +66,39 @@ index 438ca61..446ad17 100644
  
                          float invRatioScale = 1.0f / aspectRatioScale;
                          float horizontalMisalignment = 0.0f;
-@@ -2202,7 +2213,9 @@ namespace RT64 {
+@@ -2202,7 +2213,12 @@ namespace RT64 {
                              if (p.postBlendNoise) {
                                  // Indicate if post blend dither noise should be applied.
                                  bool rgbDitherNoise = (call.shaderDesc.otherMode.rgbDither() == G_CD_NOISE);
 -                                triangles.postBlendDitherNoise = rgbDitherNoise && !call.shaderDesc.otherMode.zCmp() && !call.shaderDesc.otherMode.zUpd();
-+                                const bool depthTested = call.shaderDesc.otherMode.zCmp() || call.shaderDesc.otherMode.zUpd();
-+                                triangles.postBlendDitherNoise = rgbDitherNoise && (!depthTested || (frameParams.consoleGrain > 0.0f));
-+                                triangles.postBlendDitherNoiseDepth = depthTested;
++                                // Depth-tested as the draw itself is (getPipeline's test, above): its noise passes then cover what it drew.
++                                const bool depthTested = (call.shaderDesc.otherMode.cycleType() != G_CYC_COPY) && call.shaderDesc.otherMode.zCmp() && (call.shaderDesc.otherMode.zMode() != ZMODE_DEC);
++                                // Off, exactly as before: only rects that neither test nor write depth.
++                                const bool upstreamNoise = !call.shaderDesc.otherMode.zCmp() && !call.shaderDesc.otherMode.zUpd();
++                                triangles.postBlendDitherNoise = rgbDitherNoise && ((frameParams.consoleGrain > 0.0f) || upstreamNoise);
++                                triangles.postBlendDitherNoiseDepth = depthTested && (frameParams.consoleGrain > 0.0f);
                                  triangles.postBlendDitherNoiseNegative = p.postBlendNoiseNegative;
                              }
  
+@@ -2218,6 +2234,18 @@ namespace RT64 {
+                             break;
+                         }
+ 
++                        // Console grain: the RDP dithers every draw whose rgbDither is noise, the 3D ones (perspective,
++                        // orthographic, raw triangles) as much as the rects above, so with it on they get the noise
++                        // passes too, depth-tested ones through the pipelines that test depth.
++                        if (p.postBlendNoise && (frameParams.consoleGrain > 0.0f) && (proj.type != Projection::Type::Rectangle) &&
++                            (instanceDrawCall.type != InstanceDrawCall::Type::Unknown) && (call.shaderDesc.otherMode.rgbDither() == G_CD_NOISE))
++                        {
++                            triangles.postBlendDitherNoise = true;
++                            triangles.postBlendDitherNoiseDepth = (call.shaderDesc.otherMode.cycleType() != G_CYC_COPY) && call.shaderDesc.otherMode.zCmp() &&
++                                (call.shaderDesc.otherMode.zMode() != ZMODE_DEC);
++                            triangles.postBlendDitherNoiseNegative = p.postBlendNoiseNegative;
++                        }
++
+                         triangles.scissor = convertFixedRect(call.callDesc.scissorRect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, int32_t(horizontalMisalignment), call.callDesc.scissorLeftOrigin, call.callDesc.scissorRightOrigin);
+ 
+                         bool usesViewport = (proj.type == Projection::Type::Perspective) || (proj.type == Projection::Type::Orthographic);
 diff --git a/src/render/rt64_framebuffer_renderer.h b/src/render/rt64_framebuffer_renderer.h
 index eb606c1..1065dc7 100644
 --- a/src/render/rt64_framebuffer_renderer.h
