@@ -148,7 +148,7 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E)) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E)) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -1278,23 +1278,16 @@ func = "func_80107858_awful_tower"
 before_vram = 0x80108878
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
-# TEMP marks in Picking Panic's band function
+# Picking Panic's fruit counters, a box in each half's top right drawn in func_80109C00_picking_panic's loop from
+# 0x8010A0B8 to 0x8010A358 (each half's scissor, then the box), are the HUD: the zoomed picture ends before them
+# (0x8010A050) and starts again after (0x8010A4B0), so they stay at 4:3's places, whole. Zoomed with the scene, the
+# upper half's went up past the top of the window, cut in half.
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x8010A050
-text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 1); }"
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x8010A4B0
-text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 2); }"
-
-[[patches.hook]]
-func = "func_80109C00_picking_panic"
-before_vram = 0x8010ACEC
-text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 3); }"
-
-[[patches.hook]]
-func = "func_80109C00_picking_panic"
-before_vram = 0x8010AF8C
-text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"

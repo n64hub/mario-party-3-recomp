@@ -239,9 +239,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   the window's side (split_scenes) showed white past where its blue sky, a 2D picture, ends at 4:3's edge, and under
 //   it the backs of the course's snow walls, a dark grid, and a snow mound up against the camera. Zoomed, each half's
 //   sky stayed at its 4:3 size.
-// - 0x0B, Eatsa Pizza: the pizza, two 2D halves on a plate and table of the screen's size. Zoomed with its 3D (at
-//   1.55), 16:9 showed it right, but in a wider window the pizza's halves were drawn out to the window's sides, about
-//   twice as wide as the zoomed scene, as a picture as wide as the screen is stretched behind a scene, not zoomed with it.
 // - 0x0F, Picking Panic: a team's half above the other's, and past 4:3 the tree's branches and the players' lines.
 //   Each half widened to the window's side showed black past 4:3: the tree, the clouds and the sky behind it end at
 //   4:3's edges, and only the stripe between the halves went on. Zoomed, the halves' backdrops stayed at 4:3's size.
@@ -252,15 +249,6 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 //   what draws it is not found yet.
 // - 0x25, Awful Tower: four quarters, each a player's tower, and the ground under them past 4:3. Zoomed, the quarters'
 //   backdrops stayed at 4:3's size.
-// - 0x2B, Three Door Monty: a 2D wall of the screen's size and its three doors, the moat under them. Zoomed with its 3D
-//   (at 1.6, about line 210), 16:9 showed the moat's strip under the doors black, and 32:9 the wall zoomed about twice
-//   as much as the players, only the middle door in view.
-// - 0x31, Vine With Me: a team's view above the other's, and past 4:3 the window's sides white with its leaves. Each
-//   view widened to the window's side showed black past 4:3: the jungle's layers, its trees, plants and Piranha
-//   Plants, end at 4:3's edges, and only the vines went on past them. Zoomed, the views' jungle stayed at 4:3's size.
-// - 0x3B, Winner's Wheel: a 2D stage of the screen's size, the wheel on a star before a brick wall. Zoomed with its 3D
-//   (at 1.78), 16:9 showed it right, but at 32:9 the star behind the wheel was drawn as a red and blue ring stretched
-//   across the picture, as Eatsa Pizza's halves were.
 // - 0x4F, a board's results on the star stage, while its curtain and cannon play: the curtain is a 2D picture of the
 //   screen's size with black at its sides, and past 4:3 a player waiting for the cannon stood at the window's right
 //   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it), and a
@@ -322,6 +310,9 @@ typedef struct {
 // - 0x07, Ridiculous Relay, 1.5: the blue band at the course's top and the waves at its bottom; the racers in the sky,
 //   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
 //   top.
+// - 0x0B, Eatsa Pizza, 1.55: the table's edges over and under the plate. The pizza is two 2D pictures, each half the
+//   screen's width, which the engine zooms as pieces of the scene's picture: left as a picture as wide as the screen
+//   is drawn behind a scene, a 32:9 window drew each half out to its side, about twice as wide as the zoomed scene.
 // - 0x09, River Raiders, 1.78: the river's banks at the top and bottom.
 // - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
 // - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it.
@@ -337,11 +328,22 @@ typedef struct {
 // - 0x27, Pipe Cleaners, 1.55: the tiled wall's top and bottom bands; the players' A and B pads at the top and bottom
 //   are in the band 1.78 would cut.
 // - 0x2A, Stacked Deck, 1.78: the carpet's far band, the tops of its three ? marks, and its near edge.
+// - 0x2B, Three Door Monty, 1.6: the brick wall's top over the doors' button signs, and a strip of the cobbles' front.
+//   The wall, drawn in strips of its own (us.toml's wide strips hooks), is zoomed with the scene (the engine's
+//   mp_hud_wide_strips_picture_start): stretched to the window's sides as a wide strips picture is, it grew about twice
+//   as much as the players at 32:9, only the middle door in view, and the moat under the doors went black at 16:9.
 // - 0x34, Bowser Toss, 1.78: the top half's sky and the bottom half's ground under its pipe. Its end wipes in bands 24
 //   lines apart, drawn where the game puts them.
+// - 0x31, Vine With Me, 1.78: the top of the upper team's jungle and the bottom of the lower team's; the band between
+//   the views, its players' heads and the goal stay in view, and each view's vines and Piranha Plants are zoomed with
+//   it.
 // - 0x38, Crowd Cover, 1.62 about line 164 (zoom_centres): the desk over the paper and under it; the players and the
 //   Toads' cards at the paper's bottom stay whole.
 // - 0x39, Tick Tock Hop, 1.78: the clock's wooden case over and under its face.
+// - 0x3B, Winner's Wheel, 1.78: the brick wall's top and the checkered floor's front, the player's button cut at its
+//   base. The star behind the wheel, a picture the game draws through a viewport of its own that grows as it zooms
+//   out (mp_hud_view_picture_start), is zoomed with the scene: left as RT64 draws it, a 32:9 window stretched it into a
+//   ring three times as wide as it is high.
 // - 0x42, Game Guy's Roulette, 1.78: the curtain's top and the roulette table's front.
 // - 0x43, Game Guy's Lucky 7, 1.78: the curtain's top and the checkered floor's front.
 // - 0x45, Game Guy's Sweet Surprise, 1.78: the curtain's top and the stage's front edge with its lights.
