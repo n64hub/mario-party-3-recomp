@@ -188,6 +188,15 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     // a scene of split_scenes' whole screen 2 pixels short of its side or its top or bottom (split_edges, split_rows)
     // as the whole screen.
     split_rows(camera, split, left, right, &top, &bottom);
+    // @recomp A zoomed scene's piece of a split screen (camera_view_split: one at the screen's side, or with an edge on
+    // its middle) as a widened split screen's: its edges as far from the window's centre as zoomed from the screen's
+    // middle (the pieces are drawn as many times wider as the scene is zoomed, both the window's over 4:3 up to the
+    // scene's widest), and an edge at the screen's side at the window's. Zoomed and kept to the screen (zoomed_edge),
+    // Thwomp Pull's halves and Awful Tower's quarters stopped at 4:3's sides, the zoomed picture past them.
+    if ((scene_zoom() > 1.0f) && !camera_view_widened(left, right) && camera_view_split(left, right)) {
+        camera_view_split_scissor(dispList, left, top, right, bottom);
+        return;
+    }
     // @recomp A zoomed scene's scissor zoomed as its viewport is (func_80012640_main), about the same middle, an edge
     // zoomed past the screen's side at it: the opening's, 8 pixels inside the screen (the engine's INSET_*, widened only
     // while the opening was held at 4:3), cut its zoomed 3D at 4:3 short of those 8 pixels, Luigi and Peach cut off
