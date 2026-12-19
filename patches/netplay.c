@@ -51,7 +51,7 @@ extern s16 D_800D5542_main;
 #define NEVER 0xFFFFFFFFu
 
 // FlushController's calls, from boot: the same on every PC in step.
-static u32 frame;
+NETPLAY_STATE static u32 frame;
 // This PC's latest reading of each port and its error, used again on a frame no reading came in.
 static u32 last_read[PORTS];
 static u32 last_err[PORTS] = {NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER};
@@ -156,8 +156,8 @@ static s16 match_controllers(const u32* io) {
 // src/game/netplay.cpp): from its start until it is stopped, and 60 frames past its last drain or its stop (the game
 // can stop drawing the background a while, an event scene over the board, while the threads still finish tiles).
 // The game's code starts, drains and stops them, so the mask is the same on every PC.
-static u32 loader_alive[2];
-static u32 loader_seen[2] = {NEVER, NEVER};
+NETPLAY_STATE static u32 loader_alive[2];
+NETPLAY_STATE static u32 loader_seen[2] = {NEVER, NEVER};
 
 void netplay_loader_started(s32 loader) {
     loader_alive[loader] = 1;

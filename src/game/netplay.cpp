@@ -460,6 +460,9 @@ extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
 void marioparty::init_netplay() {
     mp_netplay::Hooks& h = mp_netplay::hooks();
     h.noise = noise_list();
+    // The patches' statics that are game state (NETPLAY_STATE: frame_facts.c's sound stand-ins and frame counts,
+    // netplay.c's frame and tile loaders), at 0x80801000: patches.ld's NETPLAY_STATE_SIZE.
+    h.patch_state = 0x7000;
     h.dynamic_noise = [](const uint8_t* rdram, std::vector<Range>& dynamic, uint32_t& noise_mask) {
         Mem m{rdram};
         noise_mask = frame_mask;
