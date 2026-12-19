@@ -26,9 +26,9 @@
 
 // The frame this one is, counted from boot, and the frame the facts are from: this one, or online the one the oldest of
 // every PC's reports for this frame was taken on (the facts' age, the same on every PC).
-static u32 frame_now;
-static u32 facts_from;
-static u32 facts;
+NETPLAY_STATE static u32 frame_now;
+NETPLAY_STATE static u32 facts_from;
+NETPLAY_STATE static u32 facts;
 
 #define FACT_SOUND_BUSY 1u
 #define SONG_PLAYERS 4
@@ -141,9 +141,9 @@ RECOMP_PATCH s32 func_80000DF0_main(void) {
 // So every PC answers the same. Online, the facts are from the facts' age back, and a song started or stopped inside it
 // that the sound thread had got to on one PC and not another read differently: four of Eatsa Pizza's frames parted that
 // way, and a minigame's results its music's end (D_800A1906_main), in tests of four PCs on a bad network.
-static u32 song_started[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
-static u32 song_stopped[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
-static u8 song_stopped_last[SONG_PLAYERS]; // the later of the two is the stop (both can be one frame's)
+NETPLAY_STATE static u32 song_started[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
+NETPLAY_STATE static u32 song_stopped[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
+NETPLAY_STATE static u8 song_stopped_last[SONG_PLAYERS]; // the later of the two is the stop (both can be one frame's)
 
 // From us.toml's hook in func_8000332C_main, once it has set player h's state to 3.
 void frame_facts_song_started(s32 h) {
@@ -252,14 +252,15 @@ RECOMP_PATCH void func_80105A8C_koopa(void) { cursor_sound(&D_80109414_koopa); }
 // Roulette starts its shell's spin five frames running and keeps the last stand-in, and starts the tick each time the
 // shell passes a space: the ticks filled the stand-ins a second into the spin, the game's was handed to a tick, and
 // its pitch bends and its stop as the shell rests went to the tick while the spin played on through the results.
-static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-                               -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
-static s16 sound_of[VOICES];
-static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was given for
-static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
-                               NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
+NETPLAY_STATE static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+                                             -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+NETPLAY_STATE static s16 sound_of[VOICES];
+NETPLAY_STATE static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was given for
+NETPLAY_STATE static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
+                                             NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
+                                             NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
 // With every stand-in in use, the next is taken in turn.
-static s32 next_taken;
+NETPLAY_STATE static s32 next_taken;
 
 static s32 voice_count(void) {
     s32 n = D_800A1910_main;
