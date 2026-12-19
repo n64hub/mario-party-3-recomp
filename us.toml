@@ -1277,3 +1277,24 @@ text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture
 func = "func_80107858_awful_tower"
 before_vram = 0x80108878
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+# TEMP marks in Picking Panic's band function
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x8010A050
+text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 1); }"
+
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x8010A4B0
+text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 2); }"
+
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x8010ACEC
+text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 3); }"
+
+[[patches.hook]]
+func = "func_80109C00_picking_panic"
+before_vram = 0x8010AF8C
+text = "{ void mp_hud_debug_mark(uint8_t*, gpr, int32_t); mp_hud_debug_mark(rdram, (gpr)(int32_t)0x800D1FF4, 4); }"

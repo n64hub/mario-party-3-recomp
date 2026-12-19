@@ -27,6 +27,7 @@ f32 mp_hud_share(void);
 s32 recomp_bg_zoom_2d(void);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_centre(s32 line);
+void recomp_dbg_log(s32 a, s32 b, s32 c, s32 d); // TEMP
 
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
@@ -131,6 +132,10 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     s32 view, split, left, right;
     f32 zoom = scene_zoom();
 
+    if (scene_zoomed > 0.0f) { // TEMP
+        recomp_dbg_log(camIndex, (s32)camera->screenLeft * 1000 + (s32)camera->screenRight,
+                       (s32)camera->screenTop * 1000 + (s32)camera->screenBottom, (s32)(zoom * 100));
+    }
     viewport->vp.vscale[0] = (s16)camera->screenScale.x;
     viewport->vp.vscale[1] = (s16)camera->screenScale.y;
     viewport->vp.vscale[2] = (s16)camera->screenScale.z;
