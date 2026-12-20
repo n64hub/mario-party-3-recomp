@@ -56,8 +56,8 @@ issues.
 | Locked Out (0x1A) | narrower: 1.45 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Locked+Out%22) |
 | Chip Shot Challenge (0x1B) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Chip+Shot+Challenge%22) |
 | Parasol Plummet (0x1C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Parasol+Plummet%22) |
-| Messy Memory (0x1D) | zoomed to 1.45: the room's window and its floor's front edge | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Messy+Memory%22) |
-| Picture Imperfect (0x1E) | zoomed to 1.45: the picture's top and bottom borders | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Picture+Imperfect%22) |
+| Messy Memory (0x1D) | zoomed to 1.45: the room's window and its floor's front edge | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Messy+Memory%22) |
+| Picture Imperfect (0x1E) | zoomed to 1.55: the picture's top border and the brick base under the bottom pipes | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Picture+Imperfect%22) |
 | Mario's Puzzle Party (0x1F) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Mario%27s+Puzzle+Party%22) |
 | The Beat Goes On (0x20) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22The+Beat+Goes+On%22) |
 | M.P.I.Q. (0x21) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22M.P.I.Q.%22) |

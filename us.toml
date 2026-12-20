@@ -133,6 +133,11 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 # band of sky 3 or 4 lines tall cut across both vines where the two pictures met (#348). Each sprite drawn there goes
 # to mp_hud_sprite_lift_float too, with its centre (the float at 0x8) and its height: one reaching up past the
 # screen's top is drawn whole, moved down and its rectangles aligned back up, and slides as the one under it does.
+# So does each sprite of Story Mode's and Party Mode's setups (omovl 0x78): the Lakitus fly their cloud menus in from
+# past the screen's top (the character cloud from its top-left corner, the Mini-Game Pack cloud straight down) and up
+# off it once the settings are confirmed, and each puff, border strip and star cut at the top edge was a rectangle
+# shorter in every game frame, which RT64 paired with none of the frame before: it stood where the game put it, so
+# while a cloud crossed the top edge it stepped at the game's rate, its part under the edge gliding (#488).
 # Its sprites are marked for mp_hud_sprite_unpair_moved as well: its clouds with eyes, one picture drawn side by side,
 # their middles about 50 of the screen's 320 pixels apart, rise with the scroll and swell and shrink by a few pixels
 # each game frame, and RT64 pairs a rectangle with one of the frame before of the same picture and size. Where one cloud
@@ -147,7 +152,8 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 # panels, and go to mp_hud_sprite_behind: zoomed with the scene, not left at 4:3's places as the HUD is.
 # Etch 'n' Catch's scene is zoomed whole too, and its Toad outlines go to mp_etch_outline (src/game/recomp_api.cpp),
 # which sends them to mp_hud_sprite_behind: at 4:3's places they stood off the stamp, and off where a loop catches it
-# (#461).
+# (#461). So is Messy Memory's (omovl 0x1D), and its items and their shadows go to mp_messy_item, which sends them to
+# mp_hud_sprite_behind: at 4:3's places they stood off the shelves, and off the gloves that grab them (#479).
 # A sprite the engine zooms with a scene zoomed whole that is drawn in triangles (bit 0x40000000 of its flags at 0x24),
 # not texture rectangles, goes to mp_hud_sprite_zoom_fields with its x and y (floats at 0x4 and 0x8) and its scales
 # (0x18 and 0x1C), which the engine zooms for its draw and puts back at its end: Log Jam's hills and grass.
@@ -157,7 +163,7 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E)) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } if (ov == 0x12) { void mp_etch_outline(uint8_t*, gpr); mp_etch_outline(rdram, s); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_piece_float(uint8_t*, gpr); mp_hud_sprite_piece_float(rdram, s + 8); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) && (data != 0) && !((MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 60) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 30))) { void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, ctx->r4, (uint32_t)s); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E)) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } if (ov == 0x12) { void mp_etch_outline(uint8_t*, gpr); mp_etch_outline(rdram, s); } if (ov == 0x1D) { void mp_messy_item(uint8_t*, gpr); mp_messy_item(rdram, s); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_piece_float(uint8_t*, gpr); mp_hud_sprite_piece_float(rdram, s + 8); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); { int32_t lift_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((lift_ov == 0x1C) || (lift_ov == 0x78)) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } } }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -685,16 +691,19 @@ text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_en
 # rectangles reached into it at their far edges, and above 320x240 RT64 sampled it: the next row's first texel down
 # each glove's right edge and whatever TMEM held under it, a thin dashed line beside and a fainter one below each
 # glove (#409). Its span has each tile cut to the texel its rectangles' last pixel samples (mp_hud_spanned_start and
-# mp_hud_spanned_end), from a hook at its start and one at its one return.
+# mp_hud_spanned_end), from a hook at its start and one at its one return. Its scene is zoomed whole in a wide window
+# (patches/widescreen.c's zoomed_scenes), and the gloves are zoomed with it (mp_hud_zoomed_picture_start and
+# mp_hud_zoomed_picture_end), as are the items they grab (mp_messy_item): at 4:3's places they stood off the room's
+# shelves, nearer each quarter's middle, and a grab felt off (#479).
 [[patches.hook]]
 func = "func_80106800_messy_memory"
 before_vram = 0x80106800
-text = "{ void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_spanned_start(rdram, ctx->r4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_spanned_start(rdram, ctx->r4); }"
 
 [[patches.hook]]
 func = "func_80106800_messy_memory"
 before_vram = 0x80106C28
-text = "{ void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); }"
+text = "{ void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r7); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
