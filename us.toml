@@ -324,6 +324,18 @@ func = "func_80108E1C_boardresult2"
 before_vram = 0x80108F50
 text = "{ void mp_results_backdrop_sides(uint8_t*, recomp_context*); gpr b = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x801099A0); ctx->r4 = (gpr)(int16_t)MEM_H(0xA, b); ctx->r5 = (gpr)(int16_t)MEM_H(0, (gpr)(int32_t)MEM_W(0xC, b)); mp_results_backdrop_sides(rdram, ctx); }"
 
+# Same checkered backdrop on the Duel Mode Results screen (duelresult2): func_801084F4_duelresult2 makes the
+# 6-tile sprite group at 0x8010852C (kept at 0x80108DB0) and finishes placing its 6 tiles before 0x80108610.
+[[patches.hook]]
+func = "func_801084F4_duelresult2"
+before_vram = 0x8010852C
+text = "ctx->r4 = 16;"
+
+[[patches.hook]]
+func = "func_801084F4_duelresult2"
+before_vram = 0x80108610
+text = "{ void mp_results_backdrop_sides(uint8_t*, recomp_context*); gpr b = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80108DB0); ctx->r4 = (gpr)(int16_t)MEM_H(0xA, b); ctx->r5 = (gpr)(int16_t)MEM_H(0, (gpr)(int32_t)MEM_W(0xC, b)); mp_results_backdrop_sides(rdram, ctx); }"
+
 # A sprite func_800579E4_main draws through a matrix of its place, its rotation and its scale (bit 30 of its word at
 # 0x24 set: the items a panel shows big at its item select, MBStatusItemSprCreate's, and one carried out of it) is two
 # triangles, which RT64's rectangle alignment doesn't move: it loads the sprite's x (a float at 0x4) into f4 at
