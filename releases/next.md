@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Three Door Monty's wall is clean in a widescreen window** ([#468](https://github.com/n64hub/mario-party-3-recomp/issues/468), thanks to clintosfan for the screenshot): since v0.2.110, with 2D Backgrounds on Zoom to Fill, a speckled black, red and green line ran across the tops of the three doorways and both banners, and a black stroke stood on the stone beside Door Z and Door A. The line was the row just past the sky picture, blended into its last line by the zoom; the strokes were two small pieces of the wall that stayed where 4:3 puts them while the wall around them was zoomed. The sky now stops at its own last row, and the two pieces are zoomed with the wall.
