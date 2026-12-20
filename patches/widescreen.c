@@ -334,7 +334,8 @@ typedef struct {
 //   border are cut, and the players at the front corners, where they start, still stand whole above the window's
 //   bottom (measured at 16:9); wider would cut them.
 // - 0x1D, Messy Memory, 1.45: the room's window at the top and its floor's front edge; the players at the front of the
-//   room and the cards for the things to put back stand in the band 1.78 would cut.
+//   room and the cards for the things to put back stand in the band 1.78 would cut. The items on its shelves and floor,
+//   their shadows and the players' gloves are drawn over the 3D, and are zoomed with it (us.toml, #479).
 // - 0x1E, Picture Imperfect, 1.45: the picture's top and bottom borders; its panels and ! buttons and the brick base
 //   with its pipes are in the band 1.78 would cut.
 // - 0x25, Awful Tower, 1.78 about line 208 (zoom_centres): the tops of the quarters' towers, and a strip of the ground

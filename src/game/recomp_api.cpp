@@ -4,7 +4,8 @@
 // and, past 4:3 using gEXTextureRectangle, Snowball Summit's sea (mp_snowball_sea_start, mp_snowball_sea_end), Pump
 // Pump Away's white flash (mp_pump_flash_sides) and Popgun Pickoff's backdrop (mp_popgun_house_start,
 // mp_popgun_house_end), and Fowl Play's sky drawn again through moved copies of its matrix (mp_fowl_sky_start,
-// mp_fowl_sky_end), and Etch 'n' Catch's Toad outlines zoomed with its scene (mp_etch_outline).
+// mp_fowl_sky_end), and Etch 'n' Catch's Toad outlines and Messy Memory's items and their shadows zoomed with their
+// scenes (mp_etch_outline, mp_messy_item).
 
 #include <cstdio>
 #include <cstdlib>
@@ -592,6 +593,29 @@ extern "C" void mp_etch_outline(uint8_t* rdram, gpr sprite) {
     }
     gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, sprite) * 12;
     if (is_valid_rdram_ptr(frame) && (MEM_HU(0x4, frame) == 64) && (MEM_HU(0x6, frame) == 64)) {
+        mp_hud_sprite_behind(rdram, 1);
+    }
+}
+
+// Messy Memory (omovl 0x1D), a scene zoomed whole in a wide window (patches/widescreen.c's zoomed_scenes): its items
+// (pictures 24 by 20) stand on the 3D room's shelves and floor, each over its shadow (40 by 40, drawn at half its size;
+// the intro draws its items in that size too, at their whole size). As sprites drawn over the 3D they stood at 4:3's
+// places while the room was zoomed, nearer each quarter's middle and lower than the shelves they stand on, as did the
+// gloves that grab them (func_80106800_messy_memory's, zoomed with the scene in us.toml): hand and items floated off
+// the room, and a grab felt off (#479). They go to mp_hud_sprite_behind, pieces of the scene's picture the engine
+// zooms with it (at 4:3 they stay where they were); the HUD's sprites (the timer's digits, 16 by 16, and START's
+// letters, 24 by 24) stay at 4:3's places.
+extern "C" void mp_messy_item(uint8_t* rdram, gpr sprite) {
+    gpr data = (gpr)(int32_t)MEM_W(0x84, sprite);
+    if (!is_valid_rdram_ptr(data)) {
+        return;
+    }
+    gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, sprite) * 12;
+    if (!is_valid_rdram_ptr(frame)) {
+        return;
+    }
+    uint32_t w = MEM_HU(0x4, frame), h = MEM_HU(0x6, frame);
+    if (((w == 24) && (h == 20)) || ((w == 40) && (h == 40))) {
         mp_hud_sprite_behind(rdram, 1);
     }
 }
