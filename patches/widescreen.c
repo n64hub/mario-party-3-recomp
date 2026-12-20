@@ -356,9 +356,11 @@ typedef struct {
 //   border are cut, and the players at the front corners, where they start, still stand whole above the window's
 //   bottom (measured at 16:9); wider would cut them.
 // - 0x1D, Messy Memory, 1.45: the room's window at the top and its floor's front edge; the players at the front of the
-//   room and the cards for the things to put back stand in the band 1.78 would cut.
-// - 0x1E, Picture Imperfect, 1.45: the picture's top and bottom borders; its panels and ! buttons and the brick base
-//   with its pipes are in the band 1.78 would cut.
+//   room and the cards for the things to put back stand in the band 1.78 would cut. The items on its shelves and floor,
+//   their shadows and the players' gloves are drawn over the 3D, and are zoomed with it (us.toml, #479).
+// - 0x1E, Picture Imperfect, 1.55 about line 64 (zoom_centres): the picture's top border and the brick base's lower
+//   part with the pipes' feet; the top quarters' ! buttons from line 12 and the players on their pipes stay whole.
+//   1.78 would cut the ! buttons and the players' pipes.
 // - 0x25, Awful Tower, 1.78 about line 208 (zoom_centres): the tops of the quarters' towers, and a strip of the ground
 //   under the players. The players at the towers' feet stay whole: about the middle they were cut at the window's
 //   bottom. Each quarter's trees (us.toml's hooks on func_80107858_awful_tower) are zoomed with its 3D, and its 3D cut
@@ -396,7 +398,7 @@ typedef struct {
 static const ShortScene zoomed_scenes[] = {
     { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
-    { 0x1D, 1.45f }, { 0x1E, 1.45f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
+    { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x34, 1.78f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f },
     { 0x43, 1.78f }, { 0x45, 1.78f }, { 0x6C, 1.55f }, { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f },
     { 0x7A, 1.78f },
@@ -411,6 +413,8 @@ static const ShortScene zoomed_scenes[] = {
 //   About line 135 it showed 34 to 214, the tray's icons cut off at the window's bottom.
 // - 0x11, Puddle Paddle: the players' rafts down to the sand board's bottom. About line 160, 1.55 shows lines 22 to
 //   229.
+// - 0x1E, Picture Imperfect: the top quarters' ! buttons from line 12, the bottom players on their pipes down to about
+//   205. About line 64, 1.55 shows lines 9 to 215; about the middle it cut the ! buttons at the window's top.
 // - 0x25, Awful Tower: the players at the towers' feet, on lines 199 to 224, the ground under them to 240. About line
 //   208, 1.78 shows lines 52 to 232; about the middle it showed 30 to 210, the players cut off at the window's bottom.
 // - 0x2B, Three Door Monty: the doors' button signs from line 24, and the players' feet down to 212. About line 140,
@@ -422,7 +426,9 @@ typedef struct {
     u8 line;
 } SceneCentre;
 
-static const SceneCentre zoom_centres[] = { { 0x06, 180 }, { 0x11, 160 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 } };
+static const SceneCentre zoom_centres[] = {
+    { 0x06, 180 }, { 0x11, 160 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 },
+};
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
@@ -487,7 +493,8 @@ static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3
 // each piece places its 3D apart from what the scene draws across the whole screen. Pipe Cleaners' (0x27) quarters,
 // cut so, drew their 3D, the white pipe ends and the players, about a twentieth of the window's width toward its
 // sides from the tiled wall behind them and the stick and button prompts drawn on the pipe ends, all but the quarter
-// drawn last, which RT64 fits as its own (#469).
+// drawn last, which RT64 fits as its own (#469); Picture Imperfect's (0x1E) drew their players and ! buttons off their
+// pipes so (#478).
 // - 0x08, Thwomp Pull: each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull and func_801089B4_thwomp_pull).
 // - 0x25, Awful Tower: each quarter's trees (us.toml's hooks on func_80107858_awful_tower).
 static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
