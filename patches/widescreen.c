@@ -317,7 +317,8 @@ typedef struct {
 //   are zoomed by the hooks on func_80107A48_picking_panic and func_80109C00_picking_panic, but for each team's fruit
 //   counter (us.toml), which stays at its place: zoomed, the upper half's went up past the window's top, cut in half.
 // - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
-// - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it.
+// - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it, and the Toad outlines with them
+//   (us.toml's hook on func_800579E4_main, #461).
 // - 0x13, Log Jam, 1.78: the sky's top and the grass's front. The hills and the grass are pictures the screen's width
 //   drawn in triangles, which the engine zooms by their own place and scales (us.toml's sprite hook,
 //   mp_hud_sprite_zoom_fields): left at 4:3's size, black corners showed under the zoomed sky.

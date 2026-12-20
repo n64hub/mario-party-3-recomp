@@ -4,7 +4,7 @@
 // and, past 4:3 using gEXTextureRectangle, Snowball Summit's sea (mp_snowball_sea_start, mp_snowball_sea_end), Pump
 // Pump Away's white flash (mp_pump_flash_sides) and Popgun Pickoff's backdrop (mp_popgun_house_start,
 // mp_popgun_house_end), and Fowl Play's sky drawn again through moved copies of its matrix (mp_fowl_sky_start,
-// mp_fowl_sky_end).
+// mp_fowl_sky_end), and Etch 'n' Catch's Toad outlines zoomed with its scene (mp_etch_outline).
 
 #include <cstdio>
 #include <cstdlib>
@@ -575,4 +575,23 @@ extern "C" void mp_fowl_sky_end(uint8_t* rdram, gpr gfx) {
         MEM_H(24, m) = (int16_t)(MEM_H(24, m) + along[c]);
     }
     MEM_W(0, gfx) = (int32_t)(start + (gpr)(out.size() * 8));
+}
+
+// Etch 'n' Catch (omovl 0x12), a scene zoomed whole in a wide window (patches/widescreen.c's zoomed_scenes): each page's
+// Toad outline, the only picture 64 by 64 the scene draws (at half its size), marks where the stamp falls and where a
+// loop drawn round it catches Toad, both of them the zoomed 3D's. As a sprite drawn over the 3D it stood at 4:3's place,
+// smaller and nearer the screen's middle than the stamp (at 16:9, 58 of the screen's 320 pixels from it, not 77), so
+// a loop drawn round it caught nothing and one beside it caught Toad (#461). It goes to mp_hud_sprite_behind, a piece
+// of the scene's picture the engine zooms with the scene (at 4:3 it stays where it was); the HUD's sprites (the Toads
+// caught, the timer) stay at 4:3's places.
+extern "C" void mp_hud_sprite_behind(uint8_t* rdram, int32_t behind);
+extern "C" void mp_etch_outline(uint8_t* rdram, gpr sprite) {
+    gpr data = (gpr)(int32_t)MEM_W(0x84, sprite);
+    if (!is_valid_rdram_ptr(data)) {
+        return;
+    }
+    gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, sprite) * 12;
+    if (is_valid_rdram_ptr(frame) && (MEM_HU(0x4, frame) == 64) && (MEM_HU(0x6, frame) == 64)) {
+        mp_hud_sprite_behind(rdram, 1);
+    }
 }
