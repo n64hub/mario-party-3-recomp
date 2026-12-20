@@ -249,6 +249,23 @@ func = "func_80106868_three_door_monty"
 before_vram = 0x80106B7C
 text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r19); }"
 
+# After the sky, func_80106EDC_three_door_monty draws two pieces of the wall over it, each 8 texels by 32 (the wall
+# beside door Z's right edge, at x 99 from y 51, and beside door A's left), from the same display list's pointer in a0
+# (kept in t6), and returns at 0x801071EC, storing its last command's end (a3) to that pointer in the return's delay
+# slot. Left at 4:3's place while the wall around them was zoomed, each stood 8 texels off the wall it belongs to, a
+# black and white stroke down the wall beside the two outer doors in a wide window (#468). They are zoomed with the
+# wall, by the same two calls; the hook at the return stores that end first and takes back the end the calls leave, so
+# the delay slot stores the moved one.
+[[patches.hook]]
+func = "func_80106EDC_three_door_monty"
+before_vram = 0x80106EDC
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, ctx->r4, 0x80106EDC); }"
+
+[[patches.hook]]
+func = "func_80106EDC_three_door_monty"
+before_vram = 0x801071EC
+text = "{ MEM_W(0, ctx->r14) = (int32_t)ctx->r7; void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, ctx->r14); ctx->r7 = (gpr)(int32_t)MEM_W(0, ctx->r14); }"
+
 # Snowball Summit (omovl 0x28) draws its sea and ice floes behind the mountain as two pictures 104 texels wide, at x 0
 # and at x 216, from y 66 to 176 (func_801062E0_snowball_summit, with the address of the display list's pointer in a0,
 # returning through 0x80106730 whether it draws them or not). src/game/recomp_api.cpp's mp_snowball_sea_end draws each
