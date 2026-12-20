@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Vine With Me is smooth again in a widescreen window** ([#472](https://github.com/n64hub/mario-party-3-recomp/issues/472), thanks to clintosfan for the clip and the picture): since v0.2.114 zoomed it to fill a 16:9 window, the canopy, the trees, the vines, the Piranha Plants and the two head icons in the middle band stuttered as they scrolled, and the winner's zoom at the end stuttered too. In a window wider than 16:9, a player falling into a Piranha Plant's pit could also break the canopy of both halves into shifted blocks with dark gaps. The zoomed scene's strips were matched afresh to the frame before whenever they scrolled, which kept them from being drawn between the game's frames; they now keep their match, and both faults are gone in our runs.
