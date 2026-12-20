@@ -116,14 +116,22 @@ static s32 zoomed_split = FALSE;
 // Whether the scene playing is one of zoomed_piece_scenes (widescreen_overlay).
 static s32 zoomed_pieces = FALSE;
 
-// The line a zoomed scene's camera is zoomed about, in quarter pixels: in a scene of zoomed_piece_scenes the middle of
-// the rows its scissor keeps, the piece of the screen it draws (that piece's top and bottom kept where the game has
-// them, func_800127C4_main), else the scene's (scene_centre_y).
+// The line a zoomed scene's camera is zoomed about, in quarter pixels: in a scene of zoomed_piece_scenes a line of the
+// rows its scissor keeps, the piece of the screen it draws (that piece's top and bottom kept where the game has them,
+// func_800127C4_main), else the scene's (scene_centre_y). The piece's middle while it is half the screen or less, its
+// top once it is the whole screen, and between them as it grows, the line the engine zooms that piece's picture about
+// (hud.cpp's piece_centre): the winners' piece, grown to the whole screen, keeps 4:3's top, where Picking Panic's
+// winners jump (#477).
 static s32 camera_centre_y(HuCamera* camera) {
+    s32 top, height, past;
     if (!zoomed_pieces) {
         return scene_centre_y;
     }
-    return ((s32)camera->screenTop + (s32)camera->screenBottom) * 2;
+    top = (s32)camera->screenTop * 4;
+    height = (s32)camera->screenBottom * 4 - top;
+    past = 960 - height; // quarter pixels: 960 the screen's 240 lines, 480 half of them
+    past = (past < 0) ? 0 : ((past > 480) ? 480 : past);
+    return top + (height * past) / 960;
 }
 
 // The viewports a zoomed scene's cameras are drawn with (func_80012640_main), one for each of the 3 frames in flight as
