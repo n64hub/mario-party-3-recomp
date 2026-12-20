@@ -66,7 +66,7 @@ issues.
 | Frigid Bridges (0x24) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Frigid+Bridges%22) |
 | Awful Tower (0x25) | zoomed to 1.78: the tops of the quarters' towers and a strip of the ground under the players | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Awful+Tower%22) |
 | Cheep Cheep Chase (0x26) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Cheep+Cheep+Chase%22) |
-| Pipe Cleaners (0x27) | zoomed to 1.55: the tiled wall's top and bottom bands | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pipe+Cleaners%22) |
+| Pipe Cleaners (0x27) | zoomed to 1.55: the tiled wall's top and bottom bands | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pipe+Cleaners%22) |
 | Snowball Summit (0x28) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Snowball+Summit%22) |
 | All Fired Up (0x29) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22All+Fired+Up%22) |
 | Stacked Deck (0x2A) | zoomed to 1.78: the carpet's far band, the ? marks' tops, its near edge | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stacked+Deck%22) |
