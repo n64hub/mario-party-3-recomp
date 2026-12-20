@@ -112,6 +112,11 @@ static s32 split_piece(s32 left, s32 right) {
 // Whether the scene playing is one of zoomed_split_scenes (widescreen_overlay).
 static s32 zoomed_split = FALSE;
 
+// Whether each camera's piece was drawn as a widened split screen's (func_800127C4_main) the last time its projection was
+// set, by camera; -1 for not known (widescreen_overlay).
+#define SPLIT_CAMERAS 16
+static s8 drawn_split[SPLIT_CAMERAS] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+
 // The viewports a zoomed scene's cameras are drawn with (func_80012640_main), one for each of the 3 frames in flight as
 // the game keeps its own in each camera. They are patch memory: the game's viewport keeps the game's numbers whatever
 // the window's shape, so PCs playing together with different windows hold the same game memory (online play compares
@@ -161,7 +166,12 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
         zoomed->vp.vtrans[0] = (s16)(SPLIT_W * 2 + (camera->screenPos.x - SPLIT_W * 2) * zoom);
         zoomed->vp.vtrans[1] = (s16)(scene_centre_y + (camera->screenPos.y - scene_centre_y) * zoom);
         viewport = zoomed;
+    } else {
+        zoom = 1.0f;
     }
+    // @recomp The engine told how the viewport was zoomed (camera_view_zoom), so a camera on less than the zoomed screen
+    // (Thwomp Pull's halves) has its own viewport in its projection, as at 4:3, the zoomed screen's as its viewport.
+    camera_view_zoom(zoom, scene_centre_y);
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection; a piece of a split
     // screen widened to the window's side (split_piece) on the engine's split screen's viewport from the window's centre.
@@ -170,6 +180,18 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     view = camera_view_widened(left, right);
     if (!view && split && split_piece(left, right)) {
         view = CAMERA_VIEW_SPLIT;
+    }
+    // @recomp A camera of a scene of zoomed_split_scenes whose piece is drawn as a widened split screen's where it wasn't
+    // the frame before, or no more where it was (func_800127C4_main), starts a new shot (camera_view_cut): Thwomp Pull's
+    // winning half, leaving the split screen to slide over the screen, was drawn an eighth smaller in the frame between.
+    if (zoomed_split && (camIndex >= 0) && (camIndex < SPLIT_CAMERAS)) {
+        s8 drawn = (split && split_piece(left, right)) ||
+                   ((scene_zoom() > 1.0f) && !camera_view_widened(left, right) && camera_view_split(left, right));
+
+        if ((drawn_split[camIndex] >= 0) && (drawn_split[camIndex] != drawn)) {
+            camera_view_cut();
+        }
+        drawn_split[camIndex] = drawn;
     }
     camera_view_projection(dispList, camIndex, viewport, camera->perspNorm, &camMtx->perspMtx, view);
     gSPMatrix((*dispList)++, OS_PHYSICAL_TO_K0(&camMtx->lookAtMtx), G_MTX_LOAD);
@@ -514,6 +536,9 @@ void widescreen_overlay(s32 overlay) {
         if (split_scenes[i] == overlay) {
             split_scene = TRUE;
         }
+    }
+    for (i = 0; i < SPLIT_CAMERAS; i++) {
+        drawn_split[i] = -1;
     }
     zoomed_split = FALSE;
     for (i = 0; i < sizeof(zoomed_split_scenes); i++) {

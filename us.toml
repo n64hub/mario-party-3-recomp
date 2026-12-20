@@ -1281,25 +1281,30 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 # func_80107FF4_thwomp_pull, func_801089B4_thwomp_pull and func_80107858_awful_tower draw as rectangles in their own
 # code, are zoomed with their 3D the same way: a hook at each one's start and one at its return. Left out, each half's
 # and quarter's backdrop stayed at its 4:3 size inside the zoomed 3D.
+# Thwomp Pull's two spans are drawn uncut inside their zoomed picture too, as Vine With Me's are (mp_hud_uncut_start
+# and mp_hud_uncut_end, inside the zoom's hooks): each half's sky is a row of strips the game cuts at the screen's
+# left and top edges, and it scrolls and grows with its half's camera. Joined, as a zoomed picture is otherwise, it was
+# unpaired whole in every game frame its texels moved, so as the camera rose over the course at the start the hills
+# and the spiked platforms stepped at the game's frame rate behind 3D drawn smoothly (#476).
 [[patches.hook]]
 func = "func_80107FF4_thwomp_pull"
 before_vram = 0x80107FF4
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107FF4); }"
 
 [[patches.hook]]
 func = "func_80107FF4_thwomp_pull"
 before_vram = 0x801089AC
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107FF4); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_801089B4_thwomp_pull"
 before_vram = 0x801089B4
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x801089B4); }"
 
 [[patches.hook]]
 func = "func_801089B4_thwomp_pull"
 before_vram = 0x80109744
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x801089B4); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 [[patches.hook]]
 func = "func_80107858_awful_tower"
