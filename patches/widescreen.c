@@ -109,6 +109,9 @@ static s32 split_piece(s32 left, s32 right) {
     return (left < right) && ((left == 0) != (right == SPLIT_W));
 }
 
+// Whether the scene playing is one of zoomed_split_scenes (widescreen_overlay).
+static s32 zoomed_split = FALSE;
+
 // The viewports a zoomed scene's cameras are drawn with (func_80012640_main), one for each of the 3 frames in flight as
 // the game keeps its own in each camera. They are patch memory: the game's viewport keeps the game's numbers whatever
 // the window's shape, so PCs playing together with different windows hold the same game memory (online play compares
@@ -189,12 +192,13 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     // a scene of split_scenes' whole screen 2 pixels short of its side or its top or bottom (split_edges, split_rows)
     // as the whole screen.
     split_rows(camera, split, left, right, &top, &bottom);
-    // @recomp A zoomed scene's piece of a split screen (camera_view_split: one at the screen's side, or with an edge on
-    // its middle) as a widened split screen's: its edges as far from the window's centre as zoomed from the screen's
-    // middle (the pieces are drawn as many times wider as the scene is zoomed, both the window's over 4:3 up to the
-    // scene's widest), and an edge at the screen's side at the window's. Zoomed and kept to the screen (zoomed_edge),
-    // Thwomp Pull's halves and Awful Tower's quarters stopped at 4:3's sides, the zoomed picture past them.
-    if ((scene_zoom() > 1.0f) && !camera_view_widened(left, right) && camera_view_split(left, right)) {
+    // @recomp A piece of a split screen (camera_view_split: one at the screen's side, or with an edge on its middle) of
+    // a zoomed scene of zoomed_split_scenes as a widened split screen's: its edges as far from the window's centre as
+    // zoomed from the screen's middle (the pieces are drawn as many times wider as the scene is zoomed, both the
+    // window's over 4:3 up to the scene's widest), and an edge at the screen's side at the window's. Zoomed and kept to
+    // the screen (zoomed_edge), Thwomp Pull's halves and Awful Tower's quarters stopped at 4:3's sides, the zoomed
+    // picture past them.
+    if (zoomed_split && (scene_zoom() > 1.0f) && !camera_view_widened(left, right) && camera_view_split(left, right)) {
         camera_view_split_scissor(dispList, left, top, right, bottom);
         return;
     }
@@ -455,6 +459,17 @@ static const OverscanScene overscan_scenes[] = {
 //   meet, in the window's middle.
 static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x37, 0x3A };
 
+// The zoomed scenes (zoomed_scenes) that split the screen between players whose pieces are cut as a widened split
+// screen's (func_800127C4_main), each piece with a picture of its own zoomed with its 3D, drawn in the piece's pass
+// with it. In any other zoomed scene the pieces' scissors are zoomed as the whole screen's: a pass of RT64's own for
+// each piece places its 3D apart from what the scene draws across the whole screen. Pipe Cleaners' (0x27) quarters,
+// cut so, drew their 3D, the white pipe ends and the players, about a twentieth of the window's width toward its
+// sides from the tiled wall behind them and the stick and button prompts drawn on the pipe ends, all but the quarter
+// drawn last, which RT64 fits as its own (#469).
+// - 0x08, Thwomp Pull: each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull and func_801089B4_thwomp_pull).
+// - 0x25, Awful Tower: each quarter's trees (us.toml's hooks on func_80107858_awful_tower).
+static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
+
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
     const u8* edges = none;
@@ -498,6 +513,12 @@ void widescreen_overlay(s32 overlay) {
     for (i = 0; i < sizeof(split_scenes); i++) {
         if (split_scenes[i] == overlay) {
             split_scene = TRUE;
+        }
+    }
+    zoomed_split = FALSE;
+    for (i = 0; i < sizeof(zoomed_split_scenes); i++) {
+        if ((scene_zoomed > 0.0f) && (zoomed_split_scenes[i] == overlay)) {
+            zoomed_split = TRUE;
         }
     }
     camera_view_split_right_bare(overlay == 0x33);
