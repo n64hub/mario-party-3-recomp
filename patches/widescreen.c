@@ -27,6 +27,7 @@ f32 mp_hud_share(void);
 s32 recomp_bg_zoom_2d(void);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_centre(s32 line);
+void recomp_hud_scene_pieces(s32 on);
 void recomp_hud_picture_sides(s32 sides);
 
 // What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
@@ -112,6 +113,19 @@ static s32 split_piece(s32 left, s32 right) {
 // Whether the scene playing is one of zoomed_split_scenes (widescreen_overlay).
 static s32 zoomed_split = FALSE;
 
+// Whether the scene playing is one of zoomed_piece_scenes (widescreen_overlay).
+static s32 zoomed_pieces = FALSE;
+
+// The line a zoomed scene's camera is zoomed about, in quarter pixels: in a scene of zoomed_piece_scenes the middle of
+// the rows its scissor keeps, the piece of the screen it draws (that piece's top and bottom kept where the game has
+// them, func_800127C4_main), else the scene's (scene_centre_y).
+static s32 camera_centre_y(HuCamera* camera) {
+    if (!zoomed_pieces) {
+        return scene_centre_y;
+    }
+    return ((s32)camera->screenTop + (s32)camera->screenBottom) * 2;
+}
+
 // The viewports a zoomed scene's cameras are drawn with (func_80012640_main), one for each of the 3 frames in flight as
 // the game keeps its own in each camera. They are patch memory: the game's viewport keeps the game's numbers whatever
 // the window's shape, so PCs playing together with different windows hold the same game memory (online play compares
@@ -159,7 +173,9 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
         zoomed->vp.vscale[0] = (s16)(camera->screenScale.x * zoom);
         zoomed->vp.vscale[1] = (s16)(camera->screenScale.y * zoom);
         zoomed->vp.vtrans[0] = (s16)(SPLIT_W * 2 + (camera->screenPos.x - SPLIT_W * 2) * zoom);
-        zoomed->vp.vtrans[1] = (s16)(scene_centre_y + (camera->screenPos.y - scene_centre_y) * zoom);
+        s32 centre = camera_centre_y(camera);
+
+        zoomed->vp.vtrans[1] = (s16)(centre + (camera->screenPos.y - centre) * zoom);
         viewport = zoomed;
     }
 
@@ -209,8 +225,13 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     if ((scene_zoom() > 1.0f) && !camera_view_widened(left, right)) {
         left = zoomed_edge(left, SPLIT_W / 2, SPLIT_W, scene_zoom());
         right = zoomed_edge(right, SPLIT_W / 2, SPLIT_W, scene_zoom());
-        top = zoomed_edge(top, scene_centre_y / 4, SPLIT_H, scene_zoom());
-        bottom = zoomed_edge(bottom, scene_centre_y / 4, SPLIT_H, scene_zoom());
+        // @recomp A piece of a scene of zoomed_piece_scenes zoomed about its own middle (camera_centre_y), its top and
+        // bottom where the game has them: Picking Panic's halves were zoomed about the line between them, the top
+        // half's canopy and the bottom half's basket pushed out at the screen's top and bottom (#477).
+        if (!zoomed_pieces) {
+            top = zoomed_edge(top, scene_centre_y / 4, SPLIT_H, scene_zoom());
+            bottom = zoomed_edge(bottom, scene_centre_y / 4, SPLIT_H, scene_zoom());
+        }
     }
     camera_view_scissor(dispList, left, top, right, bottom);
     // @recomp The camera's list func_8001B0B4_main writes for the models on a board, which each model calls before it
@@ -317,9 +338,10 @@ typedef struct {
 // - 0x0B, Eatsa Pizza, 1.55: the table's edges over and under the plate. The pizza is two 2D pictures, each half the
 //   screen's width, which the engine zooms as pieces of the scene's picture: left as a picture as wide as the screen
 //   is drawn behind a scene, a 32:9 window drew each half out to its side, about twice as wide as the zoomed scene.
-// - 0x0F, Picking Panic, 1.78: the top of the upper team's tree and the bottom of the lower team's. The halves' scenes
-//   are zoomed by the hooks on func_80107A48_picking_panic and func_80109C00_picking_panic, but for each team's fruit
-//   counter (us.toml), which stays at its place: zoomed, the upper half's went up past the window's top, cut in half.
+// - 0x0F, Picking Panic, 1.78: a strip off the top and bottom of each team's half, each half zoomed about its own
+//   middle (zoomed_piece_scenes). The halves' scenes are zoomed by the hooks on func_80107A48_picking_panic and
+//   func_80109C00_picking_panic, but for each team's fruit counter (us.toml), which stays at its place: zoomed, the
+//   upper half's went up past the window's top, cut in half.
 // - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
 // - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it, and the Toad outlines with them
 //   (us.toml's hook on func_800579E4_main, #461).
@@ -470,6 +492,16 @@ static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3
 // - 0x25, Awful Tower: each quarter's trees (us.toml's hooks on func_80107858_awful_tower).
 static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
 
+// The zoomed scenes (zoomed_scenes) that split the screen across into pieces, each zoomed about its own middle, its
+// 3D (camera_centre_y) and its picture (the engine's recomp_hud_scene_pieces), and each kept to the rows the game cuts
+// it to, rather than the whole screen zoomed about one line.
+// - 0x0F, Picking Panic: its teams' halves, lines 0 to 119 and 121 to 240 (each camera's own), until the winners' half
+//   grows to the whole screen. Zoomed 1.33 times about the line between them in a 16:9 window, the upper half lost
+//   the top of its canopy (and in the opening pull back its players' heads) and the lower half its flowers and basket,
+//   each half's picture drawn over the other's (#477). About each half's middle, each loses as much off its top as
+//   off its bottom.
+static const u8 zoomed_piece_scenes[] = { 0x0F };
+
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
     const u8* edges = none;
@@ -521,6 +553,13 @@ void widescreen_overlay(s32 overlay) {
             zoomed_split = TRUE;
         }
     }
+    zoomed_pieces = FALSE;
+    for (i = 0; i < sizeof(zoomed_piece_scenes); i++) {
+        if ((scene_zoomed > 0.0f) && (zoomed_piece_scenes[i] == overlay)) {
+            zoomed_pieces = TRUE;
+        }
+    }
+    recomp_hud_scene_pieces(zoomed_pieces);
     camera_view_split_right_bare(overlay == 0x33);
     recomp_hud_picture_sides(SIDES_BLACK);
     board_back_scene_widest(widest);
@@ -540,6 +579,8 @@ static void widescreen_title(void) {
     recomp_hud_scene_zoom(0.0f);
     scene_centre_y = SPLIT_H * 2;
     recomp_hud_scene_centre(0);
+    zoomed_pieces = FALSE;
+    recomp_hud_scene_pieces(FALSE);
     recomp_hud_picture_sides(SIDES_CARRIED);
     board_back_scene_widest(4.0f / 3.0f);
 }
