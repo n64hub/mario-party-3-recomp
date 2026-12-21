@@ -409,8 +409,6 @@ typedef struct {
 //   the views, its players' heads and the goal stay in view, and each view's vines and Piranha Plants are zoomed with
 //   it. The upper team swings as high as line 26; 1.55 shows lines 17 to 223, 1.78 showed 30 to 210 and cut them at
 //   the window's top.
-// - 0x34, Bowser Toss, 1.78: the top half's sky and the bottom half's ground under its pipe. Its end wipes in bands 24
-//   lines apart, drawn where the game puts them.
 // - 0x38, Crowd Cover, 1.62 about line 164 (zoom_centres): the desk over the paper and under it; the players and the
 //   Toads' cards at the paper's bottom stay whole.
 // - 0x39, Tick Tock Hop, 1.78: the clock's wooden case over and under its face.
@@ -426,6 +424,10 @@ typedef struct {
 // - 0x7A, the opening, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside the screen's
 //   edges, is zoomed with it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides. The title, the same overlay's
 //   other entry, is not zoomed (widescreen_title, below).
+// Bowser Toss (0x34) was here at 1.78, which cut the top half's sky with Bowser spun in it and the bottom half's pipe
+// (#474). Its picture is no picture of the screen's size but layers of sky and clouds two sprites wide that scroll as
+// the camera flies, with the castle's 3D in front: they are drawn on past 4:3 instead (src/game/recomp_api.cpp,
+// mp_bowser_toss_sky_start and mp_bowser_toss_sky_end), and it fills a window whole, sky past the gate's tower.
 static const ShortScene zoomed_scenes[] = {
     { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
