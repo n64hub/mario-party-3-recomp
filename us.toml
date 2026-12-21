@@ -693,6 +693,16 @@ text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_en
 # mp_hud_zoomed_picture_end), as are the items they grab (mp_messy_item): at 4:3's places they stood off the room's
 # shelves, nearer each quarter's middle, and a grab felt off (#479).
 [[patches.hook]]
+func = "func_80105B88_messy_memory"
+before_vram = 0x80105B88
+text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r4); MEM_W(0, dl) = 0xE3001201; MEM_W(4, dl) = 0x00000000; MEM_W(0, ctx->r4) = (int32_t)(dl + 8); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_80105B88_messy_memory"
+before_vram = 0x801060C0
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r21); }"
+
+[[patches.hook]]
 func = "func_80106800_messy_memory"
 before_vram = 0x80106800
 text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_spanned_start(rdram, ctx->r4); }"
