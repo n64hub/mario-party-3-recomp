@@ -597,11 +597,11 @@ extern "C" void mp_fowl_sky_end(uint8_t* rdram, gpr gfx) {
 // moves together as the camera flies and puts back one width over as they pass the screen's edge: the two always
 // cover 4:3, and a wide window showed black past them on one side or the other, up to a whole side at 16:9 (#474).
 // Each is drawn again beside itself on its own side, 320 further out (add_moved_copies): the one whose middle is left
-// of the screen's or on it (its corners, which func_80057400 puts at 0x800BD810 for the game's own drop of a sprite
-// off the screen, us.toml's hook at 0x80057AA8) to the left, the other to the right, so a layer's copies never draw
-// over each other where their clouds would show twice as thick. Before the throw the camera rests with the castle's
-// sky at 0 to 320 exactly, its middle the screen's: that one is drawn on to the left, past the gate's tower, where
-// only a sliver of it showed by the tower with black past it.
+// of the screen's (its corners, which func_80057400 puts at 0x800BD810 for the game's own drop of a sprite off the
+// screen, us.toml's hook at 0x80057AA8) to the left, the other to the right, so a layer's copies never draw over
+// each other where their clouds would show twice as thick. One whose middle is the screen's is drawn on both ways:
+// before the throw the castle's sky is one sprite at 0 to 320 exactly, and only a sliver of it showed left of the
+// gate's tower, with black past it, and black right of the tower at the far end.
 namespace {
     gpr bowser_sky_start = 0;
 }
@@ -643,7 +643,9 @@ extern "C" void mp_bowser_toss_sky_end(uint8_t* rdram, gpr gfx) {
         lo_x = std::min(lo_x, x.f);
         hi_x = std::max(hi_x, x.f);
     }
-    add_moved_copies(rdram, gfx, start, SCREEN_W, ((lo_x + hi_x) / 2.0f <= (float)HALF + 1.0f) ? -1 : 1);
+    float middle = (lo_x + hi_x) / 2.0f;
+    int32_t way = (std::fabs(middle - (float)HALF) < 0.01f) ? 0 : ((middle < (float)HALF) ? -1 : 1);
+    add_moved_copies(rdram, gfx, start, SCREEN_W, way);
 }
 
 // Etch 'n' Catch (omovl 0x12), a scene zoomed whole in a wide window (patches/widescreen.c's zoomed_scenes): each page's
