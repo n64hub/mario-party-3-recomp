@@ -1,3 +1,5 @@
 **Fixed:**
 
+- **A board's results fill a widescreen window from the curtain on**: when a board ended, the curtain opening on the star stage and the cannon that fires the players were kept at 4:3, with black bars at the sides. They now fill a 16:9 window, zoomed in a little, so at most the top point of the star over the cannon is cut off. A wider window shows them 16:9 wide with black past that. The cloud ceremony after them fills the window as before.
+
 - **Hide and Sneak shows the whole stage in a widescreen window** ([#462](https://github.com/n64hub/mario-party-3-recomp/issues/462), thanks to clintosfan for the report and pictures): since it was zoomed to fill a 16:9 window, the zoom cut off the top of the rock over the hiding places and the curtains and drape above the stage. The stage is now shown whole, as on the console, with the timer and the four buttons. As in Curtain Call, its blue curtains and the drape over them go on to the window's sides, and so do the striped stage front and the wooden floor.

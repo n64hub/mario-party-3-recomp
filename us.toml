@@ -304,17 +304,16 @@ func = "func_8010749C_pump_pump_away"
 before_vram = 0x80107738
 text = "{ gpr mp_pump_flash_sides(uint8_t*, gpr); ctx->r6 = mp_pump_flash_sides(rdram, ctx->r6); }"
 
-# A board's results on the star stage (omovl 0x4F, the decomp's boardresult) are drawn at 4:3 from their load
-# (patches/widescreen.c's overlays_4x3) for the curtain and the cannon, and widened to the window's width for the cloud
-# ceremony after them: their process, func_8010BA98_boardresult, calls func_80105BD8_boardresult (the curtain and the
-# cannon, ending in a wipe out it waits for) and then func_80109754_boardresult (the ceremony, which loads the cloud sky
-# and wipes in over it), so the picture widens while the screen is covered. The ceremony's function takes no arguments,
-# so f12 is free for the engine's board_back_scene_widest(0.0f): the patch itself, recompiled (RecompiledPatches),
-# since the limit is a patch's and read by the engine each frame.
+# A board's results on the star stage (omovl 0x4F, the decomp's boardresult) are zoomed from their load
+# (patches/widescreen.c's zoomed_scenes) for the curtain and the cannon, and drawn unzoomed to the window's width for
+# the cloud ceremony after them: their process, func_8010BA98_boardresult, calls func_80105BD8_boardresult (the curtain
+# and the cannon, ending in a wipe out it waits for) and then func_80109754_boardresult (the ceremony, which loads the
+# cloud sky and wipes in over it), so the picture changes while the screen is covered. The ceremony's function takes no
+# arguments, so the patch widescreen_board_ceremony, recompiled (RecompiledPatches), is called at its start.
 [[patches.hook]]
 func = "func_80109754_boardresult"
 before_vram = 0x80109754
-text = "{ void board_back_scene_widest(uint8_t*, recomp_context*); ctx->f12.u32l = 0; board_back_scene_widest(rdram, ctx); }"
+text = "{ void widescreen_board_ceremony(uint8_t*, recomp_context*); widescreen_board_ceremony(rdram, ctx); }"
 
 # The game's last screen, its Results (omovl 0x55, the decomp's boardresult2), has a checkered backdrop of 6 tiles
 # from 4:3's left edge to past its right, black at a wide window's sides (patches/results_backdrop.c). Its process,
