@@ -465,9 +465,9 @@ static const SceneCentre zoom_centres[] = {
 // recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1 times, and recomp_hud_scene_pattern with the pattern's
 // width in pixels of the 4:3 screen. At 2D Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
 // - 0x06, Hide and Sneak, 31: the stage's front, a row of blocks 31 pixels apart, and the wooden floor under it go on
-//   to the window's sides. The forest behind the stage, which the pattern carries too, is under its blue curtains,
-//   drawn out past a 32:9 window's sides as their model loads (backdrops.c), which hide it as at 4:3 whether they
-//   are open or shut. Zoomed 1.78 times about line 180 it lost the rock's top over the hiding places and the
+//   to the window's sides. The forest behind the stage, which the pattern carries too, is under its two narrow
+//   curtains and the drape over them, drawn out past a 32:9 window's sides as their model loads (backdrops.c), which
+//   hide it as at 4:3. Zoomed 1.78 times about line 180 it lost the rock's top over the hiding places and the
 //   curtains above it (#462); left to fill the window, its picture was stretched 2.67 times as wide at 32:9, the
 //   forest past the curtains with the black above it, which 4:3 keeps behind the drape.
 typedef struct {

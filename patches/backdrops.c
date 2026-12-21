@@ -40,12 +40,15 @@
 //   to walk on. Each outer edge goes out by 5 times the curtain's width (to x 1450 from the middle, past a 32:9
 //   window's sides at about 1190), its folds going on mirrored as its texture already wraps, so they hide the wings
 //   at any width.
-// - 0x06, Hide and Sneak: the stage's blue curtains (0x270003, a copy at each side), each a panel 505 wide from x 0
-//   to 505, its hem (attribute 0) and the curtain above it (1), seen from both sides, which the game slides shut over
-//   the hiding places and open to 4:3's sides between rounds. Open, a wider window showed the forest beside them, its
-//   picture held at 4:3 and carried on there by its pattern (widescreen.c's held_scenes), and the black above it
-//   which 4:3 keeps behind the drape. Each curtain's outer edge (its x 0) goes out by 4 times its width, past a 32:9
-//   window's sides open, its folds going on as its texture already wraps, so it hides the forest past 4:3 as at 4:3.
+// - 0x06, Hide and Sneak: the stage's two narrow curtains and the drape over them (0x270002). The curtains (its
+//   attribute 0, a quad each, each moved by a transform of its own: the left from x -112 at the foot of its outer
+//   edge to 335, the right from -335 to 112 there) hang at 4:3's sides while the players hide and guess, and the
+//   drape (attribute 1, x -879 to 878) is as wide as a 4:3 picture. Past them a wider window showed the forest, its
+//   picture held at 4:3 and carried on there by its pattern (widescreen.c's held_scenes), and the black above it that
+//   4:3 keeps behind the drape. Each curtain's outer edge (its corners between x -200 and 0, or 0 and 200, as the
+//   other's inner edge lies past them) goes out by 4 times its width and each end of the drape by twice its half (to
+//   x 2634, past a 32:9 window's sides at about 2340), their textures going on as they already wrap, so they hide the
+//   forest past 4:3 as at 4:3.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -70,6 +73,7 @@ enum {
     PICK_X_ABOVE, // the corners whose x is more than `value`
     PICK_FAR,   // the corners further than `value` from the model's middle in x and z (in its units, after its scale)
     PICK_Z_MAX, // the face's corners at its largest z
+    PICK_X_BETWEEN, // the corners whose x is between `value` and `axis`'s first (one edge of one face of a pair)
 };
 
 // Which of the attribute's texture clamps become mirrors.
@@ -83,7 +87,7 @@ typedef struct {
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
     f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's distance
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
-    f32 axis[2]; // PICK_Z_FLARE's axis, its x and y
+    f32 axis[2]; // PICK_Z_FLARE's axis, its x and y; PICK_X_BETWEEN's other end in x
 } Widening;
 
 static const Widening widenings[] = {
@@ -106,7 +110,10 @@ static const Widening widenings[] = {
     { 0x580000, 0, PICK_Z_MAX, FALSE, 0.0f, 1.0f },
     { 0x430002, 0, PICK_X, FALSE, -75.0f, 5.0f },
     { 0x430002, 0, PICK_X, FALSE, 75.0f, 5.0f },
-    { 0x270003, -1, PICK_X, FALSE, 0.0f, 4.0f },
+    { 0x270002, 0, PICK_X_BETWEEN, FALSE, -200.0f, 4.0f, { 0.0f, 0.0f } },
+    { 0x270002, 0, PICK_X_BETWEEN, FALSE, 0.0f, 4.0f, { 200.0f, 0.0f } },
+    { 0x270002, 1, PICK_X_BELOW, FALSE, -800.0f, 2.0f },
+    { 0x270002, 1, PICK_X_ABOVE, FALSE, 800.0f, 2.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -334,6 +341,8 @@ static void widen(u8* data, s32 file) {
                     pick[k] = (pos[k][0] < wd->value);
                 } else if (wd->pick == PICK_X_ABOVE) {
                     pick[k] = (pos[k][0] > wd->value);
+                } else if (wd->pick == PICK_X_BETWEEN) {
+                    pick[k] = (pos[k][0] > wd->value) && (pos[k][0] < wd->axis[0]);
                 } else if (wd->pick == PICK_Z_FLARE) {
                     f32 z = pos[k][2] - wd->value;
                     pick[k] = (z > -1.0f) && (z < 1.0f);

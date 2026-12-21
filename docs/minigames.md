@@ -9,7 +9,7 @@ issues.
   `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes` and `overlays_4x3`, whose comments give each one's reason
   in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern carried on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
@@ -33,7 +33,7 @@ issues.
 | Spotlight Swim (0x03) | narrower: 1.55 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Spotlight+Swim%22) |
 | Boulder Ball (0x04) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Boulder+Ball%22) |
 | Crazy Cogs (0x05) | zoomed to 1.78: the floor's bolted edges past the cog panel | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crazy+Cogs%22) |
-| Hide and Sneak (0x06) | zoomed to 1.78: the curtain and treetops over the hiding places | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hide+and+Sneak%22) |
+| Hide and Sneak (0x06) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hide+and+Sneak%22) |
 | Ridiculous Relay (0x07) | zoomed to 1.5: the blue band over the course and the waves under it | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Ridiculous+Relay%22) |
 | Thwomp Pull (0x08) | zoomed to 1.78: the halves' sky top and the course's near snow | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Thwomp+Pull%22) |
 | River Raiders (0x09) | zoomed to 1.78: the river's banks at the top and bottom | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22River+Raiders%22) |
