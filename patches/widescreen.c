@@ -298,16 +298,11 @@ RECOMP_PATCH void func_8002AF40_main(void) {
 // (board_back.h's board_back_scene_widest, at 4:3), its src/wipe.cpp drawing it over whatever the scene's 3D reaches
 // past 4:3 at the end of each frame (us.toml's hook at func_8001B0B4_main's gDPFullSync), and the camera's view and the
 // HUD stay inside 4:3. Each one's reason is what widening it has to solve, and what was tried.
-// - 0x4F, a board's results on the star stage, while its curtain and cannon play: the curtain is a 2D picture of the
-//   screen's size with black at its sides, and past 4:3 a player waiting for the cannon stood at the window's right
-//   edge. The cloud ceremony after them fills the window (us.toml's hook at func_80109754_boardresult widens it), and a
-//   zoom of the whole overlay would cut its 3D: the curtain and cannon need a zoom of their own. The scene plays only
-//   at a board's end, from that board's state: loaded on its own, to play it zoomed, the game crashed.
 // - 0x58, the boot logos: the Nintendo 64, Nintendo and Hudson Soft logos before the opening are each a 2D picture of
 //   the screen's size, drawn in its middle over black. Stretched over a wide window, each logo was drawn as much wider
 //   as the window is. Held, the black past 4:3 goes on from the black around the logos, so a wide window shows the
 //   logos as the console does on a black screen; zoomed, they would only grow.
-static const u8 overlays_4x3[] = { 0x4F, 0x58 };
+static const u8 overlays_4x3[] = { 0x58 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -419,6 +414,11 @@ typedef struct {
 // - 0x42, Game Guy's Roulette, 1.78: the curtain's top and the roulette table's front.
 // - 0x43, Game Guy's Lucky 7, 1.78: the curtain's top and the checkered floor's front.
 // - 0x45, Game Guy's Sweet Surprise, 1.78: the curtain's top and the stage's front edge with its lights.
+// - 0x4F, a board's results on the star stage, 1.78, while its curtain and cannon play: the star over the cannon's
+//   top point at its highest. The curtain and the spotlight, 2D, are drawn on to the cap's sides, not zoomed, and the
+//   scene's centre stays the screen's, which keeps the cannon on the spotlight's floor. Held at 4:3, a player waiting
+//   for the cannon stood at the window's right edge. The cloud ceremony after them is not zoomed and fills the window
+//   (widescreen_board_ceremony, below): zoomed, its 3D was cut.
 // - 0x6C to 0x6F, Story Mode's scenes, 1.55: the sky's top and the grass's front; the star's eyes stay in view at its
 //   highest.
 // - 0x7A, the opening, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside the screen's
@@ -432,8 +432,8 @@ static const ShortScene zoomed_scenes[] = {
     { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
-    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f },
-    { 0x43, 1.78f }, { 0x45, 1.78f }, { 0x6C, 1.55f }, { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f },
+    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
+    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x6C, 1.55f }, { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f },
     { 0x7A, 1.78f },
 };
 
@@ -633,4 +633,15 @@ RECOMP_PATCH void opTitleObjectSetup(void) {
     // @recomp The title at 4:3 with its edges carried to the window's sides, not zoomed as the opening is.
     widescreen_title();
     opTitleCreate();
+}
+
+// A board's results on the star stage (0x4F) zoom their curtain and cannon (zoomed_scenes) and draw the cloud ceremony
+// after them to the window's edges, unzoomed: us.toml's hook at the ceremony's start, func_80109754_boardresult, calls
+// this while the wipe out of the cannon covers the screen.
+void widescreen_board_ceremony(void) {
+    scene_zoomed = 0.0f;
+    recomp_hud_scene_zoom(0.0f);
+    scene_centre_y = SPLIT_H * 2;
+    recomp_hud_scene_centre(0);
+    board_back_scene_widest(0.0f);
 }
