@@ -701,6 +701,24 @@ func = "func_80107A48_picking_panic"
 before_vram = 0x80109BF8
 text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
+# func_80105B88_messy_memory(gfx) draws the bars between the four quarters of Messy Memory's split screen as texture
+# rectangles in its own code, through the display list pointer at gfx ($s5 at its one return). They are zoomed with
+# the room (mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end), as the gloves below are: left at 4:3's size,
+# they no longer met the zoomed quarters' edges, and a dashed blue line ran along them once the preview in the middle
+# had gone, 5 seconds in (#500). The function sets its cycle type, texture LUT and perspective but not its texture
+# filter, so the bars took the preview's point filtering while it was drawn and bilinear after it: at 5 seconds they
+# moved half a texel and their edges went soft, with Texture Filtering at Original. The start hook sets point
+# filtering first (gDPSetTextureFilter(G_TF_POINT): F3DEX2's 0xE3001201, 0), as they were drawn until then.
+[[patches.hook]]
+func = "func_80105B88_messy_memory"
+before_vram = 0x80105B88
+text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r4); MEM_W(0, dl) = 0xE3001201; MEM_W(4, dl) = 0x00000000; MEM_W(0, ctx->r4) = (int32_t)(dl + 8); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_80105B88_messy_memory"
+before_vram = 0x801060C0
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r21); }"
+
 # func_80106800_messy_memory(gfx) draws the four players' glove cursors as texture rectangles in its own code, through
 # the display list pointer at gfx: each glove a picture 32 texels square, its tile sized 33 texels each way (0 to 32),
 # its rectangle from its middle out 16 pixels times its scale (a float at 0x18 of its entry), cut to whole pixels, at
