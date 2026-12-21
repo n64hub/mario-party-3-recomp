@@ -115,7 +115,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   each of its models (a player, a coin, a gate) while the model's middle is more than 50 past 4:3's sides, a reach
   `us.toml`'s hook in func_800D93C0_shared_board_000ECFE0 stretches the same way. Tidal Toss's knocked-out players
   slide out to a round wall around the arena and lie inside it, just past 4:3's sides, a wall `us.toml`'s hook in
-  func_80106514_tidal_toss stretches the same way, so they lie past the window's own.
+  func_80106514_tidal_toss stretches the same way, so they lie past the window's own. Silly Screws shows its wall's
+  pieces, pipes, screws and nuts only within a reach of each half's camera sized for a 4:3 half, which
+  `patches/silly_screws.c` stretches the same way.
 - **Character models.** Each character has a high, a medium and a low detail model, which a scene picks from main's
   table at 0x800A178C (a board's player pieces the low one). The General tab's Character Models (worded by
   lib/mario-party-engine's `src/character_models.cpp`) at High Detail, its default, has `us.toml`'s hooks at the start of
