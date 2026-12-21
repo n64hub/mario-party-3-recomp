@@ -414,9 +414,11 @@ typedef struct {
 // - 0x42, Game Guy's Roulette, 1.78: the curtain's top and the roulette table's front.
 // - 0x43, Game Guy's Lucky 7, 1.78: the curtain's top and the checkered floor's front.
 // - 0x45, Game Guy's Sweet Surprise, 1.78: the curtain's top and the stage's front edge with its lights.
-// - 0x4F, a board's results on the star stage, 1.78, while its curtain and cannon play: the curtain's top and the
-//   stage's front. Held at 4:3, a player waiting for the cannon stood at the window's right edge. The cloud ceremony
-//   after them is not zoomed and fills the window (widescreen_board_ceremony, below): zoomed, its 3D was cut.
+// - 0x4F, a board's results on the star stage, 1.78, while its curtain and cannon play: the star over the cannon's
+//   top point at its highest. The curtain and the spotlight, 2D, are drawn on to the cap's sides, not zoomed, and the
+//   scene's centre stays the screen's, which keeps the cannon on the spotlight's floor. Held at 4:3, a player waiting
+//   for the cannon stood at the window's right edge. The cloud ceremony after them is not zoomed and fills the window
+//   (widescreen_board_ceremony, below): zoomed, its 3D was cut.
 // - 0x6C to 0x6F, Story Mode's scenes, 1.55: the sky's top and the grass's front; the star's eyes stay in view at its
 //   highest.
 // - 0x7A, the opening, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside the screen's
