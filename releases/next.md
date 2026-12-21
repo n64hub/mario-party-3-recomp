@@ -1,3 +1,0 @@
-**Fixed:**
-
-- **Thwomp Pull is smooth again in a widescreen window** ([#476](https://github.com/n64hub/mario-party-3-recomp/issues/476), thanks to clintosfan for the clips): since v0.2.114 zoomed it to fill a 16:9 window, the whole race was drawn only at the game's own frame rate. The ropes broke into misaligned pieces as the sleds moved, the camera's rise over the course at the start stuttered, the hills and spiked platforms behind it stepped, and the winner's slide across the screen at the end stuttered. Each half's camera was being drawn in a matrix group that nothing matches between frames. Now each half keeps its own group, the sky behind the course keeps its match while it scrolls, and the winning half no longer shrinks for one frame as it leaves the split screen.
