@@ -40,6 +40,12 @@
 //   to walk on. Each outer edge goes out by 5 times the curtain's width (to x 1450 from the middle, past a 32:9
 //   window's sides at about 1190), its folds going on mirrored as its texture already wraps, so they hide the wings
 //   at any width.
+// - 0x06, Hide and Sneak: the stage's blue curtains (0x270003, a copy at each side), each a panel 505 wide from x 0
+//   to 505, its hem (attribute 0) and the curtain above it (1), seen from both sides, which the game slides shut over
+//   the hiding places and open to 4:3's sides between rounds. Open, a wider window showed the forest beside them, its
+//   picture held at 4:3 and carried on there by its pattern (widescreen.c's held_scenes), and the black above it
+//   which 4:3 keeps behind the drape. Each curtain's outer edge (its x 0) goes out by 4 times its width, past a 32:9
+//   window's sides open, its folds going on as its texture already wraps, so it hides the forest past 4:3 as at 4:3.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -100,6 +106,7 @@ static const Widening widenings[] = {
     { 0x580000, 0, PICK_Z_MAX, FALSE, 0.0f, 1.0f },
     { 0x430002, 0, PICK_X, FALSE, -75.0f, 5.0f },
     { 0x430002, 0, PICK_X, FALSE, 75.0f, 5.0f },
+    { 0x270003, -1, PICK_X, FALSE, 0.0f, 4.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))

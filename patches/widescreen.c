@@ -27,6 +27,7 @@ f32 mp_hud_share(void);
 s32 recomp_bg_zoom_2d(void);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_centre(s32 line);
+void recomp_hud_scene_pattern(s32 width);
 void recomp_hud_scene_pieces(s32 on);
 void recomp_hud_picture_sides(s32 sides);
 
@@ -356,7 +357,6 @@ typedef struct {
 // 1.55 lines 17 to 223, 1.5 lines 13 to 227 and 1.45 lines 10 to 230 (zoom_centres, below, for those zoomed about
 // another line). Each was played at 16:9 and 32:9 against the build before it:
 // - 0x05, Crazy Cogs, 1.78: the floor's bolted top and bottom edges past the cog panel.
-// - 0x06, Hide and Sneak, 1.78 about line 180 (zoom_centres): the curtain and the treetops over the hiding places.
 // - 0x07, Ridiculous Relay, 1.5: the blue band at the course's top and the waves at its bottom; the racers in the sky,
 //   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
 //   top.
@@ -429,7 +429,7 @@ typedef struct {
 // the camera flies, with the castle's 3D in front: they are drawn on past 4:3 instead (src/game/recomp_api.cpp,
 // mp_bowser_toss_sky_start and mp_bowser_toss_sky_end), and it fills a window whole, sky past the gate's tower.
 static const ShortScene zoomed_scenes[] = {
-    { 0x05, 1.78f }, { 0x06, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
+    { 0x05, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f },
@@ -441,9 +441,6 @@ static const ShortScene zoomed_scenes[] = {
 // stay in view is nearer one edge than the other: that line stays where it is, and the zoom cuts less off the side
 // it is nearer, more off the other (recomp_hud_scene_centre). Zoomed by z (the widest over 4:3) about line c, the
 // window shows lines c - c / z to c + (240 - c) / z; to show lines a to b, c is a * z / (z - 1), b following from it.
-// - 0x06, Hide and Sneak: the tray the players' buttons sit in, on lines 197 to 223, under the hiding places, the rock's
-//   top at 33. About line 180, 1.78 shows lines 45 to 225: the tray whole and the hiding places with their markers.
-//   About line 135 it showed 34 to 214, the tray's icons cut off at the window's bottom.
 // - 0x11, Puddle Paddle: the players' rafts down to the sand board's bottom. About line 160, 1.55 shows lines 22 to
 //   229.
 // - 0x1E, Picture Imperfect: the top quarters' ! buttons from line 12, the bottom players on their pipes down to about
@@ -460,8 +457,25 @@ typedef struct {
 } SceneCentre;
 
 static const SceneCentre zoom_centres[] = {
-    { 0x06, 180 }, { 0x11, 160 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 },
+    { 0x11, 160 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 },
 };
+
+// The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
+// window's sides at its own, the picture's pattern drawn again past its sides out to the window's: the engine's
+// recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1 times, and recomp_hud_scene_pattern with the pattern's
+// width in pixels of the 4:3 screen. At 2D Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
+// - 0x06, Hide and Sneak, 31: the stage's front, a row of blocks 31 pixels apart, and the wooden floor under it go on
+//   to the window's sides. The forest behind the stage, which the pattern carries too, is under its blue curtains,
+//   drawn out past a 32:9 window's sides as their model loads (backdrops.c), which hide it as at 4:3 whether they
+//   are open or shut. Zoomed 1.78 times about line 180 it lost the rock's top over the hiding places and the
+//   curtains above it (#462); left to fill the window, its picture was stretched 2.67 times as wide at 32:9, the
+//   forest past the curtains with the black above it, which 4:3 keeps behind the drape.
+typedef struct {
+    u8 overlay;
+    u8 pattern;
+} HeldScene;
+
+static const HeldScene held_scenes[] = { { 0x06, 31 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
@@ -548,6 +562,7 @@ void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     u32 i;
     s32 line;
+    s32 pattern;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -566,7 +581,19 @@ void widescreen_overlay(s32 overlay) {
             widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
         }
     }
+    pattern = 0;
+    for (i = 0; i < sizeof(held_scenes) / sizeof(held_scenes[0]); i++) {
+        if (held_scenes[i].overlay == overlay) {
+            if (recomp_bg_zoom_2d()) {
+                scene_zoomed = 4.0f / 3.0f;
+                pattern = held_scenes[i].pattern;
+            } else {
+                widest = 4.0f / 3.0f;
+            }
+        }
+    }
     recomp_hud_scene_zoom(scene_zoomed);
+    recomp_hud_scene_pattern(pattern);
     scene_centre_y = SPLIT_H * 2;
     line = 0;
     for (i = 0; i < sizeof(zoom_centres) / sizeof(zoom_centres[0]); i++) {
