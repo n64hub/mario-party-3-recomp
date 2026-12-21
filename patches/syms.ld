@@ -26,3 +26,4 @@ mp3_netplay_facts_age = 0x8F000050;
 mp_play_aspect_ratio = 0x8F000054;
 mp3_netplay_test_buttons = 0x8F000058;
 recomp_hud_picture_sides = 0x8F00005C;
+recomp_hud_scene_pieces = 0x8F000060;
