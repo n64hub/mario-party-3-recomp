@@ -5,7 +5,8 @@
 // us.toml hooks, then Character Models (src/character_models.cpp in the engine;
 // src/game/character_models.cpp swaps the models) and Message Box Text (src/window_text.cpp in the engine;
 // patches/window_text.c hides the text). The Graphics tab ends with Input Lag
-// (src/input_lag.cpp in the engine).
+// (src/input_lag.cpp in the engine), Console Grain (src/console_grain.cpp in the engine: the console's dither noise,
+// off by default) and 2D Backgrounds.
 
 #include <filesystem>
 
@@ -14,6 +15,7 @@
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/character_models.h"
+#include "../../lib/mario-party-engine/src/console_grain.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "../../lib/mario-party-engine/src/window_text.h"
@@ -57,6 +59,7 @@ void marioparty::init_config() {
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
     mp_texture_filter::default_nearest(graphics);
     mp_input_lag::add(graphics);
+    mp_console_grain::add(graphics);
     graphics.add_enum_option(
         bg_2d_option,
         "2D Backgrounds",
