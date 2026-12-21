@@ -4,7 +4,7 @@
 // and, past 4:3 using gEXTextureRectangle, Snowball Summit's sea (mp_snowball_sea_start, mp_snowball_sea_end), Pump
 // Pump Away's white flash (mp_pump_flash_sides) and Popgun Pickoff's backdrop (mp_popgun_house_start,
 // mp_popgun_house_end), and Fowl Play's sky drawn again through moved copies of its matrix (mp_fowl_sky_start,
-// mp_fowl_sky_end), and Etch 'n' Catch's Toad outlines and Messy Memory's items and their shadows zoomed with their
+// mp_fowl_sky_end) as Bowser Toss's is (mp_bowser_toss_sky_start, mp_bowser_toss_sky_end), and Etch 'n' Catch's Toad outlines and Messy Memory's items and their shadows zoomed with their
 // scenes (mp_etch_outline, mp_messy_item).
 
 #include <cstdio>
@@ -472,12 +472,14 @@ extern "C" void mp_fowl_sky_start(uint8_t* rdram, gpr gfx, gpr sprite) {
     fowl_sky_start = (gpr)(int32_t)MEM_W(0, gfx);
 }
 
-extern "C" void mp_fowl_sky_end(uint8_t* rdram, gpr gfx) {
-    gpr start = fowl_sky_start;
-    fowl_sky_start = 0;
-    if (start == 0) {
-        return;
-    }
+// A sprite drawn in strips of triangles through a matrix of its place, from start to the display list's end (at gfx),
+// drawn again beside itself, width further out (and on as many times as reach the window's side): to the left for a
+// way of -1, to the right for 1, both ways for 0, or, for WAY_FROM_SCISSOR, the way its scissor's half is.
+namespace {
+    constexpr int32_t WAY_FROM_SCISSOR = 2;
+}
+
+static void add_moved_copies(uint8_t* rdram, gpr gfx, gpr start, int32_t width, int32_t way) {
     gpr end = (gpr)(int32_t)MEM_W(0, gfx);
     if (!is_valid_rdram_ptr(start) || (end <= start) || ((end - start) / 8 > MOST_COMMANDS)) {
         return;
@@ -513,11 +515,13 @@ extern "C" void mp_fowl_sky_end(uint8_t* rdram, gpr gfx) {
         return;
     }
     // Which way the half is: its scissor ends at the middle (the left half) or starts at it (the right).
-    int32_t ulx = (int32_t)((in[scissor].words.w0 >> 12) & 0xFFF);
-    int32_t lrx = (int32_t)((in[scissor].words.w1 >> 12) & 0xFFF);
-    int32_t way = (lrx <= HALF * 4) ? -1 : ((ulx >= HALF * 4) ? 1 : 0);
+    if (way == WAY_FROM_SCISSOR) {
+        int32_t ulx = (int32_t)((in[scissor].words.w0 >> 12) & 0xFFF);
+        int32_t lrx = (int32_t)((in[scissor].words.w1 >> 12) & 0xFFF);
+        way = (lrx <= HALF * 4) ? -1 : ((ulx >= HALF * 4) ? 1 : 0);
+    }
     // The picture's width as drawn, and how many copies reach the window's side.
-    constexpr int32_t WIDTH = 512;
+    const int32_t WIDTH = width;
     constexpr int32_t COPIES_MOST = 3;
     int32_t copies = std::min((int32_t)std::ceil(past_4x3() / WIDTH), COPIES_MOST);
     std::vector<int32_t> along;
@@ -576,6 +580,68 @@ extern "C" void mp_fowl_sky_end(uint8_t* rdram, gpr gfx) {
         MEM_H(24, m) = (int16_t)(MEM_H(24, m) + along[c]);
     }
     MEM_W(0, gfx) = (int32_t)(start + (gpr)(out.size() * 8));
+}
+
+extern "C" void mp_fowl_sky_end(uint8_t* rdram, gpr gfx) {
+    gpr start = fowl_sky_start;
+    fowl_sky_start = 0;
+    if (start == 0) {
+        return;
+    }
+    add_moved_copies(rdram, gfx, start, 512, WAY_FROM_SCISSOR);
+}
+
+// Bowser Toss's sky past 4:3 (us.toml's hooks on func_800579E4_main, around the engine's mp_hud_sprite_start and
+// mp_hud_sprite_end): each half's sky and clouds are layers of two sprites side by side, each the screen's width
+// (320) drawn in strips of triangles through a matrix of its place (bit 30 of its word at 0x24 set), that the game
+// moves together as the camera flies and puts back one width over as they pass the screen's edge: the two always
+// cover 4:3, and a wide window showed black past them on one side or the other, up to a whole side at 16:9 (#474).
+// Each is drawn again beside itself on its own side, 320 further out (add_moved_copies): the one whose middle is left
+// of the screen's (its corners, which func_80057400 puts at 0x800BD810 for the game's own drop of a sprite off the
+// screen, us.toml's hook at 0x80057AA8) to the left, the other to the right, so a layer's copies never draw over each
+// other where their clouds would show twice as thick.
+namespace {
+    gpr bowser_sky_start = 0;
+}
+
+extern "C" void mp_bowser_toss_sky_start(uint8_t* rdram, gpr gfx, gpr sprite) {
+    bowser_sky_start = 0;
+    if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) != 0x34) || (past_4x3() <= 0.0f)) {
+        return;
+    }
+    if (!is_valid_rdram_ptr(sprite) || (((uint32_t)MEM_W(0x24, sprite) & 0x40000000u) == 0)) {
+        return;
+    }
+    gpr data = (gpr)(int32_t)MEM_W(0x84, sprite);
+    if (!is_valid_rdram_ptr(data)) {
+        return;
+    }
+    gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, sprite) * 12;
+    if (!is_valid_rdram_ptr(frame)) {
+        return;
+    }
+    union { uint32_t u; float f; } scale;
+    scale.u = (uint32_t)MEM_W(0x18, sprite);
+    if (std::fabs(MEM_HU(0x4, frame) * scale.f - (float)SCREEN_W) > 1.0f) {
+        return;
+    }
+    bowser_sky_start = (gpr)(int32_t)MEM_W(0, gfx);
+}
+
+extern "C" void mp_bowser_toss_sky_end(uint8_t* rdram, gpr gfx) {
+    gpr start = bowser_sky_start;
+    bowser_sky_start = 0;
+    if (start == 0) {
+        return;
+    }
+    float lo_x = 1e9f, hi_x = -1e9f;
+    for (int i = 0; i < 4; i++) {
+        union { uint32_t u; float f; } x;
+        x.u = (uint32_t)MEM_W(i * 8, (gpr)(int32_t)0x800BD810);
+        lo_x = std::min(lo_x, x.f);
+        hi_x = std::max(hi_x, x.f);
+    }
+    add_moved_copies(rdram, gfx, start, SCREEN_W, ((lo_x + hi_x) / 2.0f < (float)HALF) ? -1 : 1);
 }
 
 // Etch 'n' Catch (omovl 0x12), a scene zoomed whole in a wide window (patches/widescreen.c's zoomed_scenes): each page's
