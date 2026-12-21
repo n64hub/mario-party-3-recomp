@@ -49,6 +49,11 @@
 //   other's inner edge lies past them) goes out by 4 times its width and each end of the drape by twice its half (to
 //   x 2634, past a 32:9 window's sides at about 2340), their textures going on as they already wrap, so they hide the
 //   forest past 4:3 as at 4:3.
+// - 0x03, Spotlight Swim: the brick floor round the pool and the wall at its back (0x240000's attribute 0), a frame
+//   of mitred strips from x -1125 to 1125 whose far ends a 1.55 picture ended at. Its corners past x 1000 either way
+//   (the frame's outer edge and the wall's ends) go straight out along x to three times their x, z and y kept, so the
+//   strips sharing a corner stay joined and the pool's rim and the frame's inner edge stay where they are; the bricks
+//   go on at their own size, lit as the rest of the floor in both the lights' phases.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -74,6 +79,8 @@ enum {
     PICK_FAR,   // the corners further than `value` from the model's middle in x and z (in its units, after its scale)
     PICK_Z_MAX, // the face's corners at its largest z
     PICK_X_BETWEEN, // the corners whose x is between `value` and `axis`'s first (one edge of one face of a pair)
+    PICK_X_OUT, // the corners further than `value` from x 0, out from it straight along x by their own x times the
+                // gain, their texture by the face's own rate across x (PICK_X_SCALE for those corners alone)
 };
 
 // Which of the attribute's texture clamps become mirrors.
@@ -85,7 +92,8 @@ typedef struct {
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
-    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's distance
+    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's distance,
+                // PICK_X_OUT's distance in x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
     f32 axis[2]; // PICK_Z_FLARE's axis, its x and y; PICK_X_BETWEEN's other end in x
 } Widening;
@@ -114,6 +122,7 @@ static const Widening widenings[] = {
     { 0x270002, 0, PICK_X_BETWEEN, FALSE, 0.0f, 4.0f, { 200.0f, 0.0f } },
     { 0x270002, 1, PICK_X_BELOW, FALSE, -800.0f, 2.0f },
     { 0x270002, 1, PICK_X_ABOVE, FALSE, 800.0f, 2.0f },
+    { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -280,7 +289,7 @@ static void widen(u8* data, s32 file) {
             if ((wd->attr >= 0) && (attr != wd->attr)) {
                 continue;
             }
-            if (wd->pick == PICK_X_SCALE) {
+            if ((wd->pick == PICK_X_SCALE) || (wd->pick == PICK_X_OUT)) {
                 // The face's texture coordinates' rate across x, from its first three corners in its plane: x and
                 // whichever of y and z it spans more of.
                 s32 o = ((hi[1] - lo[1]) > (hi[2] - lo[2])) ? 1 : 2;
@@ -301,6 +310,9 @@ static void widen(u8* data, s32 file) {
                 for (k = 0; k < c; k++) {
                     f32 dx = pos[k][0] * wd->gain;
 
+                    if ((wd->pick == PICK_X_OUT) && (pos[k][0] <= wd->value) && (pos[k][0] >= -wd->value)) {
+                        continue;
+                    }
                     if (nuv < MOVES) {
                         uvs[nuv].corner = corner[k];
                         uvs[nuv].d[0] = rate[0] * dx;
