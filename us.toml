@@ -166,11 +166,14 @@ text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
 # 4:3 is drawn, where its corners reach between the window's edges in its x (mp_hud_sprite_left and
 # mp_hud_sprite_right, which count its x moved or not): Story Mode's setup parks its Lakitus' clouds past the screen's
-# sides, and in a widescreen picture the one on the right was not drawn at all.
+# sides, and in a widescreen picture the one on the right was not drawn at all. Bowser Toss (overlay 0x34) keeps
+# any of its sprites inside the sides of the window the game plays by (mp3_play_widening): its sky and clouds are
+# strips each the screen's width, which the engine counts as pictures that never reach, so a strip wholly past 4:3
+# was dropped and left black in the sides as the camera flew (#474).
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x80057AA8
-text = "if (ctx->r2 == 0) { float mp_hud_sprite_left(uint8_t*); float mp_hud_sprite_right(uint8_t*); float left = mp_hud_sprite_left(rdram), right = mp_hud_sprite_right(rdram); if ((left < 0.0f) || (right > 320.0f)) { float lo_x = 1e9f, hi_x = -1e9f, lo_y = 1e9f, hi_y = -1e9f; for (int i = 0; i < 4; i++) { union { uint32_t u; float f; } cx, cy; cx.u = (uint32_t)MEM_W(i * 8, (gpr)(int32_t)0x800BD810); cy.u = (uint32_t)MEM_W(i * 8 + 4, (gpr)(int32_t)0x800BD810); lo_x = (cx.f < lo_x) ? cx.f : lo_x; hi_x = (cx.f > hi_x) ? cx.f : hi_x; lo_y = (cy.f < lo_y) ? cy.f : lo_y; hi_y = (cy.f > hi_y) ? cy.f : hi_y; } if ((hi_x >= left) && (lo_x < right) && (hi_y >= 0.0f) && (lo_y < 240.0f)) { ctx->r2 = 1; } } }"
+text = "if (ctx->r2 == 0) { float mp_hud_sprite_left(uint8_t*); float mp_hud_sprite_right(uint8_t*); float left = mp_hud_sprite_left(rdram), right = mp_hud_sprite_right(rdram); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x34) { float mp3_play_widening(void); float reach = (320.0f * mp3_play_widening() - 320.0f) / 2.0f; left = (-reach < left) ? -reach : left; right = (320.0f + reach > right) ? 320.0f + reach : right; } if ((left < 0.0f) || (right > 320.0f)) { float lo_x = 1e9f, hi_x = -1e9f, lo_y = 1e9f, hi_y = -1e9f; for (int i = 0; i < 4; i++) { union { uint32_t u; float f; } cx, cy; cx.u = (uint32_t)MEM_W(i * 8, (gpr)(int32_t)0x800BD810); cy.u = (uint32_t)MEM_W(i * 8 + 4, (gpr)(int32_t)0x800BD810); lo_x = (cx.f < lo_x) ? cx.f : lo_x; hi_x = (cx.f > hi_x) ? cx.f : hi_x; lo_y = (cy.f < lo_y) ? cy.f : lo_y; hi_y = (cy.f > hi_y) ? cy.f : hi_y; } if ((hi_x >= left) && (lo_x < right) && (hi_y >= 0.0f) && (lo_y < 240.0f)) { ctx->r2 = 1; } } }"
 
 # func_800579E4_main writes the sprite's own scissor (its group's clip rectangle, from u16s at 0x204 to 0x20A of s2)
 # at s1, its display list's next command, at 0x80057B14 and 0x80057B68, and moves s1 past it at 0x80057B7C, after the
