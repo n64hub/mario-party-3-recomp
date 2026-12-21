@@ -30,7 +30,7 @@ issues.
 |---|---|---|---|
 | Hand, Line and Sinker (0x01) | narrower: 2.05 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hand%2C+Line+and+Sinker%22) |
 | Coconut Conk (0x02) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Coconut+Conk%22) |
-| Spotlight Swim (0x03) | narrower: 1.55 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Spotlight+Swim%22) |
+| Spotlight Swim (0x03) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Spotlight+Swim%22) |
 | Boulder Ball (0x04) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Boulder+Ball%22) |
 | Crazy Cogs (0x05) | zoomed to 1.78: the floor's bolted edges past the cog panel | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crazy+Cogs%22) |
 | Hide and Sneak (0x06) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hide+and+Sneak%22) |

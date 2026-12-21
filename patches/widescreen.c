@@ -310,13 +310,13 @@ static const u8 overlays_4x3[] = { 0x58 };
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
 // None has its stage made wider in x past its cap, as Mario Party and Mario Party 2 do with a few seas: Hand, Line and
-// Sinker's grass, Spotlight Swim's floor and The Beat Goes On's water are each one model with the pond, the pool or
-// the island in it, which stretched as much, and the others are rooms, backdrops or courses with something at their
-// edges. Curtain Call (0x22) was here at 1.44, where its outer red curtains end, past them the wings where the Boos,
+// Sinker's grass and The Beat Goes On's water are each one model with the pond or the island in it, which stretched
+// as much, and the others are rooms, backdrops or courses with something at their edges. Spotlight Swim (0x03) was
+// here at 1.55, where its brick floor ends; that floor's outer edge is drawn out past a 32:9 window's sides as its
+// model loads (backdrops.c), the pool in its middle kept. Curtain Call (0x22) was here at 1.44, where its outer red curtains end, past them the wings where the Boos,
 // Koopas and Goombas wait to walk on, which a wider picture showed and so spoiled the count; those curtains are drawn
 // out past a 32:9 window's sides as their model loads (backdrops.c) instead.
 // - 0x01, Hand, Line and Sinker: the grass platform's far edge, 2.05, past it the clear's blue.
-// - 0x03, Spotlight Swim: the brick floor's far edge, 1.55, and past it the spotlights drawn out over the clear.
 // - 0x15, Treadmill Grill: the floor's far corner, off the middle, 1.6 on its left.
 // - 0x1A, Locked Out: the room's walls, 1.45.
 // - 0x20, The Beat Goes On: the water's far edge under the sky, 1.8.
@@ -478,9 +478,8 @@ typedef struct {
 static const HeldScene held_scenes[] = { { 0x06, 31 } };
 
 static const ShortScene short_scenes[] = {
-    { 0x01, 2.05f }, { 0x03, 1.55f }, { 0x15, 1.6f }, { 0x1A, 1.45f },  { 0x20, 1.8f },
-    { 0x26, 1.8f },  { 0x37, 1.78f }, { 0x3E, 2.55f }, { 0x3F, 1.65f },
-    { 0x41, 3.25f }, { 0x46, 2.4f },
+    { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x1A, 1.45f }, { 0x20, 1.8f }, { 0x26, 1.8f },
+    { 0x37, 1.78f }, { 0x3E, 2.55f }, { 0x3F, 1.65f }, { 0x41, 3.25f }, { 0x46, 2.4f },
 };
 
 // The scenes drawn at 4:3 that show something wrong in the screen's outermost lines or columns, which a TV's overscan
