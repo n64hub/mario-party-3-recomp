@@ -307,6 +307,7 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/mailbox.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/pads.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/punch.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/relaunch.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/room_code.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/session.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/sha256.cpp

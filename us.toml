@@ -879,7 +879,10 @@ text = "{ void mp_camera_list_ends(uint8_t*); mp_camera_list_ends(rdram); }"
 # A 3D model's parts paired with their own between the game's frames (lib/mario-party-engine/src/model_ids.cpp says
 # how). func_8001B0B4_main walks the models for each camera (a u8 at 0x800CD6A6), s3 the slot of the one whose parts
 # func_80023404_main(data, ...) queues (from 0x8001BA74, its data in s2). func_80024DF0_main queues a part of the model
-# in s1, its place in the queue in a1 and its part number in s3, from 0x8002507C. func_800250D4_main draws the queue:
+# in s1, its place in the queue in a1, its part number in s3 and its matrix in s5 (stored at 0x44 of its place by the
+# next instruction), from 0x8002507C: the matrix tells the engine how the game dealt a rope's part numbers on along it
+# (Thwomp Pull), through mp_model_queued_matrix, which tells it nothing of slots (Mario Party 1's mp_model_queued_at
+# does). func_800250D4_main draws the queue:
 # each part's gSPMatrix from 0x8002558C, at s0, the list's next command (0x800D1FF4) already past it, with the part's
 # place (s1, of 0x58 bytes from the queue's start at 0x800CC0BC) and its matrix (at 0x44), then its display list through
 # func_80024814_main, back at 0x800255C0. The frame's number is at 0x800D20AC, and its display list starts at
@@ -897,7 +900,7 @@ text = "{ void mp_model_slot_end(uint8_t*); mp_model_slot_end(rdram); }"
 [[patches.hook]]
 func = "func_80024DF0_main"
 before_vram = 0x8002507C
-text = "{ void mp_model_queued(uint8_t*, int32_t, int32_t, gpr); mp_model_queued(rdram, (int16_t)ctx->r5, (int16_t)ctx->r19, ctx->r17); }"
+text = "{ void mp_model_queued(uint8_t*, int32_t, int32_t, gpr); void mp_model_queued_matrix(uint8_t*, int32_t, gpr); mp_model_queued(rdram, (int16_t)ctx->r5, (int16_t)ctx->r19, ctx->r17); mp_model_queued_matrix(rdram, (int16_t)ctx->r5, ctx->r21); }"
 
 [[patches.hook]]
 func = "func_800250D4_main"
@@ -1345,12 +1348,15 @@ func = "func_80108DE8_ridiculous_relay"
 before_vram = 0x8010AE44
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
-# Thwomp Pull's (omovl 0x08) and Awful Tower's (0x25) backdrops, the halves' sky and the pole between them and the
-# quarters' trees, which func_80107FF4_thwomp_pull (sky), func_801089B4_thwomp_pull (pole and heads) and
-# func_80107858_awful_tower draw as rectangles in their own code, are zoomed with their 3D the same way: a hook at
-# each one's start and one at its return. Left out, each half's and quarter's backdrop stayed at its 4:3 size inside
-# the zoomed 3D.
-# Thwomp Pull's two spans are drawn uncut inside their zoomed picture too, as Vine With Me's are (mp_hud_uncut_start
+# Thwomp Pull's (omovl 0x08) and Awful Tower's (0x25) backdrops, the halves' sky and the quarters' trees, which
+# func_80107FF4_thwomp_pull and func_80107858_awful_tower draw as rectangles in their own code, are zoomed with their
+# 3D the same way: a hook at each one's start and one at its return. Left out, each half's and quarter's backdrop
+# stayed at its 4:3 size inside the zoomed 3D.
+# Thwomp Pull's pole between the halves, with the finish flag and each player's head on it (func_801089B4_thwomp_pull),
+# is left out of the zoom, as the countdown over it is: it is the race's score, not scenery. Zoomed with the scene it
+# grew past the window's top and bottom: the heads started half under the bottom (#476), and the flag rose to just
+# under the top, so the countdown, not zoomed, sat under the flag and over the heads near the finish.
+# Thwomp Pull's sky is drawn uncut inside its zoomed picture too, as Vine With Me's is (mp_hud_uncut_start
 # and mp_hud_uncut_end, inside the zoom's hooks): each half's sky is a row of strips the game cuts at the screen's
 # left and top edges, and it scrolls and grows with its half's camera. Joined, as a zoomed picture is otherwise, it was
 # unpaired whole in every game frame its texels moved, so as the camera rose over the course at the start the hills
@@ -1364,25 +1370,6 @@ text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture
 func = "func_80107FF4_thwomp_pull"
 before_vram = 0x801089AC
 text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107FF4); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
-
-[[patches.hook]]
-func = "func_801089B4_thwomp_pull"
-before_vram = 0x801089B4
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x801089B4); }"
-
-[[patches.hook]]
-func = "func_801089B4_thwomp_pull"
-before_vram = 0x80109744
-text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x801089B4); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
-
-# func_801089B4_thwomp_pull draws the pole between Thwomp Pull's halves too, and each player's head on it, at line 35
-# plus 165 (f0, which the hook replaces just after the game sets it) times how far its team still has to pull. Zoomed
-# with the pole, at the start the heads stood half under a wide window's bottom (#476): src/game/recomp_api.cpp's
-# mp_thwomp_pull_head_climb gives a shorter climb in a zoomed window, so they start in view and still meet the flag.
-[[patches.hook]]
-func = "func_801089B4_thwomp_pull"
-before_vram = 0x801093B8
-text = "{ float mp_thwomp_pull_head_climb(float); ctx->f0.fl = mp_thwomp_pull_head_climb(ctx->f0.fl); }"
 
 [[patches.hook]]
 func = "func_80107858_awful_tower"
