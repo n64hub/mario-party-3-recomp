@@ -357,18 +357,20 @@ typedef struct {
 //   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
 //   top.
 // - 0x08, Thwomp Pull, 1.78: the sky over each half's course and the snow at its front; the pole between the halves and
-//   its score stay in view. Each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull and
-//   func_801089B4_thwomp_pull) is zoomed with its 3D, and each half's 3D cut at the window's side and the screen's
-//   middle as a widened split screen's (func_800127C4_main): its sky had stayed at 4:3's size, and its 3D stopped at
-//   4:3's sides.
+//   its score stay in view. Each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull) and the pole with the
+//   players' heads on it (func_801089B4_thwomp_pull) are zoomed with its 3D, and each half's 3D cut at the window's
+//   side and the screen's middle as a widened split screen's (func_800127C4_main): its sky had stayed at 4:3's size,
+//   and its 3D stopped at 4:3's sides. The heads climb less far up the zoomed pole, so they start above the window's
+//   bottom (us.toml's mp_thwomp_pull_head_climb hook).
 // - 0x09, River Raiders, 1.78: the river's banks at the top and bottom.
 // - 0x0B, Eatsa Pizza, 1.55: the table's edges over and under the plate. The pizza is two 2D pictures, each half the
 //   screen's width, which the engine zooms as pieces of the scene's picture: left as a picture as wide as the screen
 //   is drawn behind a scene, a 32:9 window drew each half out to its side, about twice as wide as the zoomed scene.
 // - 0x0F, Picking Panic, 1.78: a strip off the top and bottom of each team's half, each half zoomed about its own
 //   middle (zoomed_piece_scenes). The halves' scenes are zoomed by the hooks on func_80107A48_picking_panic and
-//   func_80109C00_picking_panic, but for each team's fruit counter (us.toml), which stays at its place: zoomed, the
-//   upper half's went up past the window's top, cut in half.
+//   func_80109C00_picking_panic, but for each team's fruit counter (us.toml), which stays at 4:3's size: zoomed, the
+//   upper half's went up past the window's top, cut in half. In a window wider than 4:3 each counter is drawn at the
+//   window's left edge, over its half's trees, as far in as it is from 4:3's right (mp_hud_side_span_start, #477).
 // - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
 // - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it, and the Toad outlines with them
 //   (us.toml's hook on func_800579E4_main, #461).
@@ -420,6 +422,10 @@ typedef struct {
 //   scene's centre stays the screen's, which keeps the cannon on the spotlight's floor. Held at 4:3, a player waiting
 //   for the cannon stood at the window's right edge. The cloud ceremony after them is not zoomed and fills the window
 //   (widescreen_board_ceremony, below): zoomed, its 3D was cut.
+// - 0x62, a duel's results on the star stage, 1.78, while its curtain and cannon play: the same scene as 0x4F's, in an
+//   overlay of its own (the decomp's duelresult). Drawn unzoomed past 4:3, its curtain, a 2D picture of 4:3's size,
+//   showed black at its sides and the player waiting for the cannon at the window's edge while it opened, and was gone
+//   before it reached the window's edges. Its cloud ceremony is not zoomed either (widescreen_board_ceremony).
 // - 0x6B to 0x6F, Story Mode's scenes at the castle (a duel's start, its stamp, a loss), 1.78 about line 60
 //   (zoom_centres), as the opening: the grass's front, and the sky over the castle's roofs. The Millennium Star at its
 //   highest and Peach's window over the doors stay whole; at 1.55 the window had pillarboxes twice as wide as the
@@ -438,8 +444,8 @@ static const ShortScene zoomed_scenes[] = {
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
-    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x6B, 1.78f }, { 0x6C, 1.78f }, { 0x6D, 1.78f }, { 0x6E, 1.78f },
-    { 0x6F, 1.78f }, { 0x7A, 1.78f },
+    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6B, 1.78f }, { 0x6C, 1.78f }, { 0x6D, 1.78f },
+    { 0x6E, 1.78f }, { 0x6F, 1.78f }, { 0x7A, 1.78f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
@@ -550,7 +556,8 @@ static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3
 // sides from the tiled wall behind them and the stick and button prompts drawn on the pipe ends, all but the quarter
 // drawn last, which RT64 fits as its own (#469); Picture Imperfect's (0x1E) drew their players and ! buttons off their
 // pipes so (#478).
-// - 0x08, Thwomp Pull: each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull and func_801089B4_thwomp_pull).
+// - 0x08, Thwomp Pull: each half's sky and the pole between them (us.toml's hooks on func_80107FF4_thwomp_pull and
+//   func_801089B4_thwomp_pull).
 // - 0x25, Awful Tower: each quarter's trees (us.toml's hooks on func_80107858_awful_tower).
 static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
 
@@ -670,9 +677,9 @@ RECOMP_PATCH void opTitleObjectSetup(void) {
     opTitleCreate();
 }
 
-// A board's results on the star stage (0x4F) zoom their curtain and cannon (zoomed_scenes) and draw the cloud ceremony
-// after them to the window's edges, unzoomed: us.toml's hook at the ceremony's start, func_80109754_boardresult, calls
-// this while the wipe out of the cannon covers the screen.
+// A board's or a duel's results on the star stage (0x4F, 0x62) zoom their curtain and cannon (zoomed_scenes) and draw
+// the cloud ceremony after them to the window's edges, unzoomed: us.toml's hooks at the ceremony's start
+// (func_80109754_boardresult, func_8010856C_duelresult) call this while the wipe out of the cannon covers the screen.
 void widescreen_board_ceremony(void) {
     scene_zoomed = 0.0f;
     recomp_hud_scene_zoom(0.0f);
