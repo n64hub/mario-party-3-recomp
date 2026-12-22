@@ -478,6 +478,7 @@ void rollback_rules() {
     r.own_queues = {0x800CCF38, 0x800CCF60, 0x800ABFA0, 0x800B29F0, 0x80104928, 0x80104740};
     r.host_state = {{&frame_mask, sizeof frame_mask}, {&test_overlay, sizeof test_overlay}};
     r.filling = [](const uint8_t* rdram, std::vector<Range>& out) { tiles_on_their_way(Mem{rdram}, out); };
+    r.memory_end = 0x00B00000;  // the patches, with their statics, end at 0x80AE9300
     r.scene = [](const uint8_t* rdram) { return Mem{rdram}.w(OMOVL); };
 }
 #endif
