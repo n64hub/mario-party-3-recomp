@@ -254,10 +254,15 @@ RECOMP_PATCH void func_80105A8C_koopa(void) { cursor_sound(&D_80109414_koopa); }
 // Roulette starts its shell's spin five frames running and keeps the last stand-in, and starts the tick each time the
 // shell passes a space: the ticks filled the stand-ins a second into the spin, the game's was handed to a tick, and
 // its pitch bends and its stop as the shell rests went to the tick while the spin played on through the results.
-NETPLAY_STATE static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-                                             -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+//
+// The real voice and its start are this PC's own: its sound thread gave them, and another PC's may have given others.
+// They only reach this PC's voices and make its own facts, so online play neither compares nor repairs them (a repair
+// that copied another PC's onto this one sent its stops and fades to the wrong voices). The rest is the game's: the
+// same stand-ins, sounds and starts on every PC.
+static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+                               -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was given for
 NETPLAY_STATE static s16 sound_of[VOICES];
-NETPLAY_STATE static u32 start_of[VOICES]; // the voice's start (VOICE_START) the stand-in was given for
 NETPLAY_STATE static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                              NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                              NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
