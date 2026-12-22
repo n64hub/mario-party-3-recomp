@@ -474,10 +474,20 @@ void rollback_rules() {
     // The scheduler's and the refresh's queues the main thread waits on: the refresh (0x800CCF38), the reset button
     // (0x800CCF60), the controller readings' lock (0x800ABFA0), a ROM read's end (0x800B29F0), and a board's and a duel
     // board's finished tiles (patches/background.c).
-    r.outside_words = {0x800D2094};
+    // Words other threads write that the main thread reads: the refresh count, the frames in flight and finished and the
+    // graphics tasks not yet taken (the drawing waits on them), and how far round its ring the queue of the ROM reads'
+    // ends is, which the tile loaders' reads share.
+    r.outside_words = {0x800D2094, 0x800A12A0, 0x800D1F70, 0x800CC3BC, 0x800B29FC};
     r.own_queues = {0x800CCF38, 0x800CCF60, 0x800ABFA0, 0x800B29F0, 0x80104928, 0x80104740};
     r.host_state = {{&frame_mask, sizeof frame_mask}, {&test_overlay, sizeof test_overlay}};
     r.filling = [](const uint8_t* rdram, std::vector<Range>& out) { tiles_on_their_way(Mem{rdram}, out); };
+    // A finished tile's slot is the message: its pixels at 0x4 (tiles_on_their_way).
+    r.filled = [](const uint8_t* rdram, uint32_t queue, uint32_t message, std::vector<Range>& out) {
+        Mem m{rdram};
+        if ((queue == 0x80104928 || queue == 0x80104740) && message != 0 && m.in(m.w(message + 0x4), 0x1800)) {
+            add(out, m.w(message + 0x4), 0x1800);
+        }
+    };
     r.memory_end = 0x00B00000;  // the patches, with their statics, end at 0x80AE9300
     // patches/netplay.c's FlushController saves s0 to s7, fp and ra there, as the compiler laid it out (the patches'
     // listing says); those registers hold nothing of its own across the flush.
