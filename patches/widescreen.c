@@ -114,6 +114,27 @@ static s32 split_piece(s32 left, s32 right) {
 // Whether the scene playing is one of zoomed_split_scenes (widescreen_overlay).
 static s32 zoomed_split = FALSE;
 
+// The zoomed split scenes whose pole between their halves the game draws as a picture of its own, left out of the zoom:
+// 0x08, Thwomp Pull, the pole that carries the flag and the players' heads (us.toml's comment on
+// func_801089B4_thwomp_pull), from x 140 to 180. unzoomed_pole: whether the scene playing is one (widescreen_overlay).
+#define POLE_HALF 20
+static const u8 unzoomed_poles[] = { 0x08 };
+static s32 unzoomed_pole = FALSE;
+
+// A half's edge at its pole's side, side -1 for the left half's right edge and 1 for the right half's left edge,
+// moved toward the middle as far as the zoom moves it out (camera_view_split_scissor draws an edge as far from the
+// window's centre as zoomed from the screen's middle), so that it lands under the pole, at its side or a fraction of a
+// pixel past it; any other edge as it is.
+static s32 pole_edge(s32 edge, s32 side) {
+    s32 reach;
+
+    if (edge != SPLIT_W / 2 + side * POLE_HALF) {
+        return edge;
+    }
+    reach = (s32)(POLE_HALF / scene_zoom() + 0.99f);
+    return SPLIT_W / 2 + side * reach;
+}
+
 // Whether the scene playing is one of zoomed_piece_scenes (widescreen_overlay).
 static s32 zoomed_pieces = FALSE;
 
@@ -245,8 +266,14 @@ RECOMP_PATCH void func_800127C4_main(s16 camIndex, Gfx** dispList) {
     // zoomed from the screen's middle (the pieces are drawn as many times wider as the scene is zoomed, both the
     // window's over 4:3 up to the scene's widest), and an edge at the screen's side at the window's. Zoomed and kept to
     // the screen (zoomed_edge), Thwomp Pull's halves and Awful Tower's quarters stopped at 4:3's sides, the zoomed
-    // picture past them.
+    // picture past them. A scene of unzoomed_poles has a half's edge at its pole's side (POLE_HALF from the middle)
+    // as far from the middle as zoomed lands it under the pole's side, which is drawn at 4:3's size (pole_edge): zoomed
+    // from 4:3's edge, Thwomp Pull's halves stopped short of its pole, with black between them at 16:9 and 32:9.
     if (zoomed_split && (scene_zoom() > 1.0f) && !camera_view_widened(left, right) && camera_view_split(left, right)) {
+        if (unzoomed_pole) {
+            right = pole_edge(right, -1);
+            left = pole_edge(left, 1);
+        }
         camera_view_split_scissor(dispList, left, top, right, bottom);
         return;
     }
@@ -641,6 +668,12 @@ void widescreen_overlay(s32 overlay) {
     for (i = 0; i < sizeof(zoomed_split_scenes); i++) {
         if ((scene_zoomed > 0.0f) && (zoomed_split_scenes[i] == overlay)) {
             zoomed_split = TRUE;
+        }
+    }
+    unzoomed_pole = FALSE;
+    for (i = 0; i < sizeof(unzoomed_poles); i++) {
+        if (zoomed_split && (unzoomed_poles[i] == overlay)) {
+            unzoomed_pole = TRUE;
         }
     }
     zoomed_pieces = FALSE;
