@@ -4,8 +4,9 @@
 // and, past 4:3 using gEXTextureRectangle, Snowball Summit's sea (mp_snowball_sea_start, mp_snowball_sea_end), Pump
 // Pump Away's white flash (mp_pump_flash_sides) and Popgun Pickoff's backdrop (mp_popgun_house_start,
 // mp_popgun_house_end), and Fowl Play's sky drawn again through moved copies of its matrix (mp_fowl_sky_start,
-// mp_fowl_sky_end) as Bowser Toss's is (mp_bowser_toss_sky_start, mp_bowser_toss_sky_end), and Etch 'n' Catch's Toad outlines and Messy Memory's items and their shadows zoomed with their
-// scenes (mp_etch_outline, mp_messy_item).
+// mp_fowl_sky_end) as Bowser Toss's is (mp_bowser_toss_sky_start, mp_bowser_toss_sky_end), and Etch 'n' Catch's Toad
+// outlines and Messy Memory's items and their shadows zoomed with their scenes (mp_etch_outline, mp_messy_item), and
+// Thwomp Pull's player heads kept in view on its zoomed pole (mp_thwomp_pull_head_climb).
 
 #include <cstdio>
 #include <cstdlib>
@@ -19,6 +20,7 @@
 #include "recomp.h"
 #include "librecomp/overlays.hpp"
 #include "librecomp/helpers.hpp"
+#include "marioparty3.h"
 
 // recomp_load_overlays(rom, ram, size): the code sections in that stretch of ROM are now at ram (patches/overlays.c).
 extern "C" void recomp_load_overlays(uint8_t* rdram, recomp_context* ctx) {
@@ -646,6 +648,29 @@ extern "C" void mp_bowser_toss_sky_end(uint8_t* rdram, gpr gfx) {
     float middle = (lo_x + hi_x) / 2.0f;
     int32_t way = (std::fabs(middle - (float)HALF) < 0.01f) ? 0 : ((middle < (float)HALF) ? -1 : 1);
     add_moved_copies(rdram, gfx, start, SCREEN_W, way);
+}
+
+// Thwomp Pull (omovl 0x08), a scene zoomed whole in a wide window about the screen's middle, up to 1.78
+// (patches/widescreen.c's zoomed_scenes): func_801089B4_thwomp_pull draws the pole between the halves and each
+// player's head on it, zoomed with the scene (us.toml's hooks on it), the head's top at line 35 plus 165 times how
+// far its team still has to pull, 1 at the start and 0 at the finish flag, two of the heads 6 lines lower and one 3
+// higher, each 18 lines tall. At the start the lowest reach line 224, and at 16:9 the window shows lines 30 to 210:
+// the heads stood half under its bottom until the teams pulled them up (#476). us.toml's hook at 0x801093B8 takes the
+// 165 from here: as much as keeps the lowest head a line inside the lines the window shows, so the heads start in view
+// and still meet the flag at the finish. At 4:3, or with 2D Backgrounds at 4:3, it stays 165.
+extern "C" float mp_thwomp_pull_head_climb(float climb) {
+    constexpr float WIDEST = 1.78f;         // zoomed_scenes' for 0x08
+    constexpr float FINISH = 35.0f;         // the heads' top at the flag
+    constexpr float BELOW = 6.0f + 18.0f;   // the lowest head's bottom under its top line
+    if (!marioparty::bg_zoom_2d()) {
+        return climb;
+    }
+    float zoom = std::min(mp_picture_widening(), WIDEST / (4.0f / 3.0f));
+    if (zoom <= 1.0f) {
+        return climb;
+    }
+    float shown = SCREEN_H / 2.0f + (SCREEN_H / 2.0f) / zoom;
+    return std::min(climb, shown - 1.0f - BELOW - FINISH);
 }
 
 // Etch 'n' Catch (omovl 0x12), a scene zoomed whole in a wide window (patches/widescreen.c's zoomed_scenes): each page's
