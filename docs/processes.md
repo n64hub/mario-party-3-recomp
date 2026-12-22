@@ -17,6 +17,13 @@ says how it works and why). This file says what is Mario Party 3's.
 - Its swap chain (`src/graphics.c`) draws each frame in several RSP tasks, so the game presents at the VI
   (`src/main/main.cpp`), as Mario Party does.
 
+## On coroutines, for a test
+
+Built with `-DMP_ROLLBACK_PROOF=ON` on Linux, the processes run on coroutines instead, and `MP_ROLLBACK=4` in the
+environment has the game go back 4 frames each frame, run them again and check that they come out the same
+([the engine's docs/netplay-rollback.md](https://github.com/n64hub/mario-party-engine/blob/main/docs/netplay-rollback.md)).
+What that needs to know of this game is `rollback_rules()` in `src/game/netplay.cpp`. No release has it.
+
 ## How much it costs
 
 Built with `-DMP_PROCESS_STATS=ON`, the program prints every 5 seconds how many processes are alive, how many threads

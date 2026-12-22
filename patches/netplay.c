@@ -55,6 +55,9 @@ NETPLAY_STATE static u32 frame;
 // This PC's latest reading of each port and its error, used again on a frame no reading came in.
 static u32 last_read[PORTS];
 static u32 last_err[PORTS] = {NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER};
+// How many of its readings the frame takes: kept here, not on the stack, as it is this PC's and no part of the game (a
+// frame run again, the engine's docs/netplay-rollback.md, would come back with another count).
+static s32 taken;
 
 // A reading as one word: buttons << 16 | stick x << 8 | stick y.
 static u32 pack(const OSContPad* pad) {
@@ -103,7 +106,7 @@ static s32 look_at_local_readings(u32* io) {
 
 // Online: takes the `taken` readings look_at_local_readings gave out of the ring, and puts the agreed readings in
 // front of whatever came in since, so the next READS UpdateController calls take them.
-static void take_local_readings(s32 taken, const u32* io) {
+static void take_local_readings(const u32* io) {
     s32 k, p, slot;
 
     osRecvMesg(&D_800ABFA0_main, NULL, OS_MESG_BLOCK);
@@ -190,7 +193,6 @@ RECOMP_PATCH s16 FlushController(void) {
     u32 io[IO_WORDS];
     u16 pressed[PORTS], repeat[PORTS];
     s32 most = RING;
-    s32 taken;
     s16 n = 0;
     s32 p, k;
     u32 test;
@@ -214,7 +216,7 @@ RECOMP_PATCH s16 FlushController(void) {
             }
         }
         frame_facts_agreed(io[IO_FACTS], mp3_netplay_facts_age());
-        take_local_readings(taken, io);
+        take_local_readings(io);
         gNumOfControllers = match_controllers(io);
         most = READS;
     }
