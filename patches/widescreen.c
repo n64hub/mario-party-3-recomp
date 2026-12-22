@@ -433,9 +433,12 @@ typedef struct {
 //   with the 3D, its doors on the doorway; 0x6B was in none of these lists, and the castle stretched over the window
 //   stood wider than the doors. The Stamp Card is held at 4:3 (us.toml's hook on func_800579E4_main), its stamps on
 //   their slots (#485).
-// - 0x7A, the opening, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside the screen's
-//   edges, is zoomed with it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides. The title, the same overlay's
-//   other entry, is not zoomed (widescreen_title, below).
+// - 0x7A, the opening, 2.0: the sky over the castle and the lawn's front; lines 40 to 200 stay in view, which keep the
+//   story's text, the characters' feet, Lakitu flying in with the toy box and the star over its stage. At 1.78 a wider
+//   window kept black at its sides, then the title (unzoomed, filling the window) widened the picture at the cut to
+//   it (#471); 2.39 cut Lakitu's head as he flies in. Its scissor, 8 pixels inside the screen's edges, is zoomed with
+//   it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides. The title, the same overlay's other entry, is not zoomed
+//   (widescreen_title, below).
 // Bowser Toss (0x34) was here at 1.78, which cut the top half's sky with Bowser spun in it and the bottom half's pipe
 // (#474). Its picture is no picture of the screen's size but layers of sky and clouds two sprites wide that scroll as
 // the camera flies, with the castle's 3D in front: they are drawn on past 4:3 instead (src/game/recomp_api.cpp,
@@ -446,7 +449,7 @@ static const ShortScene zoomed_scenes[] = {
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
     { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },
-    { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 1.78f },
+    { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
