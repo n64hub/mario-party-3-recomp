@@ -155,6 +155,13 @@ std::vector<NoiseRange> noise_list() {
               "D_800BD800_main, where a model's display list starts: func_80054218_main zeroes it and sets it, and "
               "func_80054658_main only tests it and puts it in a G_DL command; the lists' lengths go by the window's "
               "shape"),
+        // Found by np_test (seat 1 apart at frames 34158-34170 in overlay 0x07, and back in step by the repair's frame,
+        // which found nothing to mend): D_800BD844_main alone differed outside the list.
+        noise(0x800bd83c, 0x800bd854, -1,
+              "D_800BD83C_main to D_800BD850_main, the sprite drawing's scratch: func_800579E4_main sets them for each "
+              "sprite it draws before func_800589F4_main (called only from it) reads them, so after a frame they hold "
+              "the last sprite drawn's, and which sprites are drawn goes by the window's shape (us.toml's hook at "
+              "0x80057AA8)"),
         noise(0x800cbb80, 0x800cc080, -1,
               "gMesgRingBuffer, the drawing lists' messages to the swap-chain thread, which only it reads"),
     };
