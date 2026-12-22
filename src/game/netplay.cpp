@@ -12,8 +12,6 @@
 // - The natives patches/netplay.c and us.toml's sprite hooks call, and the play widening us.toml's hooks that move
 //   or hide what stays in game memory read (mp3_play_widening).
 //
-// Desktop builds only (online play has no web build); the web build has the natives as stubs that say "off".
-//
 // Ported from drwienerful's online play for this game (github.com/drwienerful/mario-party-3-online:
 // mods/netplay/noise.txt, and mods/netplay/src/mod.c's pic_dyn_noise, gfx_dyn_noise and spr_zero_mtx), Copyright (C)
 // 2026 drwienerful, GPL-3.0. The reasons are his findings, from his tests named in them.
@@ -35,8 +33,6 @@
 namespace mp_display_list {
 float picture_aspect();  // the engine's src/aspect_ratio.cpp: the window's picture's shape
 }
-
-#ifndef __EMSCRIPTEN__
 
 #include "recompui/config.h"
 #include "engine_native.h"
@@ -531,46 +527,3 @@ extern "C" float mp3_play_widening() {
     return aspect > 4.0f / 3.0f ? aspect / (4.0f / 3.0f) : 1.0f;
 }
 
-#else  // __EMSCRIPTEN__: no online play.
-
-void marioparty::init_netplay() {}
-
-extern "C" void mp_netplay_flush(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
-    ctx->r2 = 0;
-}
-
-extern "C" void mp3_netplay_noise_mask(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
-    (void)ctx;
-}
-
-extern "C" void mp3_netplay_facts_age(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
-    ctx->r2 = 0;
-}
-
-extern "C" void mp3_netplay_group_killed(uint8_t* rdram, gpr group) {
-    (void)rdram;
-    (void)group;
-}
-
-extern "C" void mp3_netplay_sprites_reset(uint8_t* rdram) { (void)rdram; }
-
-// The engine's native (src/netplay/engine_native.cpp, not in the web build): the window's shape, with no match.
-extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
-    ctx->f0.fl = mp_display_list::picture_aspect();
-}
-
-extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
-    ctx->r2 = 0;
-}
-
-extern "C" float mp3_play_widening() {
-    float aspect = mp_display_list::picture_aspect();
-    return aspect > 4.0f / 3.0f ? aspect / (4.0f / 3.0f) : 1.0f;
-}
-
-#endif

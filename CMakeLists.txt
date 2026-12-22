@@ -298,31 +298,30 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
 )
-# Online play (lib/mario-party-engine/docs/netplay.md): the engine's netplay, on the desktop (the web build has
-# src/game/netplay.cpp's stubs).
-if (NOT EMSCRIPTEN)
-    target_sources(MarioParty3Recompiled PRIVATE
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/digest.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/game_set.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/lobby.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/mailbox.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/pads.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/punch.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/room_code.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/session.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/sha256.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/stun.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/udp.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/upnp.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/engine_native.cpp
-        ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/menu.cpp
-    )
-    target_include_directories(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay)
-    if (WIN32)
-        target_link_libraries(MarioParty3Recompiled PRIVATE ws2_32 winhttp)
-    else()
-        target_link_libraries(MarioParty3Recompiled PRIVATE ${CMAKE_DL_LIBS})  # libcurl, loaded for the room code mailbox
-    endif()
+# Online play (lib/mario-party-engine/docs/netplay.md): the engine's netplay, over UDP on the desktop and WebRTC on the
+# page (In a browser there).
+target_sources(MarioParty3Recompiled PRIVATE
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/digest.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/game_set.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/lobby.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/mailbox.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/pads.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/punch.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/room_code.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/session.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/sha256.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/stun.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/udp.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/upnp.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/webrtc.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/engine_native.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay/menu.cpp
+)
+target_include_directories(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/netplay)
+if (WIN32)
+    target_link_libraries(MarioParty3Recompiled PRIVATE ws2_32 winhttp)
+elseif (NOT EMSCRIPTEN)
+    target_link_libraries(MarioParty3Recompiled PRIVATE ${CMAKE_DL_LIBS})  # libcurl, loaded for the room code mailbox
 endif()
 if (MP_PATCHES)
     target_sources(MarioParty3Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
@@ -517,7 +516,9 @@ if (EMSCRIPTEN)
     n64recomp_browser_frontend_page(MarioParty3Recompiled)
     target_link_options(MarioParty3Recompiled PRIVATE
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/assets@/assets"
-        "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/recompcontrollerdb.txt@/recompcontrollerdb.txt")
+        "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/recompcontrollerdb.txt@/recompcontrollerdb.txt"
+        # The online game check's code for this program: two pages of other builds never share a room.
+        -Wl,--build-id)
 else()
     target_link_libraries(MarioParty3Recompiled PRIVATE nfd)
 endif()
