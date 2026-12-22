@@ -17,7 +17,8 @@
 // func_800E7018, which frees them once a tile is decompressed, leaves those. A tile past 4:3 that still takes the heap
 // (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there. func_800E7018
 // took back the tiles the threads had finished by the time it ran, which this PC's speed decided; here it takes back
-// every tile sent, waiting for any not finished yet (tiles_on_their_way), so the heap is the same every frame on any PC.
+// every tile sent, waiting for any not finished yet (tiles_on_their_way), so the heap is the same every frame on any PC,
+// and once more after the frame's tiles are sent, so each one is decompressed before it is drawn.
 //
 // The game keeps the board's camera where a 320x240 picture stays on the map (MBBackPosClamp, which every board's
 // camera goes through), so at the map's edge the wider picture ran past it, where there are no tiles, and a black
@@ -516,6 +517,11 @@ RECOMP_PATCH void func_800E86CC_shared_board_000FC2EC(Gfx** game_gfx, s32 arg1, 
     saved = func_8004D6AC_main(0xC8, 0, 0);
     func_800E7514_shared_board_000FB134();
     func_8004D6E8_main(saved);
+    // @recomp The tiles just sent taken back too, each one decompressed before the list that draws it is built. The
+    // game drew a tile in the frame it sent it, from its slot's pixels as they were when RT64 read them: one not
+    // decompressed by then drew the tile its slot held before, for a frame (a Mario Party 2 board's bank tiles in
+    // Mario Party Trinity, sent at each bank step, past 4:3 last, showed another part of the map).
+    func_800E7018_shared_board_000FAC38();
 
     // @recomp In a list of the tiles' own, black behind them, to the window's edges.
     gfx = board_back_begin(game_gfx);
