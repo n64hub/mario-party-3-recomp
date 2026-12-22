@@ -36,6 +36,9 @@ float picture_aspect();  // the engine's src/aspect_ratio.cpp: the window's pict
 
 #include "recompui/config.h"
 #include "engine_native.h"
+#ifdef MP_ROLLBACK_PROOF
+#include "rollback_proof.h"
+#endif
 
 namespace {
 
@@ -357,10 +360,7 @@ void zero_matrices(uint8_t* rdram, uint32_t group) {
     }
 }
 
-bool in_match() {
-    netplay::Session* s = mp_netplay::session();
-    return s != nullptr && s->error().empty();
-}
+bool in_match() { return mp_netplay::playing(); }
 
 // The overlay log, for tests (np_test.py's runs, whose copies have MPNET_LOG): each change of the overlay playing
 // (omovl, the one omOvlGotoEx last went to: the menus, the boards 0x48-0x4E, a minigame's instructions 0x70, the
@@ -417,10 +417,13 @@ void log_overlay(const uint8_t* rdram) {
 // readings (buttons and stick) with the test's buttons alone.
 constexpr uint32_t TEST_ALONE = 0x80000000u;
 
+struct {
+    uint32_t last = ~0u, played = 0;
+} test_overlay;
+
 uint32_t test_start_buttons(const uint8_t* rdram) {
     static std::vector<uint32_t> overlays;
     static bool read = false;
-    static uint32_t last = ~0u, played = 0;
     if (!read) {
         read = true;
         if (const char* list = std::getenv("MP3_NP_TEST_START")) {
@@ -439,8 +442,8 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
         return 0;
     }
     uint32_t overlay = Mem{rdram}.w(OMOVL);
-    played = (overlay == last) ? played + 1 : 0;
-    last = overlay;
+    uint32_t played = test_overlay.played = (overlay == test_overlay.last) ? test_overlay.played + 1 : 0;
+    test_overlay.last = overlay;
     bool listed = std::find(overlays.begin(), overlays.end(), overlay) != overlays.end();
     if (!listed) {
         return 0;
@@ -460,7 +463,40 @@ extern "C" void mp3_netplay_test_buttons(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = gpr(int32_t(test_start_buttons(rdram)));
 }
 
+#ifdef MP_ROLLBACK_PROOF
+// What the engine's rollback proof needs to know of this game (its rollback_proof.h).
+void rollback_rules() {
+    mp_rollback::Rules& r = mp_rollback::rules();
+    // The scheduler's and the refresh's queues the main thread waits on: the refresh (0x800CCF38), the reset button
+    // (0x800CCF60), the controller readings' lock (0x800ABFA0), a ROM read's end (0x800B29F0), and a board's and a duel
+    // board's finished tiles (patches/background.c).
+    // Words other threads write that the main thread reads: the refresh count, the frames in flight and finished and the
+    // graphics tasks not yet taken (the drawing waits on them), and how far round its ring the queue of the ROM reads'
+    // ends is, which the tile loaders' reads share.
+    r.outside_words = {0x800D2094, 0x800A12A0, 0x800D1F70, 0x800CC3BC, 0x800B29FC};
+    r.own_queues = {0x800CCF38, 0x800CCF60, 0x800ABFA0, 0x800B29F0, 0x80104928, 0x80104740};
+    r.host_state = {{&frame_mask, sizeof frame_mask}, {&test_overlay, sizeof test_overlay}};
+    r.filling = [](const uint8_t* rdram, std::vector<Range>& out) { tiles_on_their_way(Mem{rdram}, out); };
+    // A finished tile's slot is the message: its pixels at 0x4 (tiles_on_their_way).
+    r.filled = [](const uint8_t* rdram, uint32_t queue, uint32_t message, std::vector<Range>& out) {
+        Mem m{rdram};
+        if ((queue == 0x80104928 || queue == 0x80104740) && message != 0 && m.in(m.w(message + 0x4), 0x1800)) {
+            add(out, m.w(message + 0x4), 0x1800);
+        }
+    };
+    r.memory_end = 0x00B00000;  // the patches, with their statics, end at 0x80AE9300
+    // patches/netplay.c's FlushController saves s0 to s7, fp and ra there, as the compiler laid it out (the patches'
+    // listing says); those registers hold nothing of its own across the flush.
+    r.saved_from = 0xD0;
+    r.saved_to = 0xF8;
+    r.scene = [](const uint8_t* rdram) { return Mem{rdram}.w(OMOVL); };
+}
+#endif
+
 void marioparty::init_netplay() {
+#ifdef MP_ROLLBACK_PROOF
+    rollback_rules();
+#endif
     mp_netplay::Hooks& h = mp_netplay::hooks();
     h.noise = noise_list();
     // The patches' statics that are game state (NETPLAY_STATE: frame_facts.c's sound stand-ins and frame counts,

@@ -3,6 +3,9 @@
 
 #include "recomp.h"
 #include "librecomp/helpers.hpp"
+#ifdef MP_ROLLBACK_PROOF
+#include "rollback_proof.h"
+#endif
 
 namespace {
     // The struct's place in RDRAM, and its words' offsets (patches/survey.c's struct Survey).
@@ -26,6 +29,10 @@ namespace {
 // recomp_survey_register(survey): the survey's struct, once, at the first frame.
 extern "C" void recomp_survey_register(uint8_t* rdram, recomp_context* ctx) {
     survey_vram = ctx->r4;
+#ifdef MP_ROLLBACK_PROOF
+    uint32_t at = uint32_t(survey_vram) - 0x80000000u;
+    mp_rollback::rules().written_from_outside = {{at + REQUEST, at + WARPS}, {at + GROUPS, at + COMPUTERS + 4}};
+#endif
 }
 
 // The hook: omOvlGotoEx(overlay, event, stat)'s arguments, replaced by the request's if there is one and the game is
@@ -38,6 +45,9 @@ extern "C" void mp_survey_goto(uint8_t* rdram, gpr* overlay, gpr* event, gpr* st
     if (from != -1 && from != (int32_t)*overlay) {
         return;
     }
+#ifdef MP_ROLLBACK_PROOF
+    mp_rollback::cant_run_again("a script's overlay taken");
+#endif
     *overlay = (int32_t)MEM_W(OVERLAY, survey_vram);
     *event = (int32_t)MEM_W(EVENT, survey_vram);
     *stat = (int32_t)MEM_W(STAT, survey_vram);

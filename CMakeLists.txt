@@ -526,6 +526,14 @@ endif()
 
 set_property(TARGET MarioParty3Recompiled PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+# The engine's rollback proof (its docs/netplay-rollback.md): a test that goes back and runs frames again, switched on by
+# MP_ROLLBACK in the environment. Linux on x86-64 only, never in a release.
+option(MP_ROLLBACK_PROOF "Build the rollback proof (a test)" OFF)
+if (MP_ROLLBACK_PROOF)
+    include(${CMAKE_SOURCE_DIR}/lib/mario-party-engine/cmake/rollback_proof.cmake)
+    mp_rollback_proof(MarioParty3Recompiled)
+endif()
+
 # The engine's netplay sources (lib/mario-party-engine/src/netplay) this game doesn't build yet: compiled, never linked,
 # with the game's headers, definitions and options, so that a break in one fails CI here and on the engine's pull
 # requests, which run this CI with their own commit (the Online menu and the engine's netplay native include recompui,
