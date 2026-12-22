@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Vine With Me's jungle tears into shifted blocks less often in a wide window** ([#472](https://github.com/n64hub/mario-party-3-recomp/issues/472), thanks to clintosfan for the report and pictures): the two halves of the screen draw their trees and canopy from the same pictures, and a strip scrolling into the lower half could be taken for the upper half's copy of it. From then on the two halves were smoothed as one, so as one half scrolled while the other held, rows of the canopy slid most of a strip sideways for a frame. Each half is now smoothed on its own. A rarer tear of the same look is still being worked on.
