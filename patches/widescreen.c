@@ -433,10 +433,9 @@ typedef struct {
 //   with the 3D, its doors on the doorway; 0x6B was in none of these lists, and the castle stretched over the window
 //   stood wider than the doors. The Stamp Card is held at 4:3 (us.toml's hook on func_800579E4_main), its stamps on
 //   their slots (#485).
-// - 0x7A, the opening, 2.0: the sky over the castle and the lawn's front; lines 40 to 200 stay in view, which keep the
-//   story's text, the characters' feet, Lakitu flying in with the toy box and the star over its stage. At 1.78 a wider
-//   window kept black at its sides, then the title (unzoomed, filling the window) widened the picture at the cut to
-//   it (#471); 2.39 cut Lakitu's head as he flies in. Its scissor, 8 pixels inside the screen's edges, is zoomed with
+// - 0x7A, the opening, 2.0 about line 108 (zoom_centres): the sky over the castle and the lawn's front. At 1.78 a
+//   wider window kept black at its sides, then the title (unzoomed, filling the window) widened the picture at the cut
+//   to it (#471); 2.39 cut Lakitu's head as he flies in. Its scissor, 8 pixels inside the screen's edges, is zoomed with
 //   it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides. The title, the same overlay's other entry, is not zoomed
 //   (widescreen_title, below).
 // Bowser Toss (0x34) was here at 1.78, which cut the top half's sky with Bowser spun in it and the bottom half's pipe
@@ -469,6 +468,9 @@ static const ShortScene zoomed_scenes[] = {
 // - 0x6B to 0x6F, Story Mode's scenes at the castle: the Millennium Star at its highest from about line 25, the
 //   players' feet down to about 165. About line 60, 2.2 shows lines 24 to 169 and 1.78 lines 15 to 195; about the
 //   middle 1.78 showed 30 to 210, the star's points cut.
+// - 0x7A, the opening: the Millennium Star's top point over its stage from about line 41, the story's text boxes and
+//   the characters' feet down to about 189. About line 108, 2.0 shows lines 36 to 196; about the middle it showed 40
+//   to 200, the star's point cut at the window's top.
 typedef struct {
     u8 overlay;
     u8 line;
@@ -476,7 +478,7 @@ typedef struct {
 
 static const SceneCentre zoom_centres[] = {
     { 0x11, 160 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 }, { 0x6D, 60 },
-    { 0x6E, 60 }, { 0x6F, 60 },
+    { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
 };
 
 // The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
