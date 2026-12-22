@@ -426,12 +426,13 @@ typedef struct {
 //   overlay of its own (the decomp's duelresult). Drawn unzoomed past 4:3, its curtain, a 2D picture of 4:3's size,
 //   showed black at its sides and the player waiting for the cannon at the window's edge while it opened, and was gone
 //   before it reached the window's edges. Its cloud ceremony is not zoomed either (widescreen_board_ceremony).
-// - 0x6B to 0x6F, Story Mode's scenes at the castle (a duel's start, its stamp, a loss), 1.78 about line 60
-//   (zoom_centres), as the opening: the grass's front, and the sky over the castle's roofs. The Millennium Star at its
-//   highest and Peach's window over the doors stay whole; at 1.55 the window had pillarboxes twice as wide as the
-//   opening's. Their castle, a sprite 320 by 240, is zoomed with the 3D, its doors on the doorway; 0x6B was in none
-//   of these lists, and the castle stretched over the window stood wider than the doors. The Stamp Card is held at 4:3
-//   (us.toml's hook on func_800579E4_main), its stamps on their slots (#485).
+// - 0x6B to 0x6F, Story Mode's scenes at the castle (a duel's start, its stamp, a loss), 2.2 about line 60
+//   (zoom_centres): the grass's front, and the sky over the castle's roofs. A window of 16:9 or the 1.9 #485 was
+//   played in is filled, no pillarboxes; the Millennium Star at its highest and the players' feet stay in view. At
+//   1.55 the window had pillarboxes three times as wide as the opening's. Their castle, a sprite 320 by 240, is zoomed
+//   with the 3D, its doors on the doorway; 0x6B was in none of these lists, and the castle stretched over the window
+//   stood wider than the doors. The Stamp Card is held at 4:3 (us.toml's hook on func_800579E4_main), its stamps on
+//   their slots (#485).
 // - 0x7A, the opening, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside the screen's
 //   edges, is zoomed with it (zoomed_edge), or it cut the zoomed 3D at 4:3's sides. The title, the same overlay's
 //   other entry, is not zoomed (widescreen_title, below).
@@ -444,8 +445,8 @@ static const ShortScene zoomed_scenes[] = {
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
-    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6B, 1.78f }, { 0x6C, 1.78f }, { 0x6D, 1.78f },
-    { 0x6E, 1.78f }, { 0x6F, 1.78f }, { 0x7A, 1.78f },
+    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },
+    { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 1.78f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
@@ -463,8 +464,8 @@ static const ShortScene zoomed_scenes[] = {
 // - 0x38, Crowd Cover: the players at the paper's bottom corners and the Toads' cards between them, down to line 224,
 //   the crowd of Toads over the paper from 30. About line 164, 1.62 shows lines 29 to 227.
 // - 0x6B to 0x6F, Story Mode's scenes at the castle: the Millennium Star at its highest from about line 25, the
-//   players' feet down to about 165. About line 60, 1.78 shows lines 15 to 195; about the middle it showed 30 to 210,
-//   the star's points cut.
+//   players' feet down to about 165. About line 60, 2.2 shows lines 24 to 169 and 1.78 lines 15 to 195; about the
+//   middle 1.78 showed 30 to 210, the star's points cut.
 typedef struct {
     u8 overlay;
     u8 line;
