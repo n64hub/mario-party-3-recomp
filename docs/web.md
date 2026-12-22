@@ -36,6 +36,16 @@ Emscripten would build for the browser.
 Serve `build/web` over HTTP from localhost (any static server; the page brings its own `coi_serviceworker.js` for the
 headers threads need) and open `MarioParty3Recompiled.html` in Chrome or Firefox with WebGPU, then Load ROM.
 
+## Online play
+
+The page carries the engine's online play, over WebRTC data channels (`lib/mario-party-engine/docs/netplay.md`, In a
+browser, says how), and like the desktop program shows it only to a tester. A page can't listen on a port, so its rooms
+are by room code only, and it has no default mailbox to pass one through: Online shows once the page's address asks for
+it and names an ntfy server that takes a page's requests, `MarioParty3Recompiled.html?MPNET_ONLINE=1&MPNET_MAILBOX=<url>`
+(the engine's `tools/netplay/mailbox_server.py` is a stand-in for a test on one machine). Every `MPNET_` setting goes in
+the address the same way. The page is linked with `-Wl,--build-id`: a room compares that id, so only pages of the same
+build play each other.
+
 ## The shader list
 
 `src/rt64_shaders.txt` is the page's prebuilt shader list, in sections: the boot's, built before the first frame, then
