@@ -420,6 +420,10 @@ typedef struct {
 //   scene's centre stays the screen's, which keeps the cannon on the spotlight's floor. Held at 4:3, a player waiting
 //   for the cannon stood at the window's right edge. The cloud ceremony after them is not zoomed and fills the window
 //   (widescreen_board_ceremony, below): zoomed, its 3D was cut.
+// - 0x62, a duel's results on the star stage, 1.78, while its curtain and cannon play: the same scene as 0x4F's, in an
+//   overlay of its own (the decomp's duelresult). Drawn unzoomed past 4:3, its curtain, a 2D picture of 4:3's size,
+//   showed black at its sides and the player waiting for the cannon at the window's edge while it opened, and was gone
+//   before it reached the window's edges. Its cloud ceremony is not zoomed either (widescreen_board_ceremony).
 // - 0x6C to 0x6F, Story Mode's scenes, 1.55: the sky's top and the grass's front; the star's eyes stay in view at its
 //   highest.
 // - 0x7A, the opening, 1.78: the sky over the castle and the lawn's front. Its scissor, 8 pixels inside the screen's
@@ -434,8 +438,8 @@ static const ShortScene zoomed_scenes[] = {
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
-    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x6C, 1.55f }, { 0x6D, 1.55f }, { 0x6E, 1.55f }, { 0x6F, 1.55f },
-    { 0x7A, 1.78f },
+    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6C, 1.55f }, { 0x6D, 1.55f }, { 0x6E, 1.55f },
+    { 0x6F, 1.55f }, { 0x7A, 1.78f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
@@ -662,9 +666,9 @@ RECOMP_PATCH void opTitleObjectSetup(void) {
     opTitleCreate();
 }
 
-// A board's results on the star stage (0x4F) zoom their curtain and cannon (zoomed_scenes) and draw the cloud ceremony
-// after them to the window's edges, unzoomed: us.toml's hook at the ceremony's start, func_80109754_boardresult, calls
-// this while the wipe out of the cannon covers the screen.
+// A board's or a duel's results on the star stage (0x4F, 0x62) zoom their curtain and cannon (zoomed_scenes) and draw
+// the cloud ceremony after them to the window's edges, unzoomed: us.toml's hooks at the ceremony's start
+// (func_80109754_boardresult, func_8010856C_duelresult) call this while the wipe out of the cannon covers the screen.
 void widescreen_board_ceremony(void) {
     scene_zoomed = 0.0f;
     recomp_hud_scene_zoom(0.0f);

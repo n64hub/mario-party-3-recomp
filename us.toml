@@ -318,6 +318,14 @@ func = "func_80109754_boardresult"
 before_vram = 0x80109754
 text = "{ void widescreen_board_ceremony(uint8_t*, recomp_context*); widescreen_board_ceremony(rdram, ctx); }"
 
+# A duel's results (omovl 0x62, the decomp's duelresult) are the same scene in an overlay of their own, zoomed so too:
+# their process, func_8010A938_duelresult, calls func_80105BD0_duelresult (the curtain and the cannon) and then
+# func_8010856C_duelresult (the ceremony, which takes no arguments either).
+[[patches.hook]]
+func = "func_8010856C_duelresult"
+before_vram = 0x8010856C
+text = "{ void widescreen_board_ceremony(uint8_t*, recomp_context*); widescreen_board_ceremony(rdram, ctx); }"
+
 # The game's last screen, its Results (omovl 0x55, the decomp's boardresult2), has a checkered backdrop of 6 tiles
 # from 4:3's left edge to past its right, black at a wide window's sides (patches/results_backdrop.c). Its process,
 # func_80108E1C_boardresult2, makes their sprite group with func_800F4528(6, 0) at 0x80108E6C: made with 16 members
