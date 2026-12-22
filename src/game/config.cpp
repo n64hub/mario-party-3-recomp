@@ -6,8 +6,7 @@
 // src/game/character_models.cpp swaps the models) and Message Box Text (src/window_text.cpp in the engine;
 // patches/window_text.c hides the text). The Graphics tab ends with Input Lag
 // (src/input_lag.cpp in the engine), Console Grain (src/console_grain.cpp in the engine: the console's dither noise,
-// off by default) and 2D Backgrounds, which the patches (recomp_bg_zoom_2d) and recomp_api.cpp
-// (marioparty::bg_zoom_2d) read.
+// off by default) and 2D Backgrounds.
 
 #include <filesystem>
 
@@ -36,14 +35,10 @@ namespace {
     const std::string bg_2d_option = "bg_2d_mode";
 }
 
-bool marioparty::bg_zoom_2d() {
-    auto value = recompui::config::get_graphics_config().get_option_value(bg_2d_option);
-    return static_cast<Bg2DMode>(std::get<uint32_t>(value)) == Bg2DMode::ZoomToFill;
-}
-
 extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    ctx->r2 = marioparty::bg_zoom_2d() ? 1 : 0;
+    auto value = recompui::config::get_graphics_config().get_option_value(bg_2d_option);
+    ctx->r2 = (static_cast<Bg2DMode>(std::get<uint32_t>(value)) == Bg2DMode::ZoomToFill) ? 1 : 0;
 }
 
 void marioparty::init_config() {

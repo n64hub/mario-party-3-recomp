@@ -25,10 +25,6 @@ namespace marioparty {
     // The settings (config.cpp): RecompFrontend's tabs.
     void init_config();
 
-    // Whether 2D Backgrounds is at Zoom to Fill (config.cpp), the scenes of patches/widescreen.c's zoomed_scenes zoomed
-    // with it: at 4:3 they are drawn at 4:3.
-    bool bg_zoom_2d();
-
     // Online play's hooks (netplay.cpp): the noise list, the dynamic noise, the settings that must match. Before the
     // first frame.
     void init_netplay();
