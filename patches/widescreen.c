@@ -368,8 +368,9 @@ typedef struct {
 //   is drawn behind a scene, a 32:9 window drew each half out to its side, about twice as wide as the zoomed scene.
 // - 0x0F, Picking Panic, 1.78: a strip off the top and bottom of each team's half, each half zoomed about its own
 //   middle (zoomed_piece_scenes). The halves' scenes are zoomed by the hooks on func_80107A48_picking_panic and
-//   func_80109C00_picking_panic, but for each team's fruit counter (us.toml), which stays at its place: zoomed, the
-//   upper half's went up past the window's top, cut in half.
+//   func_80109C00_picking_panic, but for each team's fruit counter (us.toml), which stays at 4:3's size: zoomed, the
+//   upper half's went up past the window's top, cut in half. In a window wider than 4:3 each counter is drawn at the
+//   window's left edge, over its half's trees, as far in as it is from 4:3's right (mp_hud_side_span_start, #477).
 // - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
 // - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it, and the Toad outlines with them
 //   (us.toml's hook on func_800579E4_main, #461).

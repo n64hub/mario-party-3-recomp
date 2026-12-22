@@ -1391,15 +1391,18 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 # Picking Panic's fruit counters, a box in each half's top right, are the HUD. func_80109C00_picking_panic draws the
 # boxes in its loop from 0x8010A0B8 to 0x8010A358 (each half's scissor, then the box), and the cherry and count in each
 # in its loop from 0x8010A4E0 to 0x8010ACE0. The zoomed picture ends before the first (0x8010A050) and starts again
-# after the second (0x8010ACE8), so the counters stay at 4:3's places, whole. Zoomed with the scene, the upper half's
+# after the second (0x8010ACE8), so the counters stay at their 4:3 size, whole. Zoomed with the scene, the upper half's
 # went up past the top of the window, cut in half; restarted between the loops, the cherry and count were zoomed away
-# from their boxes, cut at the window's top.
+# from their boxes, cut at the window's top. Between the two, in a window the zoomed halves fill, each counter is drawn
+# at the window's left edge, as far in as it is from 4:3's right (lib/mario-party-engine/src/hud.cpp,
+# mp_hud_side_span_start and mp_hud_side_span_end): at its 4:3 place it sat over the zoomed scene above the team's
+# basket and mushroom, and each half's far top left is open canopy (#477).
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x8010A050
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_side_span_start(uint8_t*, gpr, int32_t); mp_hud_side_span_start(rdram, (gpr)(int32_t)0x800D1FF4, -1); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
 before_vram = 0x8010ACE8
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_side_span_end(uint8_t*, gpr); mp_hud_side_span_end(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
