@@ -12,7 +12,8 @@
 // lib/mario-party-engine's board_back.c, each loaded with its neighbours' edge texels. A tile in a slot past the game's
 // holds its compressed bytes in board_back_archive's buffer for the slot, and one past 4:3 in the game's slots is sent
 // only while fewer than EXTRA_IN_FLIGHT are on their way on the heap. func_800E59B0 takes back every tile sent, waiting
-// for any not finished yet (tiles_on_their_way), where the game's took those finished by then. The board's camera is
+// for any not finished yet (tiles_on_their_way), where the game's took those finished by then, and once more after the
+// frame's tiles are sent, so each one is decompressed before it is drawn. The board's camera is
 // kept where the wider picture stays on the map (MBDBackPosClamp, as MBBackPosClamp is there), by the window's shape
 // (online play's change to that is marked in map_past_4x3). Everything else is the game's as it was.
 
@@ -435,6 +436,8 @@ RECOMP_PATCH void func_800E77D8_name_81(Gfx** game_gfx, s32 arg1, u8 arg2) {
     saved = func_8004D6AC_main(0xC8, 0, 0);
     func_800E5DD8_name_81_000CDBA8();
     func_8004D6E8_main(saved);
+    // @recomp The tiles just sent taken back too, each one decompressed before it is drawn (patches/background.c's).
+    func_800E59B0_name_81_000CD780();
 
     // @recomp In a list of the tiles' own, black behind them, to the window's edges.
     gfx = board_back_begin(game_gfx);
