@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Story Mode's Stamp Card is whole and round in widescreen, and its castle scenes fill the window** ([#485](https://github.com/n64hub/mario-party-3-recomp/issues/485), thanks to clintosfan for the report and video): in a wide window the opening zoomed the Stamp Card, cutting WIT, STRENGTH, MISCHIEF and COURAGE off, and after a duel the stamp scene stretched the castle and the card, the doors off their doorway and the new stamp off its slot. The card now keeps its 4:3 shape everywhere, and the castle scenes are zoomed to fill a 16:9 window, no black bars at its sides, the Millennium Star and the players in view.
