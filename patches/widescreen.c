@@ -357,11 +357,11 @@ typedef struct {
 //   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
 //   top.
 // - 0x08, Thwomp Pull, 1.78: the sky over each half's course and the snow at its front; the pole between the halves and
-//   its score stay in view. Each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull) and the pole with the
-//   players' heads on it (func_801089B4_thwomp_pull) are zoomed with its 3D, and each half's 3D cut at the window's
-//   side and the screen's middle as a widened split screen's (func_800127C4_main): its sky had stayed at 4:3's size,
-//   and its 3D stopped at 4:3's sides. The heads climb less far up the zoomed pole, so they start above the window's
-//   bottom (us.toml's mp_thwomp_pull_head_climb hook).
+//   its score stay in view. Each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull) is zoomed with its 3D, and
+//   each half's 3D cut at the window's side and the screen's middle as a widened split screen's (func_800127C4_main):
+//   its sky had stayed at 4:3's size, and its 3D stopped at 4:3's sides. The pole with the flag and the players' heads
+//   on it (func_801089B4_thwomp_pull) is the score and stays at 4:3's size, as the countdown over it does: zoomed, the
+//   heads started under the window's bottom (#476) and the flag rose under the countdown.
 // - 0x09, River Raiders, 1.78: the river's banks at the top and bottom.
 // - 0x0B, Eatsa Pizza, 1.55: the table's edges over and under the plate. The pizza is two 2D pictures, each half the
 //   screen's width, which the engine zooms as pieces of the scene's picture: left as a picture as wide as the screen
@@ -562,8 +562,7 @@ static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3
 // sides from the tiled wall behind them and the stick and button prompts drawn on the pipe ends, all but the quarter
 // drawn last, which RT64 fits as its own (#469); Picture Imperfect's (0x1E) drew their players and ! buttons off their
 // pipes so (#478).
-// - 0x08, Thwomp Pull: each half's sky and the pole between them (us.toml's hooks on func_80107FF4_thwomp_pull and
-//   func_801089B4_thwomp_pull).
+// - 0x08, Thwomp Pull: each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull).
 // - 0x25, Awful Tower: each quarter's trees (us.toml's hooks on func_80107858_awful_tower).
 static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
 
