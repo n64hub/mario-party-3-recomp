@@ -73,6 +73,11 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   frame, from `patches/frame_facts.c` (its header says what), and a board's tile loader takes back every tile it sent
   each frame (`patches/background.c`, `patches/duel_background.c`), so what the game does doesn't hang on how fast a
   PC ran it: what online play stands on. Online play's own changes are marked `ONLINE PLAY` where they go.
+- **Online on the mode select.** Shown only where the engine's online play is, the mode select has a fifth Star Lift
+  the game doesn't: `patches/online_lift.c` makes it of the game's own lift and writes its message, and `us.toml`'s
+  hooks put it among the other four. It opens the engine's room over the game, drawn in the game's frame, letters,
+  glove and sounds, which `src/game/online_room.cpp` reads from the player's ROM as it runs. Start there starts every
+  player's program again into the match (the engine's `restart_into_match`).
 - **No 64DD.** libleo's boot of a disk game is linked in and reached only with a 64DD attached; `us.toml` stubs it
   (its code is stored scrambled, and `tools/gen_syms.sh` sizes it so that it can be), and `src/game/libultra.cpp`
   has the libultra functions N64Recomp leaves out that only a 64DD or a Controller Pak reaches.
