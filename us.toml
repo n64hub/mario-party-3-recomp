@@ -396,6 +396,15 @@ func = "MBMgCallListExec_000F295C"
 before_vram = 0x800DF7D4
 text = "{ if ((int32_t)MEM_W(0x4C, ctx->r18) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_W(0x50, ctx->r18)); } }"
 
+# The Bowser Event's list (func_80105AD8_koopa, its object in s3, the list's state in its work[0] at 0x4C and the row its
+# cursor is on in work[1] at 0x50) is the minigame roulette's made over, with a hand and a green highlight of its own,
+# and slid between its rows alike, the highlighted name's text over the next row or gone and, at the wrap, the bar over
+# the middle name with the last one's text in it. Told to the engine the same way, where the function returns.
+[[patches.hook]]
+func = "func_80105AD8_koopa"
+before_vram = 0x80106944
+text = "{ if ((int32_t)MEM_W(0x4C, ctx->r19) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r19, (int32_t)MEM_W(0x50, ctx->r19)); } }"
+
 # The item a player uses carried out of their panel by their character's hand (hud.cpp, mp_hud_item_at and
 # mp_hud_hand_read). MBStatusItemPosSet(player, item, x, y) moves item number item, member item + 2 of the panel's
 # group (its members' addresses from 0x10), whose place in the group is two floats at 0x48. The hand is the picture
