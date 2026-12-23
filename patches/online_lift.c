@@ -14,7 +14,8 @@
 // - func_8010CD00, A pressed: mp3_online_lift_chosen.
 //
 // The lift is the game's own blue model (file 0xD0008) with the three blues of its palette replaced, and its texture
-// renamed: the game's lifts all name theirs tw_star, and the game loads a texture of one name once. It is set down, bobs and turns while the glove is on it as the game's three do (func_80109BC0, func_8010B824 and func_8010B940).
+// renamed: the game's lifts all name theirs tw_star, and the game loads a texture of one name once. It is set down,
+// bobs and turns while the glove is on it as the game's three do (func_80109BC0, func_8010B824 and func_8010B940).
 
 #include "patches.h"
 #include "mallocblock.h"

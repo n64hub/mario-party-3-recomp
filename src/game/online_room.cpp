@@ -6,7 +6,7 @@
 // The look is read from the player's ROM the first time the mode select asks for Online, from directory 0 of the game's
 // file system (mainfs), the files its message windows use:
 // - 0x2C, the letters: 10 by 12 each, 4 bits a pixel, by the game's own character codes from 0x30. 15 is the letter
-//   and 8 its shadow. The game draws a letter as wide as D_800A2194_main says, and a pixel between two;
+//   and 8 its paler pixels. The game moves on by D_800A2194_main's width after a letter, and draws a shadow under it;
 // - 0x91, the window with a yellow border that the mode select's messages are in, a sprite of one picture 230 by 42;
 // - 0x30, the glove that points at a choice, a sprite of one picture, which func_80060394_main's choices draw at 0.8 of
 //   its size, moving 4 to the right and back.
