@@ -15,7 +15,9 @@
   "board picks, its results and back to the board. Then the 70 minigames, six a section: the survey (patches/survey.c,",
   "tools/survey.js) takes the setup's way to the first board to the first minigame instead, and each minigame's end to",
   "the next, with the teams its kind has (1 vs 3, 2 vs 2, 4 players, one player; five a slot a player: tools/survey.js) and four computer players, who play",
-  "each to its end but the last, Dizzy Dinghies, which they don't finish in the three minutes it is played. Not",
+  "each to its end but the last, Dizzy Dinghies, which they don't finish in the three minutes it is played. Then each board",
+  "again, into the section it has, for what a turn seldom reaches: tools/banks.js takes the first turn's four players to",
+  "the bank (a deposit, landing on it full and empty, passing it with a Koopa Kard) and to the item space's two hosts. Not",
   "recorded: the Duel Map and its boards, Story mode, the Mini-Game House, the options and the records. Fourteen shaders",
   "are added by hand to section 0: one a board's start missed in plays from a 3840x2000 canvas, and thirteen",
   "tools/play_plan.json missed on a fresh profile. Flags follow settings (filtering, HDR, MSAA, upscaling), so a change",
@@ -2139,6 +2141,324 @@
     [
      "eval",
      "'0x46 ended: ' + overlay().toString(16)"
+    ]
+   ]
+  },
+  {
+   "name": "chilly",
+   "steps": [
+    [
+     "evalFile",
+     "survey.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     1000,
+     "(n64w(0x800CD058, ((n64r(0x800CD058) & 0xFF00FFFF) | (0 << 16)) >>> 0), overlay() === 0x48)",
+     150000
+    ],
+    [
+     "need",
+     "overlay() === 0x48"
+    ],
+    [
+     "wait",
+     3000
+    ],
+    [
+     "eval",
+     "[0, 1, 2, 3].forEach((p) => { const a = 0x800d110c + p * 0x38; n64w(a, (n64r(a) | 0x01000000) >>> 0); }), 'computers'"
+    ],
+    [
+     "evalFile",
+     "banks.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     2000,
+     "overlay() === 0x70",
+     400000
+    ],
+    [
+     "eval",
+     "JSON.stringify(banks())"
+    ],
+    [
+     "need",
+     "banks().done"
+    ]
+   ]
+  },
+  {
+   "name": "bloober",
+   "steps": [
+    [
+     "evalFile",
+     "survey.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     1000,
+     "(n64w(0x800CD058, ((n64r(0x800CD058) & 0xFF00FFFF) | (1 << 16)) >>> 0), overlay() === 0x49)",
+     150000
+    ],
+    [
+     "need",
+     "overlay() === 0x49"
+    ],
+    [
+     "wait",
+     3000
+    ],
+    [
+     "eval",
+     "[0, 1, 2, 3].forEach((p) => { const a = 0x800d110c + p * 0x38; n64w(a, (n64r(a) | 0x01000000) >>> 0); }), 'computers'"
+    ],
+    [
+     "evalFile",
+     "banks.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     2000,
+     "overlay() === 0x70",
+     400000
+    ],
+    [
+     "eval",
+     "JSON.stringify(banks())"
+    ],
+    [
+     "need",
+     "banks().done"
+    ]
+   ]
+  },
+  {
+   "name": "spiny",
+   "steps": [
+    [
+     "evalFile",
+     "survey.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     1000,
+     "(n64w(0x800CD058, ((n64r(0x800CD058) & 0xFF00FFFF) | (2 << 16)) >>> 0), overlay() === 0x4A)",
+     150000
+    ],
+    [
+     "need",
+     "overlay() === 0x4A"
+    ],
+    [
+     "wait",
+     3000
+    ],
+    [
+     "eval",
+     "[0, 1, 2, 3].forEach((p) => { const a = 0x800d110c + p * 0x38; n64w(a, (n64r(a) | 0x01000000) >>> 0); }), 'computers'"
+    ],
+    [
+     "evalFile",
+     "banks.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     2000,
+     "overlay() === 0x70",
+     400000
+    ],
+    [
+     "eval",
+     "JSON.stringify(banks())"
+    ],
+    [
+     "need",
+     "banks().done"
+    ]
+   ]
+  },
+  {
+   "name": "woody",
+   "steps": [
+    [
+     "evalFile",
+     "survey.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     1000,
+     "(n64w(0x800CD058, ((n64r(0x800CD058) & 0xFF00FFFF) | (3 << 16)) >>> 0), overlay() === 0x4B)",
+     150000
+    ],
+    [
+     "need",
+     "overlay() === 0x4B"
+    ],
+    [
+     "wait",
+     3000
+    ],
+    [
+     "eval",
+     "[0, 1, 2, 3].forEach((p) => { const a = 0x800d110c + p * 0x38; n64w(a, (n64r(a) | 0x01000000) >>> 0); }), 'computers'"
+    ],
+    [
+     "evalFile",
+     "banks.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     2000,
+     "overlay() === 0x70",
+     400000
+    ],
+    [
+     "eval",
+     "JSON.stringify(banks())"
+    ],
+    [
+     "need",
+     "banks().done"
+    ]
+   ]
+  },
+  {
+   "name": "creepy",
+   "steps": [
+    [
+     "evalFile",
+     "survey.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     1000,
+     "(n64w(0x800CD058, ((n64r(0x800CD058) & 0xFF00FFFF) | (4 << 16)) >>> 0), overlay() === 0x4C)",
+     150000
+    ],
+    [
+     "need",
+     "overlay() === 0x4C"
+    ],
+    [
+     "wait",
+     3000
+    ],
+    [
+     "eval",
+     "[0, 1, 2, 3].forEach((p) => { const a = 0x800d110c + p * 0x38; n64w(a, (n64r(a) | 0x01000000) >>> 0); }), 'computers'"
+    ],
+    [
+     "evalFile",
+     "banks.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     2000,
+     "overlay() === 0x70",
+     400000
+    ],
+    [
+     "eval",
+     "JSON.stringify(banks())"
+    ],
+    [
+     "need",
+     "banks().done"
+    ]
+   ]
+  },
+  {
+   "name": "waluigi",
+   "steps": [
+    [
+     "evalFile",
+     "survey.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     1000,
+     "(n64w(0x800CD058, ((n64r(0x800CD058) & 0xFF00FFFF) | (5 << 16)) >>> 0), overlay() === 0x4D)",
+     150000
+    ],
+    [
+     "need",
+     "overlay() === 0x4D"
+    ],
+    [
+     "wait",
+     3000
+    ],
+    [
+     "eval",
+     "[0, 1, 2, 3].forEach((p) => { const a = 0x800d110c + p * 0x38; n64w(a, (n64r(a) | 0x01000000) >>> 0); }), 'computers'"
+    ],
+    [
+     "evalFile",
+     "banks.js"
+    ],
+    [
+     "pressUntil",
+     "Space",
+     " ",
+     32,
+     150,
+     2000,
+     "overlay() === 0x70",
+     400000
+    ],
+    [
+     "eval",
+     "JSON.stringify(banks())"
+    ],
+    [
+     "need",
+     "banks().done"
     ]
    ]
   }
