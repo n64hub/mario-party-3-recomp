@@ -44,7 +44,8 @@ are by room code only, and it has no default mailbox to pass one through: Online
 it and names an ntfy server that takes a page's requests, `MarioParty3Recompiled.html?MPNET_ONLINE=1&MPNET_MAILBOX=<url>`
 (the engine's `tools/netplay/mailbox_server.py` is a stand-in for a test on one machine). Every `MPNET_` setting goes in
 the address the same way. The page is linked with `-Wl,--build-id`: a room compares that id, so only pages of the same
-build play each other.
+build play each other. The mode select's Online lift is the desktop program's alone: a page can't start itself again
+into a match.
 
 ## The shader list
 

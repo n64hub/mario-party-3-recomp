@@ -622,6 +622,9 @@ int main(int argc, char** argv) {
 
     // Value-initialized: the runtime calls create_window only while cfg.window_handle is empty.
     recomp::Configuration cfg{};
+    // Online play's Start starts the program again into the match, with --game (the engine's relaunch.h).
+    cfg.argc = argc;
+    cfg.argv = argv;
     cfg.project_version = project_version;
     cfg.rsp_callbacks = rsp_callbacks;
     cfg.renderer_callbacks = renderer_callbacks;

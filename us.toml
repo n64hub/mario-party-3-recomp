@@ -1399,3 +1399,43 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 func = "func_80109C00_picking_panic"
 before_vram = 0x8010ACE8
 text = "{ void mp_hud_side_span_end(uint8_t*, gpr); mp_hud_side_span_end(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+# ONLINE PLAY. The mode select (omovl 0x77) has a fifth Star Lift, place 11, which opens the room for online play over
+# the game (patches/online_lift.c, which says what each step does). Its models are loaded at the end of
+# func_8010AF90_modesel; the other hooks are at the start of the steps the mode select takes with the place the glove
+# is at (a0). Each asks the lift's function first: when it has done the step, for the new lift's place, the game's own is
+# left out, and else the game's runs with its arguments as they came.
+[[patches.hook]]
+func = "func_8010AF90_modesel"
+before_vram = 0x8010B694
+text = "{ void mp3_online_lift_load(uint8_t*, recomp_context*); mp3_online_lift_load(rdram, ctx); }"
+
+# A direction pressed (the place, the buttons): the new place, -1 when the lift has no part in the move.
+[[patches.hook]]
+func = "func_8010D8DC_modesel"
+before_vram = 0x8010D8DC
+text = "{ void mp3_online_lift_move(uint8_t*, recomp_context*); gpr a0 = ctx->r4; gpr a1 = ctx->r5; mp3_online_lift_move(rdram, ctx); if ((int32_t)ctx->r2 != -1) { return; } ctx->r4 = a0; ctx->r5 = a1; }"
+
+# A pressed: the room. The step gives -1 when the mode select goes on.
+[[patches.hook]]
+func = "func_8010CD00_modesel"
+before_vram = 0x8010CD00
+text = "{ void mp3_online_lift_chosen(uint8_t*, recomp_context*); gpr a0 = ctx->r4; gpr a1 = ctx->r5; mp3_online_lift_chosen(rdram, ctx); if (ctx->r2 != 0) { ctx->r2 = (gpr)(int32_t)-1; return; } ctx->r4 = a0; ctx->r5 = a1; }"
+
+# The place's message.
+[[patches.hook]]
+func = "func_8010DC6C_modesel"
+before_vram = 0x8010DC6C
+text = "{ void mp3_online_lift_message(uint8_t*, recomp_context*); gpr a0 = ctx->r4; mp3_online_lift_message(rdram, ctx); if (ctx->r2 != 0) { return; } ctx->r4 = a0; }"
+
+# Where the glove is on the screen (the place, then s32s for x and y).
+[[patches.hook]]
+func = "func_8010E000_modesel"
+before_vram = 0x8010E000
+text = "{ void mp3_online_lift_glove(uint8_t*, recomp_context*); gpr a0 = ctx->r4; gpr a1 = ctx->r5; gpr a2 = ctx->r6; mp3_online_lift_glove(rdram, ctx); if (ctx->r2 != 0) { return; } ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; }"
+
+# Where the place is in the scene, for the camera (the place, then floats for x, y and z).
+[[patches.hook]]
+func = "func_8010E138_modesel"
+before_vram = 0x8010E138
+text = "{ void mp3_online_lift_place(uint8_t*, recomp_context*); gpr a0 = ctx->r4; gpr a1 = ctx->r5; gpr a2 = ctx->r6; gpr a3 = ctx->r7; mp3_online_lift_place(rdram, ctx); if (ctx->r2 != 0) { return; } ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; ctx->r7 = a3; }"

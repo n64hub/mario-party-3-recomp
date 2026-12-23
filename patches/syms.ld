@@ -28,3 +28,7 @@ mp3_netplay_test_buttons = 0x8F000058;
 recomp_hud_picture_sides = 0x8F00005C;
 recomp_hud_scene_pieces = 0x8F000060;
 recomp_hud_scene_pattern = 0x8F000064;
+mp3_online_on = 0x8F000068;
+mp3_online_show = 0x8F00006C;
+mp3_online_showing = 0x8F000070;
+mp3_online_sound = 0x8F000074;
