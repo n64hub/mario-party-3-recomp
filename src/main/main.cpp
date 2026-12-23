@@ -63,9 +63,7 @@
 #include "../../lib/mario-party-engine/src/launcher_background.h"
 #include "../../lib/mario-party-engine/src/launcher_rom.h"
 #include "../../lib/mario-party-engine/src/crash_report.h"
-#ifndef __EMSCRIPTEN__
 #include "../../lib/mario-party-engine/src/netplay/menu.h"
-#endif
 #if defined(__linux__)
 #include "window_icon_bmp.h"
 #endif
@@ -436,9 +434,7 @@ void on_launcher_update(recompui::LauncherMenu*) {
 // and a program that ends leaves the page dead.
 static void add_start_menu_options(recompui::GameOptionsMenu* menu, const recomp::GameEntry& game) {
     menu->add_start_game_or_load_rom_option();
-#ifndef __EMSCRIPTEN__  // online play is the desktop's (CMakeLists.txt)
     mp_netplay_menu::add_option(menu, game.game_id, game.mod_game_id);
-#endif
     menu->add_setup_controls_option();
     menu->add_settings_option();
 #ifndef __EMSCRIPTEN__
