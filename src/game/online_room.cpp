@@ -213,7 +213,8 @@ namespace {
     constexpr int FIRST_LETTER = 0x30;
     constexpr size_t LETTER_WIDTHS = 0x800A2194 - 0x80000400 + 0x1000;  // D_800A2194_main in the ROM
     constexpr uint8_t LETTER = 0xF;
-    constexpr uint8_t SHADOW_ALPHA = 0x50;
+    constexpr uint8_t SOFT_ALPHA = 0x88;    // a letter's paler pixels
+    constexpr uint8_t SHADOW_ALPHA = 0x3A;  // of black: the game's grey on the windows' pale middle
 
     // The characters whose code in the game's font isn't their ASCII one.
     struct OwnCode {
@@ -229,14 +230,24 @@ namespace {
     void add_letter(RoomSkin& skin, const Reader& rom, const Reader& font, char ascii, uint8_t code) {
         size_t at = font.u32(8) + size_t(code - FIRST_LETTER) * LETTER_BYTES;
         netplay::SkinLetter letter;
-        letter.image = { LETTER_W, LETTER_H, Bytes(LETTER_W * LETTER_H * 4, 255) };
-        for (int i = 0; i < LETTER_W * LETTER_H; i++) {
-            uint8_t two = font.u8(at + i / 2);
-            uint8_t v = (i % 2) ? two & 0xF : two >> 4;
-            letter.image.rgba[i * 4 + 3] = v == LETTER ? 255 : (v ? SHADOW_ALPHA : 0);
+        auto pixel = [&](int x, int y) -> uint8_t {
+            if ((x < 0) || (y < 0) || (x >= LETTER_W) || (y >= LETTER_H)) {
+                return 0;
+            }
+            uint8_t two = font.u8(at + (y * LETTER_W + x) / 2);
+            return (x % 2) ? two & 0xF : two >> 4;
+        };
+        // White, which takes the text's colour, over its own shadow in black a pixel right and down.
+        letter.image = { LETTER_W + 1, LETTER_H + 1, {} };
+        for (int y = 0; y <= LETTER_H; y++) {
+            for (int x = 0; x <= LETTER_W; x++) {
+                uint8_t here = pixel(x, y), white = (here || !pixel(x - 1, y - 1)) ? 255 : 0;
+                uint8_t alpha = here == LETTER ? 255 : here ? SOFT_ALPHA : white ? 0 : SHADOW_ALPHA;
+                letter.image.rgba.insert(letter.image.rgba.end(), { white, white, white, alpha });
+            }
         }
         letter.y = 1;
-        letter.advance = rom.u8(LETTER_WIDTHS + code) + 1;
+        letter.advance = rom.u8(LETTER_WIDTHS + code);
         skin.letters[ascii] = std::move(letter);
     }
 
@@ -270,7 +281,7 @@ namespace {
         for (char c = 'A'; c <= 'Z'; c++) add_letter(skin, rom, font, c, c);
         for (char c = 'a'; c <= 'z'; c++) add_letter(skin, rom, font, c, c);
         for (const OwnCode& own : OWN_CODES) add_letter(skin, rom, font, own.ascii, own.code);
-        skin.letters[' '].advance = rom.u8(LETTER_WIDTHS + ' ') + 1;
+        skin.letters[' '].advance = rom.u8(LETTER_WIDTHS + ' ');
 
         // The glove's way right and back, 18 of the game's frames at 60 a second, in steps of two.
         SkinImage glove = sprite_picture(read_file(rom, 0, 0x30));
@@ -282,7 +293,7 @@ namespace {
         skin.cursor_ms = 33;
         skin.choice_indent = 24;
 
-        skin.text_width = 252;
+        skin.text_width = 228;
         skin.pad_x = 12;
         skin.pad_y = 10;
         // The windows' own text colours on their pale middle.

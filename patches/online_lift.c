@@ -13,8 +13,8 @@
 // - func_8010DC6C, the place's message: mp3_online_lift_message;
 // - func_8010CD00, A pressed: mp3_online_lift_chosen.
 //
-// The lift is the game's own blue model (file 0xD0008) with the three blues of its palette replaced. It is set down,
-// bobs and turns while the glove is on it as the game's three do (func_80109BC0, func_8010B824 and func_8010B940).
+// The lift is the game's own blue model (file 0xD0008) with the three blues of its palette replaced, and its texture
+// renamed: the game's lifts all name theirs tw_star, and the game loads a texture of one name once. It is set down, bobs and turns while the glove is on it as the game's three do (func_80109BC0, func_8010B824 and func_8010B940).
 
 #include "patches.h"
 #include "mallocblock.h"
@@ -43,7 +43,7 @@
 #define GLOVE_OVER 20.0f
 
 #define BLUE_LIFT_MODEL 0xD0008
-#define BLUE_LIFT_SIZE 0xE1C
+#define BLUE_LIFT_SIZE 0xE1E
 // Hu3DModelCreate's flags for the game's own lifts; 8 of them frees the file once the model is made.
 #define LIFT_FLAGS 0xAA9
 
@@ -130,26 +130,38 @@ static void lift_bobs(omObjData* object) {
     func_8001C258_main(lift.model, 4, party ? 0 : 4);
 }
 
-// The mode select's models are loaded: the lift with them.
-void mp3_online_lift_load(void) {
-    u32* file;
+// The blue lift's file made the online one's: its colours and its texture's name, tw_otar.
+static void lift_recoloured(u8* file) {
+    u32* words = (u32*)file;
     u32 i;
     u32 colour;
+
+    for (i = 0; i < BLUE_LIFT_SIZE / sizeof(u32); i++) {
+        for (colour = 0; colour < ARRAY_COUNT(lift_colours); colour++) {
+            if (words[i] == lift_colours[colour][0]) {
+                words[i] = lift_colours[colour][1];
+                break;
+            }
+        }
+    }
+    for (i = 0; i + 3 < BLUE_LIFT_SIZE; i++) {
+        if ((file[i] == 't') && (file[i + 1] == 'w') && (file[i + 2] == '_') && (file[i + 3] == 's')) {
+            file[i + 3] = 'o';
+        }
+    }
+}
+
+// The mode select's models are loaded: the lift with them.
+void mp3_online_lift_load(void) {
+    u8* file;
 
     lift.on = FALSE;
     if (!mp3_online_on()) {
         return;
     }
     file = DataRead(BLUE_LIFT_MODEL);
-    for (i = 0; i < BLUE_LIFT_SIZE / sizeof(u32); i++) {
-        for (colour = 0; colour < ARRAY_COUNT(lift_colours); colour++) {
-            if (file[i] == lift_colours[colour][0]) {
-                file[i] = lift_colours[colour][1];
-                break;
-            }
-        }
-    }
-    lift.model = Hu3DModelCreate((u8*)file, LIFT_FLAGS);
+    lift_recoloured(file);
+    lift.model = Hu3DModelCreate(file, LIFT_FLAGS);
     Hu3DModelPosSet(lift.model, LIFT_X, LIFT_Y, LIFT_Z);
     Hu3DModelRotSet(lift.model, 0.0f, 0.0f, 0.0f);
     Hu3DModelScaleSet(lift.model, 1.0f, 1.0f, 1.0f);
