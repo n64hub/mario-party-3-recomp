@@ -7,10 +7,11 @@ through WebGPU. The page is built from your ROM like the desktop program, so it 
 published with the game in it.
 
 What is the game's own stays here: the `EMSCRIPTEN` branches of `CMakeLists.txt` that make the game a page,
-`tools/build_web.sh`, the shader list (`src/rt64_shaders.txt`, `tools/shader_plan.json`, `tools/record_shaders.sh`), the
-play plans (`tools/play_plan.json`, `tools/play_plan_pads.json`) and the survey (`patches/survey.c`, `tools/survey.js`).
-The rest is N64Recomp-browser's: `docs/porting.md` (WebGPU and the shaders, prebuilt shader lists, Emscripten),
-`docs/playing.md` (playing and measuring a page), `docs/forks.md` and `docs/findings.md`.
+`tools/build_web.sh`, the shader list (`src/rt64_shaders.txt`, `tools/shader_plan.json`, `tools/banks.js`,
+`tools/record_shaders.sh`), the play plans (`tools/play_plan.json`, `tools/play_plan_pads.json`) and the survey
+(`patches/survey.c`, `tools/survey.js`). The rest is N64Recomp-browser's: `docs/porting.md` (WebGPU and the shaders,
+prebuilt shader lists, Emscripten), `docs/playing.md` (playing and measuring a page), `docs/forks.md` and
+`docs/findings.md`.
 
 The engine's process scheduler runs on threads on the page as on the desktop (`docs/processes.md`): the page has
 threads and C++ exceptions anyway, so it needs no Asyncify.
@@ -53,8 +54,9 @@ into a match.
 one a board and one a run of minigames, each built as the game first draws from it. It is recorded by code, not by
 playing (`tools/record_shaders.sh`'s header says how to run it): `tools/shader_plan.json` reaches the party's setup
 as the play plan does, then the survey takes it to each of the six boards, with four computer players, and through
-every minigame in turn, each played to its end by four computer players. A section the game moves past without
-drawing from it is recorded again alone with `--only`.
+every minigame in turn, each played to its end by four computer players. Each board is then played once more for what a
+turn seldom reaches, its bank and its item space's hosts, where `tools/banks.js` takes the players. A section the game
+moves past without drawing from it is recorded again alone with `--only`.
 
 ## The survey
 

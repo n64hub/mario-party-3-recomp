@@ -12,7 +12,9 @@
 # board picks, its results and back to the board. Then the 70 minigames, six a section: the survey (patches/survey.c,
 # tools/survey.js) takes the setup's way to the first board to the first minigame instead, and each minigame's end to
 # the next, with the teams its kind has (1 vs 3, 2 vs 2, 4 players, one player; five a slot a player: tools/survey.js) and four computer players, who play
-# each to its end but the last, Dizzy Dinghies, which they don't finish in the three minutes it is played. Not
+# each to its end but the last, Dizzy Dinghies, which they don't finish in the three minutes it is played. Then each board
+# again, into the section it has, for what a turn seldom reaches: tools/banks.js takes the first turn's four players to
+# the bank (a deposit, landing on it full and empty, passing it with a Koopa Kard) and to the item space's two hosts. Not
 # recorded: the Duel Map and its boards, Story mode, the Mini-Game House, the options and the records. Fourteen shaders
 # are added by hand to section 0: one a board's start missed in plays from a 3840x2000 canvas, and thirteen
 # tools/play_plan.json missed on a fresh profile. Thirteen more at the end of section 0 are its pictures' strips that
@@ -95,6 +97,8 @@
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
 # Missed by plays of chrome main 7e96e59e76da6db39c27c8d6d04233638853a71c, firefox main db7beb1.
 0c087009 00000cff fcffffff fffcf279 0003540b
+# Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: drawn on the way to a board.
+0c087009 00000cff fcffffff fffcf279 0ccb540b
 section chilly
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
@@ -198,6 +202,11 @@ section chilly
 00504a51 00080c3f fc119623 ff2fffff 0ccb540a
 00504341 00000c3f fcffffff fffdf6fb 0800000b
 00552049 00000c3f fcffffff fffdf6fb 0800000b
+# Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: the bank's Koopa Kard and the item space's hosts.
+004041c9 00008cff fcff97ff ff2cfe7f 0ccb5408
+00443049 00008cff fcffffff fffcf279 0ccb5408
+005041c9 00080cbf fcff97ff ff2dfeff 0ccb540e
+005049d9 00088c3f fc121624 ff2fffff 0803540e
 section bloober
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
@@ -277,6 +286,15 @@ section bloober
 005049d9 00080c3f fc327e64 fffff7fb 0800000c
 005049d9 00080c3f fc119623 ff2fffff 0803540e
 005049d9 00080c3f fc119623 ff2fffff 0ccb540e
+# Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: the bank's Koopa Kard and the item space's hosts.
+004041c9 00008cff fcff97ff ff2cfe7f 0ccb5408
+00443049 00008cff fcffffff fffcf279 0ccb5408
+005041c9 00080cbf fcff97ff ff2dfeff 0ccb540e
+004041c9 00008cff fcff97ff ff2cfe7f 0ccb5400
+00443049 00008cff fcffffff fffcf279 0ccb5400
+005049d9 00080c3f fc121624 ff2fffff 0ccb540a
+00552078 00088c3f fc327e64 fffffdfe 0800000a
+005049d9 00088c3f fc121624 ff2fffff 0803540e
 section spiny
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
@@ -339,6 +357,23 @@ section spiny
 00504240 00080cff fcffffff fffcf279 0ccb540e
 00504240 00080cff fcffffff fffcf279 0b33320e
 005041c9 00080c3f fc119623 ff2fffff 0ccb540e
+# Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: the bank's Koopa Kard, the item space's hosts and the turn's end.
+00553078 00088c3f fc127e24 fffff3f9 0ccb540a
+005041c9 00080cbf fcff97ff ff2dfeff 0ccb540e
+005049d9 00088c3f fc121624 ff2fffff 088a000a
+005049d9 00088c3f fc121624 ff2fffff 0803540e
+005041c9 00080c3f fc121624 ff2fffff 0ccb540e
+005041c9 00080c3f fc121624 ff2fffff 0b33320e
+00404241 00000cff fcff97ff ff2cfe7f 0003540b
+0c087009 00000cff fcffffff fffcf279 0803540b
+00504341 00000cff fcffffff fffdf6fb 0800000b
+005041c9 00000cff fcffb3ff ff65feff 0803540b
+00552049 00000cff fcffffff fffdf6fb 0800000b
+005041c9 00000cff fcffb3ff ff65feff 0003540b
+00553078 00088cbf fc127e24 fffff3f9 088a000c
+005049d9 00080cbf fc121624 ff2fffff 0ccb540e
+005049d9 00080cbf fcff97ff ff2dfeff 0aaaaa0e
+005049d8 00080cbf fcffffff fffcf279 0ccb540e
 section woody
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
@@ -398,6 +433,26 @@ section woody
 005041c9 00080cbf fc327e64 fffff7fb 0800000e
 005041c9 00080c3f fc119623 ff2fffff 0ccb540e
 005543f0 00080c3f fcffffff ffffffff 0800000c
+# Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: the bank's Koopa Kard, the item space's hosts and the turn's end.
+004041c9 00008cff fcff97ff ff2cfe7f 0ccb5408
+00443049 00008cff fcffffff fffcf279 0ccb5408
+005041c9 00080cbf fcff97ff ff2dfeff 0ccb540e
+004041c9 00008cff fcff97ff ff2cfe7f 0ccb5400
+00443049 00008cff fcffffff fffcf279 0ccb5400
+00552078 00088c3f fc327e64 fffffdfe 0800000a
+005049d9 00088c3f fc121624 ff2fffff 0803540e
+005041c9 00080c3f fc121624 ff2fffff 0ccb540e
+005041c9 00080c3f fc121624 ff2fffff 0b33320e
+00404241 00000cff fcff97ff ff2cfe7f 0003540b
+0c087009 00000cff fcffffff fffcf279 0803540b
+00504341 00000cff fcffffff fffdf6fb 0800000b
+005041c9 00000cff fcffb3ff ff65feff 0803540b
+00552049 00000cff fcffffff fffdf6fb 0800000b
+005041c9 00000cff fcffb3ff ff65feff 0003540b
+00553078 00088cbf fc127e24 fffff3f9 088a000c
+005049d9 00080cbf fc121624 ff2fffff 0ccb540e
+005049d9 00080cbf fcff97ff ff2dfeff 0aaaaa0e
+005049d8 00080cbf fcffffff fffcf279 0ccb540e
 section creepy
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
@@ -456,6 +511,23 @@ section creepy
 0c084001 00000cff fcffffff fffcf279 0003540b
 00404241 00000cff fcffffff fffdf2f9 0ccb540b
 005041c9 00080c3f fc119623 ff2fffff 0ccb540a
+# Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: the bank's Koopa Kard, the item space's hosts and the turn's end.
+004041c9 00008cff fcff97ff ff2cfe7f 0ccb5408
+00443049 00008cff fcffffff fffcf279 0ccb5408
+005041c9 00080cbf fcff97ff ff2dfeff 0ccb540e
+004041c9 00008cff fcff97ff ff2cfe7f 0ccb5400
+00443049 00008cff fcffffff fffcf279 0ccb5400
+005041c9 00080cbf fc119623 ff2fffff 0ccb540a
+005049d9 00080c3f fc119623 ff2fffff 0ccb540a
+005049d9 00088c3f fc121624 ff2fffff 0803540e
+005041c9 00080c3f fc121624 ff2fffff 0ccb540e
+005041c9 00080c3f fc121624 ff2fffff 0b33320e
+00404241 00000cff fcff97ff ff2cfe7f 0003540b
+0c087009 00000cff fcffffff fffcf279 0803540b
+00553078 00088cbf fc127e24 fffff3f9 088a000c
+005049d9 00080cbf fc121624 ff2fffff 0ccb540e
+005049d9 00080cbf fcff97ff ff2dfeff 0aaaaa0e
+005049d8 00080cbf fcffffff fffcf279 0ccb540e
 section waluigi
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
@@ -511,6 +583,26 @@ section waluigi
 004041c9 00008cff fcff97ff ff2cfe7f 0ccb5408
 00443049 00008cff fcffffff fffcf279 0ccb5408
 00553078 00088c3f fc127e24 fffff3f9 0ccb540a
+# Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: the bank's Koopa Kard, the item space's hosts and the turn's end.
+0f0a4000 00000cff fcffffff fffdf6fb 0800000a
+00504240 00080cff fcffffff fffcf279 0aaaaa0e
+00504240 00080cff fcffffff fffcf279 0ccb540e
+00504240 00080cff fcffffff fffcf279 0b33320e
+005041c9 00080cbf fcff97ff ff2dfeff 0ccb540e
+00552078 00088c3f fc327e64 fffffdfe 0800000a
+005049d9 00088c3f fc121624 ff2fffff 0803540e
+005041c9 00080c3f fc121624 ff2fffff 0ccb540e
+005041c9 00080c3f fc121624 ff2fffff 0b33320e
+00404241 00000cff fcff97ff ff2cfe7f 0003540b
+0c087009 00000cff fcffffff fffcf279 0803540b
+00504341 00000cff fcffffff fffdf6fb 0800000b
+005041c9 00000cff fcffb3ff ff65feff 0803540b
+00552049 00000cff fcffffff fffdf6fb 0800000b
+005041c9 00000cff fcffb3ff ff65feff 0003540b
+00553078 00088cbf fc127e24 fffff3f9 088a000c
+005049d9 00080cbf fc121624 ff2fffff 0ccb540e
+005049d9 00080cbf fcff97ff ff2dfeff 0aaaaa0e
+005049d8 00080cbf fcffffff fffcf279 0ccb540e
 section minigames01
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
