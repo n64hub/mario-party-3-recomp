@@ -887,7 +887,9 @@ text = "{ void mp_camera_list_ends(uint8_t*); mp_camera_list_ends(rdram); }"
 
 # A 3D model's parts paired with their own between the game's frames (lib/mario-party-engine/src/model_ids.cpp says
 # how). func_8001B0B4_main walks the models for each camera (a u8 at 0x800CD6A6), s3 the slot of the one whose parts
-# func_80023404_main(data, ...) queues (from 0x8001BA74, its data in s2). func_80024DF0_main queues a part of the model
+# func_80023404_main(data, ...) queues (from 0x8001BA74, its data in s2), told with the camera's field of view, the f32
+# at 0x50 of its 0x230 bytes in the list at 0x800A0550, which says how much of the picture a distance is there.
+# func_80024DF0_main queues a part of the model
 # in s1, its place in the queue in a1, its part number in s3 and its matrix in s5 (stored at 0x44 of its place by the
 # next instruction), from 0x8002507C: the matrix tells the engine how the game dealt a rope's part numbers on along it
 # (Thwomp Pull), through mp_model_queued_matrix, which tells it nothing of slots (Mario Party 1's mp_model_queued_at
@@ -899,7 +901,7 @@ text = "{ void mp_camera_list_ends(uint8_t*); mp_camera_list_ends(rdram); }"
 [[patches.hook]]
 func = "func_8001B0B4_main"
 before_vram = 0x8001BA74
-text = "{ void mp_model_slot(uint8_t*, int32_t, int32_t, gpr); mp_model_slot(rdram, MEM_BU(0, (gpr)(int32_t)0x800CD6A6), (int32_t)ctx->r19, ctx->r18); }"
+text = "{ void mp_model_lens(int32_t, int32_t); void mp_model_slot(uint8_t*, int32_t, int32_t, gpr); int32_t camera = MEM_BU(0, (gpr)(int32_t)0x800CD6A6); mp_model_lens(camera, MEM_W(camera * 0x230 + 0x50, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800A0550))); mp_model_slot(rdram, camera, (int32_t)ctx->r19, ctx->r18); }"
 
 [[patches.hook]]
 func = "func_8001B0B4_main"
