@@ -74,7 +74,22 @@ back as the last file at boot, the file untouched until file select, and File 1 
 
 ## Controls
 
-A gamepad, or the keyboard.
+A gamepad, or the keyboard. The defaults, each of which can be changed in the menu (Esc, or Back on a pad), on Controls:
+
+| N64           | Gamepad (Xbox names)               | Keyboard     |
+|---------------|------------------------------------|--------------|
+| Control Stick | Left stick                         | W A S D      |
+| A             | A                                  | Space        |
+| B             | X                                  | Left Shift   |
+| Z             | Left trigger                       | Q            |
+| L             | Left bumper                        | E            |
+| R             | Right trigger                      | R            |
+| Start         | Start                              | Enter        |
+| C Up          | Right stick up, or its click       | Up arrow     |
+| C Down        | Right stick down, or right bumper  | Down arrow   |
+| C Left        | Right stick left, or Y             | Left arrow   |
+| C Right       | Right stick right, or B            | Right arrow  |
+| D-pad         | D-pad                              | I J K L      |
 
 Up to four people play four players, each with a pad of their own or the keyboard: each pad plays a player of its own
 with no setup, in the order the pads were plugged in, and the keyboard plays player 1 beside the first pad. To choose
