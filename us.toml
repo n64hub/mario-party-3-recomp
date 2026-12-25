@@ -796,6 +796,56 @@ func = "func_8010C994_chancetime"
 before_vram = 0x8010CF70
 text = "{ void mp_hud_loaded_end(uint8_t*); mp_hud_loaded_end(rdram); }"
 
+# Spotlight Swim's bubbles, splashes and rings between the game's frames: a player has a few models for them, each put
+# where the player is and its animation set back to its start (func_8001C6A8(model, 0), the model's slot in a0), over and
+# over. One put elsewhere so leapt (lib/mario-party-engine/src/model_ids.cpp, mp_model_leapt): the frames drawn between
+# the game's showed it on the way there from its last place, over open water (n64hub/mario-party-trinity-recomp#370).
+# The ring of four a swimming player leaves behind (func_801072C4), the one where a player dives or comes up
+# (func_80106808), the two rings on the water (func_80106EB0), and the three of the splash of the one who is caught
+# (func_8010AE9C).
+[[patches.hook]]
+func = "func_801072C4_spotlight_swim"
+before_vram = 0x8010741C
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt((int32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "func_80106808_spotlight_swim"
+before_vram = 0x80106834
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt((int32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "func_80106EB0_spotlight_swim"
+before_vram = 0x80106F30
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt((int32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "func_80106EB0_spotlight_swim"
+before_vram = 0x8010705C
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt((int32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010AE9C_spotlight_swim"
+before_vram = 0x8010B584
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt((int32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010AE9C_spotlight_swim"
+before_vram = 0x8010B5E4
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt((int32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010AE9C_spotlight_swim"
+before_vram = 0x8010B644
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt((int32_t)ctx->r4); }"
+
+# And the three small splashes about a player who struggles (func_80106420, s0 which): each is put at its place from the
+# first of the ten frames it shows (counted from 1 in the bytes at 0x8010D398) and at x 1000 at the last, where the
+# count is back at 0.
+[[patches.hook]]
+func = "func_80106420_spotlight_swim"
+before_vram = 0x80106580
+text = "{ void mp_model_leapt(int32_t); if (MEM_B((int8_t)ctx->r16, (gpr)(int32_t)0x8010D398) <= 1) mp_model_leapt((int32_t)ctx->r4); }"
+
 # Spotlight Swim's light over the pool without a band across it between the game's frames
 # (lib/mario-party-engine/src/hud.cpp, mp_hud_rowed_start and mp_hud_rowed_end). func_8010BA6C_spotlight_swim(gfx)
 # draws it through the display list's pointer at gfx (a0) as 60 strips 320 pixels wide and 4 lines high, each loading
