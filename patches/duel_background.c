@@ -382,6 +382,9 @@ RECOMP_PATCH void func_800E5DD8_name_81_000CDBA8(void) {
     }
 }
 
+// Tells lib/mario-party-engine's src/background_tiles.cpp of a tile turned gray in place: before (0) and after (1).
+void recomp_background_gray(void* tile, s32 done);
+
 RECOMP_PATCH void func_800E924C_name_81(s16 arg0) {
     s32 i;
     u32 offset;
@@ -398,6 +401,7 @@ RECOMP_PATCH void func_800E924C_name_81(s16 arg0) {
                 if (entry->pixels == NULL) {
                     continue;
                 }
+                recomp_background_gray(entry->pixels, 0);
                 for (offset = 0; offset < TILE_WIDTH * TILE_HEIGHT; offset++) {
                     u16 color = entry->pixels[offset];
                     u8 r = (((color >> 11) & 0x1F) * 8) + 4;
@@ -410,6 +414,7 @@ RECOMP_PATCH void func_800E924C_name_81(s16 arg0) {
                     lum = (lum >> 3) & 0x1F;
                     entry->pixels[offset] = (lum << 11) + (lum << 6) + (lum << 1);
                 }
+                recomp_background_gray(entry->pixels, 1);
             }
             break;
     }
@@ -417,7 +422,16 @@ RECOMP_PATCH void func_800E924C_name_81(s16 arg0) {
 
 // The pixels of the tile at (j, i) in the grid, NULL past the grid or where there is none.
 static u16* tile_pixels(s32 j, s32 i) {
-    return ((j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL)) ? grid[j][i]->pixels : NULL;
+    return ((j >= 0) && (i >= 0) && (j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL))
+               ? grid[j][i]->pixels : NULL;
+}
+
+u8* recomp_background_colors(void* const* around, BoardBackColors* colors);
+
+// The board_back.c tiles' 32-bit pixels, where Background Colors is Full Color (lib/mario-party-engine's
+// src/background_tiles.cpp).
+static u8* background_colors_of(void* const* around, BoardBackColors* colors) {
+    return recomp_background_colors(around, colors);
 }
 
 RECOMP_PATCH void func_800E77D8_name_81(Gfx** game_gfx, s32 arg1, u8 arg2) {
@@ -475,13 +489,19 @@ RECOMP_PATCH void func_800E77D8_name_81(Gfx** game_gfx, s32 arg1, u8 arg2) {
         }
         board_back_view(gfx, bg_left, bg_top, bg_scale, (D_80102D30_name_81 & 0x10) != 0, bg_width);
     }
+    board_back_colors(background_colors_of);
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {
             if (grid[j][i] == NULL) {
                 continue;
             }
-            board_back_tile(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, tile_pixels(j, i),
-                            tile_pixels(j + 1, i), tile_pixels(j, i + 1), tile_pixels(j + 1, i + 1));
+            void* around[9];
+            s32 k;
+
+            for (k = 0; k < 9; k++) {
+                around[k] = tile_pixels(j + k % 3 - 1, i + k / 3 - 1);
+            }
+            board_back_tile_around(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, around);
         }
     }
     board_back_end(gfx);

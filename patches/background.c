@@ -429,6 +429,9 @@ RECOMP_PATCH void func_800E7514_shared_board_000FB134(void) {
     }
 }
 
+// Tells lib/mario-party-engine's src/background_tiles.cpp of a tile turned gray in place: before (0) and after (1).
+void recomp_background_gray(void* tile, s32 done);
+
 RECOMP_PATCH void func_800EA364_shared_board(s16 arg0) {
     s32 i;
     u32 offset;
@@ -445,6 +448,7 @@ RECOMP_PATCH void func_800EA364_shared_board(s16 arg0) {
                 if (entry->pixels == NULL) {
                     continue;
                 }
+                recomp_background_gray(entry->pixels, 0);
                 for (offset = 0; offset < TILE_WIDTH * TILE_HEIGHT; offset++) {
                     u16 color = entry->pixels[offset];
                     u8 r = (((color >> 11) & 0x1F) * 8) + 4;
@@ -457,6 +461,7 @@ RECOMP_PATCH void func_800EA364_shared_board(s16 arg0) {
                     lum = (lum >> 3) & 0x1F;
                     entry->pixels[offset] = (lum << 11) + (lum << 6) + (lum << 1);
                 }
+                recomp_background_gray(entry->pixels, 1);
             }
             break;
     }
@@ -483,7 +488,7 @@ static u16* tile_pixels(s32 j, s32 i, s32 faded) {
     OverlayBgEntry* entry;
     OverlayBgEntry* other;
 
-    if ((j >= COLUMNS) || (i >= ROWS) || (grid[j][i] == NULL)) {
+    if ((j < 0) || (i < 0) || (j >= COLUMNS) || (i >= ROWS) || (grid[j][i] == NULL)) {
         return NULL;
     }
     entry = grid[j][i];
@@ -494,11 +499,24 @@ static u16* tile_pixels(s32 j, s32 i, s32 faded) {
     return ((other != NULL) && (D_8010126C_shared_board == 0xFF)) ? other->pixels : entry->pixels;
 }
 
+u8* recomp_background_colors(void* const* around, BoardBackColors* colors);
+
+// The board_back.c tiles' 32-bit pixels, where Background Colors is Full Color (lib/mario-party-engine's
+// src/background_tiles.cpp).
+static u8* background_colors_of(void* const* around, BoardBackColors* colors) {
+    return recomp_background_colors(around, colors);
+}
+
 // @recomp func_800E76EC's 64x32 and 64x16 parts, each loaded alone and filtered, met in a seam at a high resolution:
 // a tile is loaded with its neighbours' edge texels (board_back.c says why).
 static void draw_tile(Gfx** gfx, s32 j, s32 i, s32 faded) {
-    board_back_tile(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, tile_pixels(j, i, faded),
-                    tile_pixels(j + 1, i, faded), tile_pixels(j, i + 1, faded), tile_pixels(j + 1, i + 1, faded));
+    void* around[9];
+    s32 k;
+
+    for (k = 0; k < 9; k++) {
+        around[k] = tile_pixels(j + k % 3 - 1, i + k / 3 - 1, faded);
+    }
+    board_back_tile_around(gfx, (first_column + j) * TILE_WIDTH, (first_row + i) * TILE_HEIGHT, around);
 }
 
 RECOMP_PATCH void func_800E86CC_shared_board_000FC2EC(Gfx** game_gfx, s32 arg1, u8 arg2) {
@@ -558,6 +576,7 @@ RECOMP_PATCH void func_800E86CC_shared_board_000FC2EC(Gfx** game_gfx, s32 arg1, 
         }
         board_back_view(gfx, bg_left, bg_top, bg_scale, (D_80102DC0_shared_board & 0x10) != 0, bg_width);
     }
+    board_back_colors(background_colors_of);
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {
             if (grid[j][i] == NULL) {
