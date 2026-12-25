@@ -1,6 +1,7 @@
 **New:**
 
 - **Fast-Forward, a button to hold**: the right bumper, or Tab on the keyboard, plays the game three times as fast while it is held, its sound too, for the computer players' turns or an event seen many times. It can be bound to another button on the Controls tab, and does nothing in online play.
+- **Fast-Forward Speed and Fast-Forward Button, on the General tab**: how fast it is, 2x, 3x, 4x or 5x, and whether the button is held (Hold) or pressed once to turn it on and again to turn it off (Toggle).
 
 **Changed:**
 

@@ -93,7 +93,9 @@ A gamepad, or the keyboard. The defaults, each of which can be changed in the me
 | Fast-Forward  | Right bumper                       | Tab          |
 
 Fast-Forward, no button of the N64's, plays the game three times as fast for as long as it is held, its sound too: for
-the computer players' turns, or an event seen many times. Any player can hold it. It does nothing in online play.
+the computer players' turns, or an event seen many times. Any player can hold it. It does nothing in online play. Two
+options on the General tab change it: Fast-Forward Speed, 2x to 5x, and Fast-Forward Button, whose Toggle turns it on at
+one press and off at the next.
 
 A settings file saved before Fast-Forward came keeps its bindings, where B is the pad's X and C Right its B: Reset to
 defaults, on Controls, changes them to these.
