@@ -286,6 +286,8 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/character_models.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/window_text.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/input_lag.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/background_colors.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/background_tiles.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/console_grain.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/default_controls.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/fast_forward.cpp

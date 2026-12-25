@@ -572,6 +572,30 @@
       }
     },
     {
+      "id": "background_colors",
+      "label": "Background Colors",
+      "help": "The colors of a board's background. Full Color: every color the game stores for the picture, so skies and shadows blend smoothly. Original: the fewer colors the console shows, in visible steps.",
+      "in": "graphics",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Full Color",
+          "set": {
+            "background_colors": "\"FullColor\""
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "background_colors": "\"Original\""
+          }
+        }
+      ],
+      "defaults": {
+        "background_colors": "\"FullColor\""
+      }
+    },
+    {
       "id": "bg_2d_mode",
       "label": "2D Backgrounds",
       "help": "How 320x240 2D backgrounds (board events and intros) are displayed in widescreen. Zoom to Fill: zooms 2D backgrounds to fill the widescreen viewport. 4:3: keeps original 4:3 pillarboxing.",

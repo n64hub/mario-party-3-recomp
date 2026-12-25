@@ -6,7 +6,7 @@
 // src/game/character_models.cpp swaps the models) and Message Box Text (src/window_text.cpp in the engine;
 // patches/window_text.c hides the text). The Graphics tab ends with Input Lag
 // (src/input_lag.cpp in the engine), Console Grain (src/console_grain.cpp in the engine: the console's dither noise,
-// off by default) and 2D Backgrounds.
+// off by default), Background Colors (src/background_colors.cpp in the engine) and 2D Backgrounds.
 
 #include <filesystem>
 
@@ -19,6 +19,7 @@
 #include "../../lib/mario-party-engine/src/default_controls.h"
 #include "../../lib/mario-party-engine/src/fast_forward.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
+#include "../../lib/mario-party-engine/src/background_colors.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "../../lib/mario-party-engine/src/window_text.h"
 #include "marioparty3.h"
@@ -64,6 +65,7 @@ void marioparty::init_config() {
     mp_texture_filter::default_nearest(graphics);
     mp_input_lag::add(graphics);
     mp_console_grain::add(graphics);
+    mp_background_colors::add(graphics);
     graphics.add_enum_option(
         bg_2d_option,
         "2D Backgrounds",

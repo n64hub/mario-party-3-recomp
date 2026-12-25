@@ -1351,6 +1351,26 @@ func = "func_80117A3C_msetup"
 before_vram = 0x80117B78
 text = "{ float mp3_play_widening(void); static uint32_t written[3]; static float original[3]; int menu = (int16_t)MEM_H(0xE, ctx->r23); if (menu >= 0 && menu < 3) { union { uint32_t u; float f; } x; x.u = MEM_W(0x0, ctx->r2); if (x.u != written[menu]) { original[menu] = x.f; } if (original[menu] < -500.0f || original[menu] > 500.0f) { x.f = original[menu] * mp3_play_widening(); MEM_W(0x0, ctx->r2) = x.u; written[menu] = x.u; } } }"
 
+# Background Colors (lib/mario-party-engine/src/background_colors.cpp), Full Color by default. hvqMpsDecode1
+# decodes a background's 64x48 tile, its pixels to a1, a2 of them a line, and hands each block's brightness and color
+# samples (a1, a2, a3) to func_800677B8_main (8x4 pixels, the color at half the width) or func_80067D50_main (8x8, half both ways),
+# which makes them 16-bit pixels at a0. The hooks keep the samples, 8 bits each, for patches/background.c's tiles to be
+# drawn from. They change nothing of the game's.
+[[patches.hook]]
+func = "hvqMpsDecode1"
+before_vram = 0x800698E8
+text = "{ void mp_background_tile_start(uint8_t*, gpr, gpr); mp_background_tile_start(rdram, ctx->r5, ctx->r6); }"
+
+[[patches.hook]]
+func = "func_800677B8_main"
+before_vram = 0x800677B8
+text = "{ void mp_background_tile_block(uint8_t*, gpr, gpr, gpr, gpr, int32_t); mp_background_tile_block(rdram, ctx->r4, ctx->r5, ctx->r6, ctx->r7, 4); }"
+
+[[patches.hook]]
+func = "func_80067D50_main"
+before_vram = 0x80067D50
+text = "{ void mp_background_tile_block(uint8_t*, gpr, gpr, gpr, gpr, int32_t); mp_background_tile_block(rdram, ctx->r4, ctx->r5, ctx->r6, ctx->r7, 8); }"
+
 # Input Lag (lib/mario-party-engine/src/input_lag.cpp), Reduced by default. func_8000EBEC_main, the graphics thread's
 # loop, starts a frame at its own tick: its top waits until the frame's retraces (the count at D_800B19A0_main, 2) have
 # come since it last started (sltu v0, v0, v1 at 0x8000ECAC, the count in v1), counted apart from the main thread's
