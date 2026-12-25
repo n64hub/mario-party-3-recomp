@@ -95,8 +95,8 @@ A gamepad, or the keyboard. The defaults, each of which can be changed in the me
 Fast-Forward, no button of the N64's, plays the game three times as fast for as long as it is held, its sound too: for
 the computer players' turns, or an event seen many times. Any player can hold it. It does nothing in online play.
 
-A settings file saved before Fast-Forward came keeps its bindings, where B is the pad's X and C Right its B: Reset to defaults,
-on Controls, changes them to these.
+A settings file saved before Fast-Forward came keeps its bindings, where B is the pad's X and C Right its B: Reset to
+defaults, on Controls, changes them to these.
 
 Up to four people play four players, each with a pad of their own or the keyboard: each pad plays a player of its own
 with no setup, in the order the pads were plugged in, and the keyboard plays player 1 beside the first pad. To choose
