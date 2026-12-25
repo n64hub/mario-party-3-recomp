@@ -74,7 +74,31 @@ back as the last file at boot, the file untouched until file select, and File 1 
 
 ## Controls
 
-A gamepad, or the keyboard.
+A gamepad, or the keyboard. The defaults, each of which can be changed in the menu (Esc, or Back on a pad), on Controls:
+
+| N64           | Gamepad (Xbox names)               | Keyboard     |
+|---------------|------------------------------------|--------------|
+| Control Stick | Left stick                         | W A S D      |
+| A             | A                                  | Space        |
+| B             | B                                  | Left Shift   |
+| Z             | Left trigger                       | Q            |
+| L             | Left bumper                        | E            |
+| R             | Right trigger                      | R            |
+| Start         | Start                              | Enter        |
+| C Up          | Right stick up, or its click       | Up arrow     |
+| C Down        | Right stick down                   | Down arrow   |
+| C Left        | Right stick left, or Y             | Left arrow   |
+| C Right       | Right stick right, or X            | Right arrow  |
+| D-pad         | D-pad                              | I J K L      |
+| Fast-Forward  | Right bumper                       | Tab          |
+
+Fast-Forward, no button of the N64's, plays the game three times as fast for as long as it is held, its sound too: for
+the computer players' turns, or an event seen many times. Any player can hold it. It does nothing in online play. Two
+options on the General tab change it: Fast-Forward Speed, 2x to 5x, and Fast-Forward Button, whose Toggle turns it on at
+one press and off at the next.
+
+A settings file saved before Fast-Forward came keeps its bindings, where B is the pad's X and C Right its B: Reset to
+defaults, on Controls, changes them to these.
 
 Up to four people play four players, each with a pad of their own or the keyboard: each pad plays a player of its own
 with no setup, in the order the pads were plugged in, and the keyboard plays player 1 beside the first pad. To choose
