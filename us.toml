@@ -1366,7 +1366,11 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 # Thwomp Pull's pole between the halves, with the finish flag and each player's head on it (func_801089B4_thwomp_pull),
 # is left out of the zoom, as the countdown over it is: it is the race's score, not scenery. Zoomed with the scene it
 # grew past the window's top and bottom: the heads started half under the bottom (#476), and the flag rose to just
-# under the top, so the countdown, not zoomed, sat under the flag and over the heads near the finish.
+# under the top, so the countdown, not zoomed, sat under the flag and over the heads near the finish. As the winners'
+# half grows over the screen the pole slides off with it, by s3 quarter pixels: past the display list that sets its
+# modes and the screen's scissor (0x8010ED90), and before it is drawn, patches/widescreen.c's
+# widescreen_thwomp_pole_start takes the slide over in a zoomed picture, so that it goes past the window's side, and its
+# widescreen_thwomp_pole_end is at the function's return (mario-party-trinity-recomp#371).
 # Thwomp Pull's sky is drawn uncut inside its zoomed picture too, as Vine With Me's is (mp_hud_uncut_start
 # and mp_hud_uncut_end, inside the zoom's hooks): each half's sky is a row of strips the game cuts at the screen's
 # left and top edges, and it scrolls and grows with its half's camera. Joined, as a zoomed picture is otherwise, it was
@@ -1381,6 +1385,26 @@ text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture
 func = "func_80107FF4_thwomp_pull"
 before_vram = 0x801089AC
 text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107FF4); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+
+[[patches.hook]]
+func = "func_801089B4_thwomp_pull"
+before_vram = 0x80108B04
+text = "{ void widescreen_thwomp_pole_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r19; widescreen_thwomp_pole_start(rdram, ctx); gpr slide = ctx->r2; *ctx = saved; ctx->r19 = slide; }"
+
+[[patches.hook]]
+func = "func_801089B4_thwomp_pull"
+before_vram = 0x80109718
+text = "{ void widescreen_thwomp_pole_end(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_thwomp_pole_end(rdram, ctx); *ctx = saved; }"
+
+# Hide and Sneak's (omovl 0x06) blocks that have been pressed: func_8010B118_hide_and_sneak stands the four from a table
+# of their x, a row for each count left (0x8010C370, read into v0 at 0x8010B2E4), and one that is gone from the row at
+# x 800, past a 4:3 picture's right side and inside a wide one's, where the last block pressed stood at the far right for
+# the rest of the round (mario-party-trinity-recomp#371). It is stood at 8000, past any window's side; in every
+# picture, so that every copy in an online match holds the same.
+[[patches.hook]]
+func = "func_8010B118_hide_and_sneak"
+before_vram = 0x8010B2E8
+text = "{ if ((int32_t)ctx->r2 == 800) ctx->r2 = 8000; }"
 
 [[patches.hook]]
 func = "func_80107858_awful_tower"
