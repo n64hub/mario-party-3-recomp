@@ -54,6 +54,9 @@
 //   (the frame's outer edge and the wall's ends) go straight out along x to three times their x, z and y kept, so the
 //   strips sharing a corner stay joined and the pool's rim and the frame's inner edge stay where they are; the bricks
 //   go on at their own size, lit as the rest of the floor in both the lights' phases.
+// - 0x34, Bowser Toss: the castle's wall with the gate (0x550001's attribute 11), whose end at z 412 the opening's view
+//   down the arena showed inside a 16:9 window's left side, sky past it. That end goes on by the wall's own length, its
+//   stones repeating as they do across it.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -79,6 +82,7 @@ enum {
     PICK_FAR,   // the corners further than `value` from the model's middle in x and z (in its units, after its scale)
     PICK_Z_MAX, // the face's corners at its largest z
     PICK_X_BETWEEN, // the corners whose x is between `value` and `axis`'s first (one edge of one face of a pair)
+    PICK_Z,     // the corners whose z (in the model's units, after its scale) is `value`
     PICK_X_OUT, // the corners further than `value` from x 0, out from it straight along x by their own x times the
                 // gain, their texture by the face's own rate across x (PICK_X_SCALE for those corners alone)
 };
@@ -92,8 +96,8 @@ typedef struct {
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
-    f32 value;  // PICK_T's t, PICK_Y's y, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's distance,
-                // PICK_X_OUT's distance in x
+    f32 value;  // PICK_T's t, PICK_Y's y, PICK_Z's z, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's
+                // distance, PICK_X_OUT's distance in x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
     f32 axis[2]; // PICK_Z_FLARE's axis, its x and y; PICK_X_BETWEEN's other end in x
 } Widening;
@@ -123,6 +127,7 @@ static const Widening widenings[] = {
     { 0x270002, 1, PICK_X_BELOW, FALSE, -800.0f, 2.0f },
     { 0x270002, 1, PICK_X_ABOVE, FALSE, 800.0f, 2.0f },
     { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
+    { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -355,7 +360,7 @@ static void widen(u8* data, s32 file) {
                     pick[k] = (pos[k][0] > wd->value);
                 } else if (wd->pick == PICK_X_BETWEEN) {
                     pick[k] = (pos[k][0] > wd->value) && (pos[k][0] < wd->axis[0]);
-                } else if (wd->pick == PICK_Z_FLARE) {
+                } else if ((wd->pick == PICK_Z_FLARE) || (wd->pick == PICK_Z)) {
                     f32 z = pos[k][2] - wd->value;
                     pick[k] = (z > -1.0f) && (z < 1.0f);
                 } else if (wd->pick == PICK_FAR) {

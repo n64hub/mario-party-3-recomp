@@ -12,6 +12,7 @@
 
 #include "patches.h"
 #include "game/camera.h"
+#include "rt64_extended_gbi.h"
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
 
@@ -121,18 +122,84 @@ static s32 zoomed_split = FALSE;
 static const u8 unzoomed_poles[] = { 0x08 };
 static s32 unzoomed_pole = FALSE;
 
+// How far that pole slides from the screen's middle as the winners' half grows over the screen, as it is drawn, in the
+// console's pixels. The game slides it 178 pixels (POLE_SLIDE quarters), at 4:3 all but its last 2 past the screen's
+// side, where a TV hid them; a zoomed scene's side is further out, where the pole stopped short of it, a purple line
+// down the window beside the winners (mario-party-trinity-recomp#371). It slides to 2 pixels past that side instead.
+#define POLE_SLIDE (178 * 4)
+static f32 pole_travel(void) {
+    return SPLIT_W / 2 * scene_zoom() + POLE_HALF + 2;
+}
+
 // A half's edge at its pole's side, side -1 for the left half's right edge and 1 for the right half's left edge,
 // moved toward the middle as far as the zoom moves it out (camera_view_split_scissor draws an edge as far from the
 // window's centre as zoomed from the screen's middle), so that it lands under the pole, at its side or a fraction of a
-// pixel past it; any other edge as it is.
+// pixel past it; an edge at the screen's side as it is. Once a half has won, the pole slides over the other (at t from
+// 0 to 1): the game takes that half's edge from the pole's outer side to the screen's side (138 pixels on), under the
+// pole from one side of it to the other, and the winners' edge after the pole to the other side of the screen (180 on).
+// Each is as far along under the pole as it is drawn (pole_travel), the losing half's closed at the screen's side:
+// zoomed from the game's edges, a gap opened between the pole and the winners' half and a strip of the losing one
+// stayed.
+#define LOSER_SLIDE 138.0f
+#define WINNER_SLIDE 180.0f
 static s32 pole_edge(s32 edge, s32 side) {
-    s32 reach;
+    s32 rest = SPLIT_W / 2 + side * POLE_HALF;
+    f32 out = (f32)((edge - rest) * side); // how far the edge is out from the middle past its place at rest
+    f32 zoom = scene_zoom();
+    f32 at;
+    s32 lost;
 
-    if (edge != SPLIT_W / 2 + side * POLE_HALF) {
+    if ((edge <= 0) || (edge >= SPLIT_W)) {
         return edge;
     }
-    reach = (s32)(POLE_HALF / scene_zoom() + 0.99f);
-    return SPLIT_W / 2 + side * reach;
+    if (out == 0.0f) {
+        return SPLIT_W / 2 + side * (s32)(POLE_HALF / zoom + 0.99f);
+    }
+    // How far out from the middle, toward the half's own side, the edge is drawn, and where that is before the zoom.
+    lost = out > 0.0f;
+    if (lost) {
+        f32 t = out / LOSER_SLIDE;
+        at = pole_travel() * t + POLE_HALF - 2 * POLE_HALF * t;
+    } else {
+        f32 t = -out / WINNER_SLIDE;
+        at = -pole_travel() * t + POLE_HALF - 2.0f * t;
+    }
+    edge = SPLIT_W / 2 + side * (s32)(at / zoom + ((at < 0.0f) ? -0.99f : 0.0f));
+    if (lost) {
+        return (edge <= 0) ? 0 : ((edge >= SPLIT_W) ? SPLIT_W : edge);
+    }
+    return (edge < 1) ? 1 : ((edge > SPLIT_W - 1) ? SPLIT_W - 1 : edge);
+}
+
+// Thwomp Pull's pole, from us.toml's hooks in func_801089B4_thwomp_pull, which draws it in rectangles from slide, how
+// far it has slid from the screen's middle in quarter pixels: where the scene is zoomed, drawn as at rest (0 returned,
+// the slide the game then draws with) and moved as far as pole_travel takes it by RT64's rectangle alignment, under a
+// scissor of the whole window, as the rectangles' own places and the game's scissor end at 4:3's sides. The end puts
+// both back. Only what is drawn differs, not the game's memory.
+static s32 pole_moved = FALSE;
+
+s32 widescreen_thwomp_pole_start(s32 slide) {
+    s32 offset;
+
+    pole_moved = FALSE;
+    if ((slide == 0) || (scene_zoom() <= 1.0f)) {
+        return slide;
+    }
+    pole_moved = TRUE;
+    offset = (s32)(pole_travel() * 4.0f * slide / POLE_SLIDE);
+    gEXEnable(gMainGfxPos++);
+    gEXPushScissor(gMainGfxPos++);
+    gEXSetScissor(gMainGfxPos++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, 0, 0, SPLIT_H);
+    gEXSetRectAlign(gMainGfxPos++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, offset, 0, offset, 0);
+    return 0;
+}
+
+void widescreen_thwomp_pole_end(void) {
+    if (pole_moved) {
+        pole_moved = FALSE;
+        gEXSetRectAlign(gMainGfxPos++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+        gEXPopScissor(gMainGfxPos++);
+    }
 }
 
 // Whether the scene playing is one of zoomed_piece_scenes (widescreen_overlay).
