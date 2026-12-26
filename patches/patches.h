@@ -21,6 +21,7 @@
 // libultra functions the runtime reimplements are called by their _recomp names (syms.ld).
 #define osRecvMesg osRecvMesg_recomp
 #define osEPiStartDma osEPiStartDma_recomp
+#define osDestroyThread osDestroyThread_recomp
 
 #include "common.h"
 

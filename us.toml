@@ -1544,3 +1544,13 @@ text = "{ void mp3_online_lift_glove(uint8_t*, recomp_context*); gpr a0 = ctx->r
 func = "func_8010E138_modesel"
 before_vram = 0x8010E138
 text = "{ void mp3_online_lift_place(uint8_t*, recomp_context*); gpr a0 = ctx->r4; gpr a1 = ctx->r5; gpr a2 = ctx->r6; gpr a3 = ctx->r7; mp3_online_lift_place(rdram, ctx); if (ctx->r2 != 0) { return; } ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; ctx->r7 = a3; }"
+
+# The sound's scheduler tells the graphics' that a sound task is over, where that one waits for it, without waiting for
+# room in the queue, which holds one message: a message already there wakes it as well. When the host holds the game's
+# threads up (a busy PC), two sound tasks can end before the graphics' scheduler runs, and the original's sender, waiting
+# for room, waited for good: no sound from then on, and a scene change that waits for the sound to stop never came.
+# The instruction is osSendMesg's flag, 1 (OS_MESG_BLOCK) in the original, now 0 (OS_MESG_NOBLOCK).
+[[patches.instruction]]
+func = "ScExecuteAudio"
+vram = 0x80051554
+value = 0x24060000 # addiu $a2, $zero, 0
