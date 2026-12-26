@@ -72,4 +72,21 @@ extern u8 D_800A2150_main;
 #define WINDOW_TEXT_SHOW(g, m) HuSprAttrReset(g, m, 0x8000)
 #define WINDOW_TEXT_HIDE(g, m) HuSprAttrSet(g, m, 0x8000)
 
+// The sound's end at a scene change, for patches/sound_end.c: the game's sound thread, the queue its tasks are answered
+// on, its synthesizer (libaudio's ALGlobals) and what closes it, and what puts the sound on and off the scheduler's
+// list for retraces, with the scheduler at 0x64 in the sound's setup.
+extern OSThread D_800AB7F0_main;
+extern OSMesgQueue D_800AB9D8_main;
+extern u8 D_800ABA10_main[];
+void func_8006B764_main(void* synth);
+void func_80008CC0_main(void* scheduler, s32 off);
+
+#define SOUND_END func_8000870C_main
+#define SOUND_THREAD D_800AB7F0_main
+#define SOUND_DONE D_800AB9D8_main
+#define SOUND_SYNTH D_800ABA10_main
+#define SOUND_SYNTH_CLOSE func_8006B764_main
+#define SOUND_RETRACES func_80008CC0_main
+#define SOUND_SCHEDULER 0x64
+
 #endif

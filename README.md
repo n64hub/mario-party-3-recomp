@@ -131,8 +131,9 @@ most 3D models, smoothed.
 
 The desktop build loads N64Recomp mods (`.nrm`) made for it (`game_id = "marioparty3"`): in the launcher, before Start
 Game, open Mods and press Install Mods, or drop the file onto the window, or put it in the `mods` folder
-(`%LOCALAPPDATA%\MarioParty3Recompiled\mods` on Windows, `~/.config/MarioParty3Recompiled/mods` on Linux), and turn it
-on in the Mods list. The page in a browser loads no mods. How to make one, and what a mod can change:
+(`%LOCALAPPDATA%\MarioParty3Recompiled\mods` on Windows, `~/.config/MarioParty3Recompiled/mods` on Linux;
+started by RecompLauncher or Quiver Launcher, `recompdata/mods` in the game's own folder), and turn it on
+in the Mods list. The page in a browser loads no mods. How to make one, and what a mod can change:
 [mario-party-engine's docs/mods.md](https://github.com/n64hub/mario-party-engine/blob/main/docs/mods.md).
 
 ## Thanks
