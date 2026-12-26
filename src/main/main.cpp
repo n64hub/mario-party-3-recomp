@@ -242,7 +242,8 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
     }
 
     // The game's samples are 16-bit, its channels in order; the Sound tab's main volume scales them.
-    float cur_main_volume = recompui::config::sound::get_main_volume() / 100.0f;
+    // A game going back is silent.
+    float cur_main_volume = mp_rewind::rewinding() ? 0.0f : recompui::config::sound::get_main_volume() / 100.0f;
     for (size_t i = 0; i < sample_count; i += input_channels) {
         swap_buffer[i + 0 + duplicated_input_frames * input_channels] = audio_data[i + 0] * (1.0f / 32768.0f) * cur_main_volume;
         swap_buffer[i + 1 + duplicated_input_frames * input_channels] = audio_data[i + 1] * (1.0f / 32768.0f) * cur_main_volume;
