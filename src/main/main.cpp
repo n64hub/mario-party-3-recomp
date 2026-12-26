@@ -62,6 +62,7 @@
 #include "launcher_background_bytes.h"
 #include "../../lib/mario-party-engine/src/launcher_background.h"
 #include "../../lib/mario-party-engine/src/fast_forward.h"
+#include "../../lib/mario-party-engine/src/rewind.h"
 #include "../../lib/mario-party-engine/src/launcher_rom.h"
 #include "../../lib/mario-party-engine/src/crash_report.h"
 #include "../../lib/mario-party-engine/src/netplay/menu.h"
@@ -572,6 +573,7 @@ int main(int argc, char** argv) {
     recompinput::players::set_player_count_range(1, 4);
 
     marioparty::init_config();
+    mp_rewind::init();
     marioparty::init_netplay();
 
     recompui::register_launcher_init_callback(on_launcher_init);
