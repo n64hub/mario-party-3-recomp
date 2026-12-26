@@ -123,8 +123,10 @@ set(RECOMPINPUT_PADS_IN_ORDER ON)
 # A Fast-Forward button to hold, bound on the Controls tab with the game's own (RecompFrontend-web's option; the
 # engine's src/fast_forward.cpp runs the game faster while it is held).
 set(RECOMPINPUT_FAST_FORWARD ON)
-# And the Rewind, Save State and Load State inputs (the engine's src/rewind.cpp).
-set(RECOMPINPUT_REWIND ON)
+# And Rewind, Save State and Load State (the engine's src/rewind.cpp), which the web's stacks don't allow.
+if (NOT EMSCRIPTEN)
+    set(RECOMPINPUT_REWIND ON)
+endif()
 # The engine draws black over a 4:3 scene's sides (its wipe module, at each frame's end) under an extended scissor
 # reaching far past the frame's edges, which RT64 took as the frame's width, and on such a frame drew what covers the
 # screen's width stretched to the window's: Eatsa Pizza's plate and pizza across a wide window, no black beside them,
