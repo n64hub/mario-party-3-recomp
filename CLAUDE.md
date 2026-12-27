@@ -131,5 +131,13 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   playing) the high one's face texture name, which the low model's would not find in it
   (`src/game/character_models.cpp`). A scene keeps the option's value from when it sets its 3D up
   (func_800222B0_main).
+- **Party Extras.** One switch over what this program adds to the party, Off by default (`src/game/party_extras.cpp`):
+  what is added next asks its `on()`.
+- **Character mods.** Characters from ROM-patch packs, installed by `tools/mods/character_pack.py` (or `get_mods.py`,
+  which downloads the pack) into `character_mods/` beside the saves and turned on in the Additional Mods tab.
+  `src/game/character_mods.cpp` writes a worn skin's changes into the runtime's ROM and main's memory,
+  `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the choice on the
+  character select. None is there in an online match. Not `mods/`, the runtime's own `.nrm` mods.
+  `docs/character_mods.md` says what a pack is.
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.

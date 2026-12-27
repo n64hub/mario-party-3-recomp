@@ -1554,3 +1554,27 @@ text = "{ void mp3_online_lift_place(uint8_t*, recomp_context*); gpr a0 = ctx->r
 func = "ScExecuteAudio"
 vram = 0x80051554
 value = 0x24060000 # addiu $a2, $zero, 0
+
+# Character mods (src/game/character_mods.cpp): DataInit, called once a boot, has the characters that are on read.
+[[patches.hook]]
+func = "DataInit"
+before_vram = 0x80009AC0
+text = "{ void mp3_mods_boot(uint8_t*); mp3_mods_boot(rdram); }"
+
+# Skins (patches/skins.c), while there are any to pick (mp3_skins_on): the character select (func_80111650_msetup) opens
+# with the game's own characters, its sprite group (16, in a0) has room for the arrows of four cursors, and each cursor's
+# pressed buttons (s4, its work in s2) go to skins_buttons first.
+[[patches.hook]]
+func = "func_80111650_msetup"
+before_vram = 0x80111650
+text = "{ int mp3_skins_on(void); void skins_select_start(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context skins_ctx = *ctx; skins_select_start(rdram, &skins_ctx); } }"
+
+[[patches.hook]]
+func = "func_80111650_msetup"
+before_vram = 0x80111794
+text = "{ int mp3_skins_on(void); if (mp3_skins_on()) { ctx->r4 = 24; } }"
+
+[[patches.hook]]
+func = "func_80110954_msetup"
+before_vram = 0x80110F98
+text = "{ int mp3_skins_on(void); void skins_buttons(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context skins_ctx = *ctx; skins_ctx.r4 = ctx->r18; skins_ctx.r5 = ctx->r20; skins_buttons(rdram, &skins_ctx); } }"

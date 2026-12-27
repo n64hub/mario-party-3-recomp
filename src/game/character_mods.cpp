@@ -1,0 +1,555 @@
+// Character mods: characters other people made for Mario Party 3, which a player installs into the character_mods folder beside
+// the saves (one folder each, by its id) with tools/mods/get_mods.py (which downloads and installs) or tools/mods/character_pack.py, and turns on in the Additional Mods tab. Their files
+// stay where the player put them; none comes with this program.
+//
+// An installed character (character_pack.py's header says how one is made from a pack) is a folder of:
+// - character.json: its name and plays_as, the character (0 Mario to 7 Daisy) it is a skin of.
+// - files/DIR/FILE: files of the game's main file system, uncompressed, which it gives in place of the game's.
+// - text/LANGUAGE/GROUP: groups of the game's text, uncompressed, the same way.
+// - base.bin and rom.bin: changes to the game's own file, records of a big-endian offset and length and then the bytes:
+//   base.bin the pack's base patch's, the same for each of its characters, rom.bin the character's own.
+//
+// - text/LANGUAGE/GROUP.changed: which strings of the group are the character's, big-endian u16s.
+// - faces/DIR/FILE/FRAME: its face in a sheet of every character's faces, RGBA5551, and .../sheet, the game's own sheet.
+//
+// With Party Extras On (src/game/party_extras.cpp), every character that is on is read when the game starts
+// (mp3_mods_boot) and ready from its second frame (mp3_character_mods::frame), and none plays until a
+// player picks it: on the character select, Z changes the character under the cursor to its next skin and L back
+// (patches/skins.c). skin_of has the one each character wears, -1 for the game's own. Changing it:
+// - puts the game's file and main's memory back as they were, then writes the changes of the skins worn. An overlay's
+//   data and a voice are read from there when they are needed, so they follow;
+// - gives the files, text groups and face sheets of the skins worn. Each is at a place of its own past the game's file's
+//   end (MOD_DATA on), which the patch's DataInfoRead and func_80036448_main tell the game, and its DecodeData copies
+//   from here. A group or a sheet that two skins change is put together from both.
+//
+// The skins worn are kept in character_skins.txt beside the saves, so that a saved match goes on with them. A new match's
+// character select starts with every character as the game has it.
+//
+// An online match has the game's own characters. A skin can't be on one PC alone: its files have sizes of their own,
+// which move what the game loads after them, and the PCs' memory has to be the same.
+#include <algorithm>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "recomp.h"
+#include "librecomp/game.hpp"
+#include "librecomp/config.hpp"
+#include "recompui/config.h"
+#include "character_mods.h"
+#include "party_extras.h"
+#ifndef __EMSCRIPTEN__
+#include "../../lib/mario-party-engine/src/netplay/engine_native.h"
+#endif
+
+namespace {
+    constexpr uint32_t MOD_DATA = 0x10000000; // patches/character_mods.c's
+    constexpr uint32_t MAIN_ROM = 0x1060, MAIN_ROM_END = 0xA96F0, MAIN_VRAM = 0x80000460;
+    constexpr uint32_t ROM_SIZE = 0x02000000;
+    constexpr uint32_t TEXT[] = {0x1209850, 0x121CAA0, 0x12355C0, 0x124D440, 0x1261F90, 0x12765F0};
+
+    const std::string tab = "character_mods";
+
+    struct Known {
+        const char* id;
+        const char* name;
+        const char* description;
+    };
+    // The characters the tab offers: those character_pack.py installs from WolfGC64's Character Modpack
+    // (gamebanana.com/mods/491140). The description is the character select's: one line of up to 26 letters.
+    struct Pack {
+        const char* id;
+        const char* name;
+        const char* help;
+        std::vector<Known> skins;
+    };
+    const Pack packs[] = {
+        {"toad", "Toad", "Toad from WolfGC64's Character Modpack, a skin for Mario.",
+         {{"toad", "Toad", "A cheerful party mushroom"}}},
+        {"rosalina", "Rosalina", "Rosalina from WolfGC64's Character Modpack, a skin for Peach with her own voice.",
+         {{"rosalina", "Rosalina", "Guardian of the cosmos"}}},
+        {"koopa_kid", "Koopa Kid", "The red Koopa Kid from WolfGC64's Character Modpack, a skin for Luigi.",
+         {{"koopa_kid", "Koopa Kid", "A mischievous item thief"}}},
+        {"baby_bowser", "Baby Bowser", "Baby Bowser from WolfGC64's Character Modpack, a skin for Luigi.",
+         {{"baby_bowser", "Baby Bowser", "Small, sneaky and wicked"}}},
+        {"battle_t", "Battle T", "Battle T, a brave Toad from WolfGC64's Character Modpack, a skin for Luigi.",
+         {{"battle_t", "Battle T", "A Toad who lives for duels"}}},
+        {"game_guy", "Game Guy", "Game Guy from WolfGC64's Character Modpack, a skin for Mario.",
+         {{"game_guy", "Game Guy", "A gambler who bets it all"}}},
+    };
+
+    enum class Choice : uint32_t { Off, On, OptionCount };
+
+    struct Piece {
+        uint32_t place;
+        std::vector<uint8_t> data;
+    };
+
+    using Records = std::vector<std::pair<uint32_t, std::vector<uint8_t>>>; // offset in the game's file, bytes
+
+    struct TextGroup {
+        std::vector<uint8_t> data;
+        std::vector<uint16_t> changed;
+    };
+
+    struct Faces {
+        std::vector<uint8_t> sheet;
+        std::map<uint32_t, std::vector<uint8_t>> frames;
+    };
+
+    struct Skin {
+        const Known* known;
+        int chr;
+        Records records;
+        std::map<uint32_t, uint32_t> files; // dir << 16 | file -> place
+        std::map<uint64_t, TextGroup> text; // text's place << 32 | group
+        std::map<uint32_t, Faces> faces; // dir << 16 | file
+    };
+
+    bool active = false; // from the second frame to the next boot: Party Extras On, and no online match
+    int frames = 0; // since the boot
+    std::vector<Piece> pieces; // by place
+    std::vector<Skin> skins;
+    Records base; // the packs' base patch's changes
+    Records base_original; // the game's own bytes under them
+    int skin_of[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    Records original; // the game's own bytes, where the skins worn have written
+    // What the skins worn give together, and the places already made of them, by what they were made from.
+    std::map<uint32_t, uint32_t> files;
+    std::map<uint64_t, uint32_t> text;
+    std::map<std::string, uint32_t> made;
+    bool started = false; // the folders are read
+
+    std::vector<uint8_t> read_all(const std::filesystem::path& path) {
+        std::ifstream f(path, std::ios::binary);
+        return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    }
+
+    uint32_t be32(const uint8_t* p) {
+        return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
+    }
+
+    // character.json's plays_as, -1 when it has none.
+    int plays_as(const std::filesystem::path& folder) {
+        std::vector<uint8_t> bytes = read_all(folder / "character.json");
+        std::string json(bytes.begin(), bytes.end());
+        size_t at = json.find("\"plays_as\"");
+        if (at == std::string::npos || (at = json.find(':', at)) == std::string::npos) {
+            return -1;
+        }
+        return std::atoi(json.c_str() + at + 1);
+    }
+
+    uint32_t add_piece(std::vector<uint8_t>&& data) {
+        uint32_t place = pieces.empty() ? MOD_DATA
+                                        : (pieces.back().place + uint32_t(pieces.back().data.size()) + 0xF) & ~0xFu;
+        pieces.push_back({place, std::move(data)});
+        return place;
+    }
+
+    const Piece* piece_at(uint32_t place) {
+        size_t lo = 0, hi = pieces.size();
+        while (lo < hi) { // the last piece at or before place
+            size_t mid = (lo + hi) / 2;
+            if (pieces[mid].place <= place) lo = mid + 1; else hi = mid;
+        }
+        if (lo == 0) return nullptr;
+        const Piece& p = pieces[lo - 1];
+        return place < p.place + p.data.size() + 1 ? &p : nullptr;
+    }
+
+    // Folders named by a number, and the numbers.
+    std::vector<std::pair<uint32_t, std::filesystem::path>> numbered(const std::filesystem::path& folder) {
+        std::vector<std::pair<uint32_t, std::filesystem::path>> out;
+        std::error_code ec;
+        for (const auto& entry : std::filesystem::directory_iterator(folder, ec)) {
+            std::string name = entry.path().filename().string();
+            if (!name.empty() && name.find_first_not_of("0123456789") == std::string::npos) {
+                out.emplace_back(uint32_t(std::stoul(name)), entry.path());
+            }
+        }
+        return out;
+    }
+
+    Records read_records(const std::filesystem::path& path) {
+        Records out;
+        std::vector<uint8_t> edits = read_all(path);
+        size_t size = recomp::get_rom().size();
+        for (size_t at = 0; at + 8 <= edits.size();) {
+            uint32_t offset = be32(&edits[at]), length = be32(&edits[at + 4]);
+            at += 8;
+            if (at + uint64_t(length) > edits.size() || uint64_t(offset) + length > std::min<uint64_t>(size, ROM_SIZE)) {
+                break;
+            }
+            out.emplace_back(offset, std::vector<uint8_t>(edits.begin() + at, edits.begin() + at + length));
+            at += length;
+        }
+        return out;
+    }
+
+    // Writes changes into the game's file as the runtime holds it, which every read is from, and into main's memory.
+    // What was there goes to kept, when there is one.
+    void write_records(uint8_t* rdram, const Records& records, Records* kept) {
+        std::span<const uint8_t> game = recomp::get_rom();
+        uint8_t* rom = const_cast<uint8_t*>(game.data());
+        for (const auto& [offset, data] : records) {
+            if (kept) {
+                kept->emplace_back(offset, std::vector<uint8_t>(rom + offset, rom + offset + data.size()));
+            }
+            std::memcpy(rom + offset, data.data(), data.size());
+            for (uint32_t i = 0; i < data.size(); i++) {
+                uint32_t o = offset + i;
+                if (o >= MAIN_ROM && o < MAIN_ROM_END) {
+                    MEM_B(0, (gpr)(int32_t)(MAIN_VRAM + o - MAIN_ROM)) = data[i];
+                }
+            }
+        }
+    }
+
+    // The game's own bytes back where changes were written, the last written first.
+    void undo(uint8_t* rdram, Records& kept) {
+        std::reverse(kept.begin(), kept.end());
+        write_records(rdram, kept, nullptr);
+        kept.clear();
+    }
+
+    void load(const Known& k, int chr, const std::filesystem::path& folder) {
+        Skin skin{&k, chr};
+        skin.records = read_records(folder / "rom.bin");
+        for (const auto& [dir, dir_path] : numbered(folder / "files")) {
+            for (const auto& [file, path] : numbered(dir_path)) {
+                skin.files[(dir << 16) | file] = add_piece(read_all(path));
+            }
+        }
+        for (const auto& [language, language_path] : numbered(folder / "text")) {
+            if (language >= std::size(TEXT)) continue;
+            for (const auto& [group, path] : numbered(language_path)) {
+                TextGroup& t = skin.text[(uint64_t(TEXT[language]) << 32) | group];
+                t.data = read_all(path);
+                std::vector<uint8_t> changed = read_all(path.string() + ".changed");
+                for (size_t i = 0; i + 1 < changed.size(); i += 2) {
+                    t.changed.push_back(uint16_t(changed[i] << 8 | changed[i + 1]));
+                }
+            }
+        }
+        for (const auto& [dir, dir_path] : numbered(folder / "faces")) {
+            for (const auto& [file, path] : numbered(dir_path)) {
+                Faces& f = skin.faces[(dir << 16) | file];
+                f.sheet = read_all(path / "sheet");
+                for (const auto& [frame, frame_path] : numbered(path)) {
+                    f.frames[frame] = read_all(frame_path);
+                }
+            }
+        }
+        skins.push_back(std::move(skin));
+    }
+
+    void put32(std::vector<uint8_t>& to, uint32_t v) {
+        for (int shift = 24; shift >= 0; shift -= 8) to.push_back(uint8_t(v >> shift));
+    }
+
+    // A text group with each skin's own strings: a count, the strings' places, the strings.
+    std::vector<uint8_t> join_text(const std::vector<const TextGroup*>& groups) {
+        const std::vector<uint8_t>& first = groups[0]->data;
+        uint32_t count = first.size() < 4 ? 0 : be32(&first[0]);
+        std::vector<const TextGroup*> owner(count, groups[0]);
+        for (const TextGroup* g : groups) {
+            if (g->data.size() < 4 + 4 * size_t(count) || be32(&g->data[0]) != count) return first;
+            for (uint16_t i : g->changed) {
+                if (i < count) owner[i] = g;
+            }
+        }
+        std::vector<uint8_t> out, body;
+        put32(out, count);
+        for (uint32_t i = 0; i < count; i++) {
+            const std::vector<uint8_t>& d = owner[i]->data;
+            uint32_t from = be32(&d[4 + 4 * i]), to = i + 1 < count ? be32(&d[8 + 4 * i]) : uint32_t(d.size());
+            put32(out, 4 + 4 * count + uint32_t(body.size()));
+            if (from <= to && to <= d.size()) body.insert(body.end(), d.begin() + from, d.begin() + to);
+            while (body.size() % 2) body.push_back(0);
+        }
+        out.insert(out.end(), body.begin(), body.end());
+        return out;
+    }
+
+    // A sheet of faces with the skins' own. Its pictures are bytes that pick from one palette of up to 256 colours, so
+    // the new faces use the places that the faces they replace leave free, the commonest colours first, and what doesn't
+    // fit becomes the nearest colour there is.
+    std::vector<uint8_t> join_faces(const std::vector<const Faces*>& all) {
+        std::vector<uint8_t> out = all[0]->sheet;
+        auto be16 = [&](size_t at) { return uint16_t(out[at] << 8 | out[at + 1]); };
+        if (out.size() < 0x20 || out[0x19] != 8) return out;
+        uint32_t frames = (be32(&out[4]) - 0x20) / 12, palette = be32(&out[12]);
+        std::vector<uint16_t> colours;
+        for (size_t at = palette; at + 1 < out.size() && colours.size() < 256; at += 2) colours.push_back(be16(at));
+        std::map<uint32_t, const std::vector<uint8_t>*> faces;
+        for (const Faces* f : all) {
+            for (const auto& [frame, pixels] : f->frames) faces[frame] = &pixels;
+        }
+        struct Frame { uint32_t at; uint32_t size; };
+        auto frame_at = [&](uint32_t i) {
+            size_t e = 0x20 + 12 * size_t(i);
+            return Frame{be32(&out[e]), uint32_t(be16(e + 4)) * be16(e + 6)};
+        };
+        std::vector<bool> used(colours.size(), false);
+        used[0] = true; // what the game draws as nothing
+        std::map<uint16_t, uint32_t> wanted;
+        for (uint32_t i = 0; i < frames; i++) {
+            Frame f = frame_at(i);
+            if (f.at + f.size > out.size()) return out;
+            auto face = faces.find(i);
+            if (face == faces.end() || face->second->size() != f.size * 2) {
+                faces.erase(i);
+                for (uint32_t p = 0; p < f.size; p++) {
+                    if (out[f.at + p] < used.size()) used[out[f.at + p]] = true;
+                }
+            } else {
+                for (uint32_t p = 0; p < f.size; p++) {
+                    wanted[uint16_t((*face->second)[2 * p] << 8 | (*face->second)[2 * p + 1])]++;
+                }
+            }
+        }
+        std::map<uint16_t, uint8_t> place;
+        for (size_t i = 0; i < colours.size(); i++) {
+            if (used[i]) place.emplace(colours[i], uint8_t(i));
+        }
+        std::vector<std::pair<uint32_t, uint16_t>> order;
+        for (const auto& [c, n] : wanted) {
+            if (!place.count(c)) order.emplace_back(n, c);
+        }
+        std::sort(order.rbegin(), order.rend());
+        size_t next = 0;
+        for (const auto& [n, c] : order) {
+            while (next < used.size() && used[next]) next++;
+            if (next == used.size()) break;
+            used[next] = true;
+            colours[next] = c;
+            place[c] = uint8_t(next);
+            out[palette + 2 * next] = uint8_t(c >> 8);
+            out[palette + 2 * next + 1] = uint8_t(c);
+        }
+        for (const auto& [n, c] : order) {
+            if (place.count(c)) continue;
+            int best = 1 << 30;
+            for (size_t i = 0; i < colours.size(); i++) {
+                if (!used[i] || ((colours[i] ^ c) & 1)) continue;
+                int r = (colours[i] >> 11) - (c >> 11), g = ((colours[i] >> 6) & 31) - ((c >> 6) & 31),
+                    b = ((colours[i] >> 1) & 31) - ((c >> 1) & 31), d = 2 * r * r + 4 * g * g + b * b;
+                if (d < best) {
+                    best = d;
+                    place[c] = uint8_t(i);
+                }
+            }
+        }
+        for (const auto& [i, pixels] : faces) {
+            if (i >= frames) continue;
+            Frame f = frame_at(i);
+            for (uint32_t p = 0; p < f.size; p++) {
+                out[f.at + p] = place[uint16_t((*pixels)[2 * p] << 8 | (*pixels)[2 * p + 1])];
+            }
+        }
+        return out;
+    }
+
+    // Has the game play the skins worn.
+    void wear(uint8_t* rdram) {
+        undo(rdram, original);
+        files.clear();
+        text.clear();
+        std::map<uint64_t, std::vector<const TextGroup*>> groups;
+        std::map<uint32_t, std::vector<const Faces*>> sheets;
+        std::map<uint64_t, std::string> group_key;
+        std::map<uint32_t, std::string> sheet_key;
+        for (int s : skin_of) {
+            if (s < 0) continue;
+            const Skin& skin = skins[s];
+            write_records(rdram, skin.records, &original);
+            files.insert(skin.files.begin(), skin.files.end());
+            for (const auto& [key, t] : skin.text) {
+                groups[key].push_back(&t);
+                group_key[key] += "," + std::to_string(s);
+            }
+            for (const auto& [key, f] : skin.faces) {
+                sheets[key].push_back(&f);
+                sheet_key[key] += "," + std::to_string(s);
+            }
+        }
+        for (const auto& [key, all] : groups) {
+            auto [it, isnew] = made.try_emplace("text " + std::to_string(key) + group_key[key], 0);
+            if (isnew) it->second = add_piece(join_text(all));
+            text[key] = it->second;
+        }
+        for (const auto& [key, all] : sheets) {
+            auto [it, isnew] = made.try_emplace("faces " + std::to_string(key) + sheet_key[key], 0);
+            if (isnew) it->second = add_piece(join_faces(all));
+            files[key] = it->second;
+        }
+    }
+
+    std::filesystem::path worn_path() {
+        return recomp::get_config_path() / "character_skins.txt";
+    }
+
+    void save_worn() {
+        std::ofstream f(worn_path());
+        for (int s : skin_of) {
+            if (s >= 0) f << skins[s].known->id << "\n";
+        }
+    }
+
+    void load_worn() {
+        std::ifstream f(worn_path());
+        for (std::string id; std::getline(f, id);) {
+            for (size_t s = 0; s < skins.size(); s++) {
+                if (skins[s].known->id == id) skin_of[skins[s].chr] = int(s);
+            }
+        }
+    }
+
+    // text into the game's memory at to, at most room bytes with the zero that ends it.
+    void put_text(uint8_t* rdram, gpr to, const std::string& s, size_t room) {
+        size_t n = std::min(s.size(), room - 1);
+        for (size_t i = 0; i < n; i++) MEM_B(i, to) = s[i];
+        MEM_B(n, to) = 0;
+    }
+
+    bool on(const std::string& id) {
+        auto value = recompui::config::get_config(tab).get_option_value(id);
+        return static_cast<Choice>(std::get<uint32_t>(value)) == Choice::On;
+    }
+}
+
+void mp3_character_mods::add_tab() {
+    recomp::config::Config& mods = recompui::config::create_config_tab("Additional Mods", tab, false);
+    for (const Pack& k : packs) {
+        mods.add_enum_option(k.id, k.name,
+                             std::string(k.help) +
+                                 "<br/>Install it first with tools/mods/get_mods.py, which downloads it from GameBanana into "
+                                 "the character_mods folder beside your saves. It is its maker's work, and does not come "
+                                 "with this game. Needs Party Extras On, and plays from the next start.<br/><b>On:</b> pick it on the character "
+                                 "select, with Z or L over its character. <b>Off:</b> it isn't there.",
+                             std::vector<recomp::config::ConfigOptionEnumOption>{
+                                 {Choice::Off, "Off", "Off"},
+                                 {Choice::On, "On", "On"},
+                             },
+                             Choice::Off);
+    }
+}
+
+// us.toml's hook in DataInit, which the game calls once a boot: the program's copy of the game's file and main's data as
+// the game has them (a program that takes the game back to its boot for an online match still has the last boot's
+// changes in them), then the characters that are on read from their folders, once a program.
+extern "C" void mp3_mods_boot(uint8_t* rdram) {
+    undo(rdram, original);
+    undo(rdram, base_original);
+    files.clear();
+    text.clear();
+    std::fill(std::begin(skin_of), std::end(skin_of), -1);
+    active = false;
+    frames = 0;
+    if (started || !mp3_party_extras::on()) return;
+    started = true;
+    for (const Pack& pack : packs) {
+        if (!on(pack.id)) continue;
+        for (const Known& k : pack.skins) {
+            std::filesystem::path folder = recomp::get_config_path() / "character_mods" / k.id;
+            int chr = plays_as(folder);
+            if (chr < 0 || chr >= 8) continue;
+            if (base.empty()) base = read_records(folder / "base.bin"); // the same for each character of its pack
+            load(k, chr, folder);
+        }
+    }
+}
+
+// The first flush connects a match, if there is one, so the frame after it is the first that can tell. In a match
+// nothing of the game's changes: the players' packs aren't compared, and every copy's memory has to be the same.
+void mp3_character_mods::frame(uint8_t* rdram) {
+    if (frames > 1 || ++frames < 2) return;
+#ifndef __EMSCRIPTEN__
+    if (mp_netplay::session() != nullptr) return;
+#endif
+    if (skins.empty() || !mp3_party_extras::on()) return;
+    active = true;
+    write_records(rdram, base, &base_original); // none of it shows by itself
+    load_worn();
+    wear(rdram);
+}
+
+// Whether skins can be picked, for us.toml's hooks and patches/skins.c.
+extern "C" int mp3_skins_on() {
+    return active ? 1 : 0;
+}
+
+// s32 mp3_skin_step(s32 chr, s32 step): the character's next skin (step 1) or the one before (-1), after the last the
+// game's own; 1 when it changed.
+extern "C" void mp3_skin_step(uint8_t* rdram, recomp_context* ctx) {
+    int chr = int(ctx->r4) & 7, step = int(ctx->r5) < 0 ? -1 : 1;
+    std::vector<int> choices = {-1};
+    for (size_t s = 0; s < skins.size(); s++) {
+        if (skins[s].chr == chr) choices.push_back(int(s));
+    }
+    ctx->r2 = active && choices.size() > 1;
+    if (ctx->r2) {
+        size_t at = std::find(choices.begin(), choices.end(), skin_of[chr]) - choices.begin();
+        skin_of[chr] = choices[(at + choices.size() + step) % choices.size()];
+        wear(rdram);
+        save_worn();
+    }
+}
+
+// void mp3_skins_reset(void): every character as the game has it, for a new match's character select.
+extern "C" void mp3_skins_reset(uint8_t* rdram, recomp_context* ctx) {
+    (void)ctx;
+    if (!active) return;
+    std::fill(std::begin(skin_of), std::end(skin_of), -1);
+    wear(rdram);
+    save_worn();
+}
+
+// s32 mp3_skin_name(s32 chr, char* name, char* description): how many skins the character has. The one it wears, by its
+// name (24 bytes) and description (80), both empty for the game's own.
+extern "C" void mp3_skin_name(uint8_t* rdram, recomp_context* ctx) {
+    int chr = int(ctx->r4) & 7, s = skin_of[chr];
+    gpr description = ctx->r6;
+    const Known* k = s < 0 ? nullptr : skins[s].known;
+    if (ctx->r5) put_text(rdram, ctx->r5, k ? k->name : "", 24);
+    if (description) put_text(rdram, description, k ? k->description : "", 80);
+    ctx->r2 = !active ? 0 : std::count_if(skins.begin(), skins.end(), [&](const Skin& skin) { return skin.chr == chr; });
+}
+
+// u32 mp3_mod_file(u32 dir, u32 file): the place of a file a mod gives, 0 for the game's own.
+extern "C" void mp3_mod_file(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    auto it = files.find((uint32_t(ctx->r4) << 16) | (uint32_t(ctx->r5) & 0xFFFF));
+    ctx->r2 = it == files.end() ? 0 : (gpr)(int32_t)it->second;
+}
+
+// u32 mp3_mod_text(u32 strings, u32 group): the same for a group of text, by its language's place.
+extern "C" void mp3_mod_text(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    auto it = text.find((uint64_t(uint32_t(ctx->r4)) << 32) | uint32_t(ctx->r5));
+    ctx->r2 = it == text.end() ? 0 : (gpr)(int32_t)it->second;
+}
+
+// s32 mp3_mod_size(u32 place): how big the file or group at place is.
+extern "C" void mp3_mod_size(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    const Piece* p = piece_at(uint32_t(ctx->r4));
+    ctx->r2 = p ? (gpr)(int32_t)(p->data.size() - (uint32_t(ctx->r4) - p->place)) : 0;
+}
+
+// void mp3_mod_copy(u32 place, void* dest, s32 len): copy len bytes from place, past its end zeros (the game reads a
+// file rounded up to an even size).
+extern "C" void mp3_mod_copy(uint8_t* rdram, recomp_context* ctx) {
+    uint32_t place = uint32_t(ctx->r4);
+    gpr dest = ctx->r5;
+    int32_t len = int32_t(ctx->r6);
+    const Piece* p = piece_at(place);
+    for (int32_t i = 0; i < len; i++) {
+        size_t at = place - (p ? p->place : 0) + size_t(i);
+        MEM_B(i, dest) = (p && at < p->data.size()) ? p->data[at] : 0;
+    }
+}
