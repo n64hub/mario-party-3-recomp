@@ -91,11 +91,19 @@ A gamepad, or the keyboard. The defaults, each of which can be changed in the me
 | C Right       | Right stick right, or X            | Right arrow  |
 | D-pad         | D-pad                              | I J K L      |
 | Fast-Forward  | Right bumper                       | Tab          |
+| Rewind        | Left stick, pressed                | Backspace    |
+| Save State    | none                               | F5           |
+| Load State    | none                               | F7           |
 
 Fast-Forward, no button of the N64's, plays the game three times as fast for as long as it is held, its sound too: for
 the computer players' turns, or an event seen many times. Any player can hold it. It does nothing in online play. Two
 options on the General tab change it: Fast-Forward Speed, 2x to 5x, and Fast-Forward Button, whose Toggle turns it on at
 one press and off at the next.
+
+Rewind, Save State and Load State work once Rewind and Save States is turned on (General tab; off by default, and it
+takes effect the next time the game starts). Hold Rewind to go back through the last minutes. Save State keeps one
+moment, which Load State returns to until the game closes. The game's save file goes back with them. Online play has
+none of this, nor has the browser version.
 
 A settings file saved before Fast-Forward came keeps its bindings, where B is the pad's X and C Right its B: Reset to
 defaults, on Controls, changes them to these.
