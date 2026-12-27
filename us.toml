@@ -416,6 +416,72 @@ func = "MBStatusItemPosSet"
 before_vram = 0x800F688C
 text = "{ void mp_hud_item_at(uint8_t*, int32_t, gpr, gpr); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); mp_hud_item_at(rdram, p, s, s + 0x48); } }"
 
+# Where a board starts carrying the item, told with how far, so that the engine carries it there in a straight line in a
+# wide window too (hud.cpp, mp_hud_item_carry). Each board's overlay has its own copies of the two that do. Chilly
+# Waters' MB1Ev_ItemMoveCreate(group, x, y, to x, to y, frames) starts the process that moves the hand's group from x, y
+# and the current player's item as far beside it.
+[[patches.hook]]
+func = "MB1Ev_ItemMoveCreate"
+before_vram = 0x8010FB54
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); mp_hud_item_carry(rdram, (int32_t)MEM_B(0, (gpr)(int32_t)0x800CD067), (float)((int16_t)ctx->r7 - (int16_t)ctx->r5), (float)((int16_t)MEM_W(0x10, ctx->r29) - (int16_t)ctx->r6)); }"
+
+[[patches.hook]]
+func = "func_8010F6BC_w02"
+before_vram = 0x8010F6BC
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); mp_hud_item_carry(rdram, (int32_t)MEM_B(0, (gpr)(int32_t)0x800CD067), (float)((int16_t)ctx->r7 - (int16_t)ctx->r5), (float)((int16_t)MEM_W(0x10, ctx->r29) - (int16_t)ctx->r6)); }"
+
+[[patches.hook]]
+func = "func_8010FC2C_w03"
+before_vram = 0x8010FC2C
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); mp_hud_item_carry(rdram, (int32_t)MEM_B(0, (gpr)(int32_t)0x800CD067), (float)((int16_t)ctx->r7 - (int16_t)ctx->r5), (float)((int16_t)MEM_W(0x10, ctx->r29) - (int16_t)ctx->r6)); }"
+
+[[patches.hook]]
+func = "func_8010F6F4_w04"
+before_vram = 0x8010F6F4
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); mp_hud_item_carry(rdram, (int32_t)MEM_B(0, (gpr)(int32_t)0x800CD067), (float)((int16_t)ctx->r7 - (int16_t)ctx->r5), (float)((int16_t)MEM_W(0x10, ctx->r29) - (int16_t)ctx->r6)); }"
+
+[[patches.hook]]
+func = "func_8010F100_w05"
+before_vram = 0x8010F100
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); mp_hud_item_carry(rdram, (int32_t)MEM_B(0, (gpr)(int32_t)0x800CD067), (float)((int16_t)ctx->r7 - (int16_t)ctx->r5), (float)((int16_t)MEM_W(0x10, ctx->r29) - (int16_t)ctx->r6)); }"
+
+[[patches.hook]]
+func = "func_80110EE4_w06"
+before_vram = 0x80110EE4
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); mp_hud_item_carry(rdram, (int32_t)MEM_B(0, (gpr)(int32_t)0x800CD067), (float)((int16_t)ctx->r7 - (int16_t)ctx->r5), (float)((int16_t)MEM_W(0x10, ctx->r29) - (int16_t)ctx->r6)); }"
+
+# And func_801106A4_ChillyWaters(player, item, frames, to), which moves an item of either player's to the two floats at to
+# (the Barter Box's exchange).
+[[patches.hook]]
+func = "func_801106A4_ChillyWaters"
+before_vram = 0x801106A4
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); union { int32_t w; float f; } x, y, to_x, to_y; x.w = MEM_W(0x48, s); y.w = MEM_W(0x4C, s); to_x.w = MEM_W(0, ctx->r7); to_y.w = MEM_W(4, ctx->r7); mp_hud_item_carry(rdram, p, to_x.f - x.f, to_y.f - y.f); } }"
+
+[[patches.hook]]
+func = "func_8011020C_w02"
+before_vram = 0x8011020C
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); union { int32_t w; float f; } x, y, to_x, to_y; x.w = MEM_W(0x48, s); y.w = MEM_W(0x4C, s); to_x.w = MEM_W(0, ctx->r7); to_y.w = MEM_W(4, ctx->r7); mp_hud_item_carry(rdram, p, to_x.f - x.f, to_y.f - y.f); } }"
+
+[[patches.hook]]
+func = "func_8011077C_w03"
+before_vram = 0x8011077C
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); union { int32_t w; float f; } x, y, to_x, to_y; x.w = MEM_W(0x48, s); y.w = MEM_W(0x4C, s); to_x.w = MEM_W(0, ctx->r7); to_y.w = MEM_W(4, ctx->r7); mp_hud_item_carry(rdram, p, to_x.f - x.f, to_y.f - y.f); } }"
+
+[[patches.hook]]
+func = "func_80110244_w04"
+before_vram = 0x80110244
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); union { int32_t w; float f; } x, y, to_x, to_y; x.w = MEM_W(0x48, s); y.w = MEM_W(0x4C, s); to_x.w = MEM_W(0, ctx->r7); to_y.w = MEM_W(4, ctx->r7); mp_hud_item_carry(rdram, p, to_x.f - x.f, to_y.f - y.f); } }"
+
+[[patches.hook]]
+func = "func_8010FC50_w05"
+before_vram = 0x8010FC50
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); union { int32_t w; float f; } x, y, to_x, to_y; x.w = MEM_W(0x48, s); y.w = MEM_W(0x4C, s); to_x.w = MEM_W(0, ctx->r7); to_y.w = MEM_W(4, ctx->r7); mp_hud_item_carry(rdram, p, to_x.f - x.f, to_y.f - y.f); } }"
+
+[[patches.hook]]
+func = "func_80111A34_w06"
+before_vram = 0x80111A34
+text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); union { int32_t w; float f; } x, y, to_x, to_y; x.w = MEM_W(0x48, s); y.w = MEM_W(0x4C, s); to_x.w = MEM_W(0, ctx->r7); to_y.w = MEM_W(4, ctx->r7); mp_hud_item_carry(rdram, p, to_x.f - x.f, to_y.f - y.f); } }"
+
 # Character Models (src/game/character_models.cpp): DataRead, DataReadTemp and DataReadNum(file, ...) read a character's
 # high detail model in place of its low or medium one, and the high one's face animation for the low one's, in a scene
 # set up with the option at High Detail. DataRead's hook then goes on with the hand above.
