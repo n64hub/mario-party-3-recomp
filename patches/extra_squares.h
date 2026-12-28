@@ -14,6 +14,7 @@
 #define PORTRAITS_EXTRA 24
 #define LABELS 32
 #define BANNER 40
+#define EXPERIMENTAL 13 // mp3_label's kind for an extra character that isn't well tested
 
 typedef struct {
     s16 group;
