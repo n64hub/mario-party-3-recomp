@@ -1971,8 +1971,8 @@ func = "func_80109F04_msetup"
 before_vram = 0x80109F38
 text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r2 = ctx->r16 + 1; goto L_80109F64; } }"
 
-# Quick Bank (patches/skips.c). Each of the six Battle Royal boards has its own copy of the
-# event, hooked where it starts.
+# Quick Bank and Quick Shop (patches/skips.c). Each of the six Battle Royal boards has its own copy of the
+# events, hooked where it starts.
 # - The bank passed: paid without its event, whose last call, for the way on where it parts, is still made, after the
 #   heap of coins on the board is drawn anew.
 [[patches.hook]]
@@ -2004,3 +2004,86 @@ text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ct
 func = "func_8010BBF0_w06"
 before_vram = 0x8010BBF0
 text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_bank(rdram, &asked); if (asked.r2 != 0) { func_80107FC0_w06(rdram, ctx); func_8010B4AC_w06(rdram, ctx); return; } }"
+
+# - The shop, walked past when nothing can be bought.
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010B65C
+text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_shop(rdram, &asked); if (asked.r2 != 0) { return; } }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010B1C8
+text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_shop(rdram, &asked); if (asked.r2 != 0) { return; } }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010B734
+text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_shop(rdram, &asked); if (asked.r2 != 0) { return; } }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010B1FC
+text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_shop(rdram, &asked); if (asked.r2 != 0) { return; } }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010AC0C
+text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_shop(rdram, &asked); if (asked.r2 != 0) { return; } }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010C9EC
+text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_shop(rdram, &asked); if (asked.r2 != 0) { return; } }"
+
+# - The messages: a1 in the three functions that open a box. One left out leaves -2 as the last box opened (mbDlgWinId),
+#   which the functions that go on with it, and the two for its choice, stop at.
+[[patches.hook]]
+func = "MBDlgWinExecY"
+before_vram = 0x800EC4E4
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; }"
+
+[[patches.hook]]
+func = "MBDlgWinCreate"
+before_vram = 0x800EC628
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; }"
+
+[[patches.hook]]
+func = "MBDlgWinInsertCreateY"
+before_vram = 0x800EC70C
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; }"
+
+[[patches.hook]]
+func = "MBDlgWinClose"
+before_vram = 0x800EC6C8
+text = "if (MEM_H(0, S32(0x80105702)) == -2) return;"
+
+[[patches.hook]]
+func = "MBDlgWinKill"
+before_vram = 0x800EC6EC
+text = "if (MEM_H(0, S32(0x80105702)) == -2) return;"
+
+[[patches.hook]]
+func = "func_800EC6A8_shared_board"
+before_vram = 0x800EC6A8
+text = "if (MEM_H(0, S32(0x80105702)) == -2) return;"
+
+[[patches.hook]]
+func = "func_800EC9DC_shared_board"
+before_vram = 0x800EC9DC
+text = "if (MEM_H(0, S32(0x80105702)) == -2) return;"
+
+[[patches.hook]]
+func = "func_800ECA38_shared_board"
+before_vram = 0x800ECA38
+text = "if (MEM_H(0, S32(0x80105702)) == -2) return;"
+
+[[patches.hook]]
+func = "func_8005FE54_main"
+before_vram = 0x8005FE54
+text = "if ((int16_t)ctx->r4 == -2) return;"
+
+[[patches.hook]]
+func = "func_8005E1D8_main"
+before_vram = 0x8005E1D8
+text = "if ((int16_t)ctx->r4 == -2) { void quick_answer(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_answer(rdram, &asked); ctx->r2 = asked.r2; return; }"

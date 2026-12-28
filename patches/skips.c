@@ -3,8 +3,11 @@
 // - Board Introduction: a Battle Royal board starts with the first star's place, then its first turn (MBOvlCallInit).
 // - Quick Bank: passing a bank pays the 5 coins as the player walks on, and a box shows for a moment what the bank then
 //   holds. A Koopa Kard still asks, and landing on a bank is as ever.
+// - Quick Shop: no stop at all when nothing can be bought (the last turn, no room, fewer than 5 coins), and otherwise
+//   straight to the items. Leaving those leaves the shop. A computer player still answers the question in its box, which
+//   is where it decides.
 //
-// The six Battle Royal boards have their own copies of the bank's event, with the same messages.
+// The six Battle Royal boards have their own copies of the two events, with the same messages.
 // None of it changes how fast the game runs. In an online match every copy goes by the host's options.
 
 #include "patches.h"
@@ -17,20 +20,31 @@
 u32 mp3_skips_on(void); // a bit for each of these
 #define SKIP_BOARD_INTRO 1
 #define QUICK_BANK 2
+#define QUICK_SHOP 4
 
 #define BANK_COINS 5
 #define BANK_TOTAL_FRAMES 45
+#define SHOP_CHEAPEST 5
+#define WINDOW_LEFT_OUT -2
+
+// The messages. Toad's shop and Baby Bowser's have theirs at the same places of two groups.
+#define SHOP_TOAD 0x3B00
+#define SHOP_BABY_BOWSER 0x3D00
+#define SHOP_ENTER 0
+#define SHOP_GOODBYE 4
 
 // The game's text codes.
 #define TEXT_CLEAR "\x0B"
 #define TEXT_YELLOW "\x07\x0F"
 #define TEXT_PLAIN "\x16\x19"
 
+extern s16 mbDlgWinId;
 extern s16 D_800D6A48_main;
 s32 func_800DCD9C_shared_board(s32);
 void MBSaveInit_0010C9A4(void);
 void func_800ECF9C_shared_board(s32);
 
+NETPLAY_STATE static u8 shop_asked;
 NETPLAY_STATE static u8 bank_text[32];
 
 // The players in a random order, each with the 10 coins the introduction's dice give.
@@ -134,4 +148,42 @@ s32 quick_bank(void) {
         bank_total_show();
     }
     return TRUE;
+}
+
+// Whether the shop just reached is walked past.
+s32 quick_shop(void) {
+    s32 player = GwSystem.current_player_index;
+
+    shop_asked = FALSE;
+    return (mp3_skips_on() & QUICK_SHOP) &&
+           (GwSystem.current_turn == GwSystem.total_turns || MBItemFindEmpty(player) == -1 ||
+            GwPlayer[player].coin < SHOP_CHEAPEST);
+}
+
+// Whether a message's box is left out. The functions for the box last opened then have none to act on.
+s32 quick_message(s32 message) {
+    u32 skips = mp3_skips_on();
+    s32 group = message & 0xFF00;
+    s32 out = FALSE;
+
+    if ((u32)message >= 0x10000) {
+        return FALSE; // words by address
+    }
+    if ((skips & QUICK_SHOP) && (group == SHOP_TOAD || group == SHOP_BABY_BOWSER)) {
+        s32 com = GwPlayer[GwSystem.current_player_index].stat & 1;
+
+        out = (message & 0xFF) == SHOP_GOODBYE || ((message & 0xFF) == SHOP_ENTER && !com);
+    }
+    if (out) {
+        mbDlgWinId = WINDOW_LEFT_OUT;
+    }
+    return out;
+}
+
+// The answer to the one question left out, a shop's: in, and after its items, out.
+s32 quick_answer(void) {
+    s32 answer = shop_asked ? 1 : 0;
+
+    shop_asked = TRUE;
+    return answer;
 }

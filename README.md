@@ -134,7 +134,7 @@ Characters that other people made can be added by hand, as skins picked with Z
 characters.
 
 On, it also shows its other options below it, each Original until you turn it on: **Startup Logos**, **Mode Rules**,
-**Board Introduction** and **Quick Bank**. An online match goes by its host's.
+**Board Introduction**, **Quick Bank** and **Quick Shop**. An online match goes by its host's.
 
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and
