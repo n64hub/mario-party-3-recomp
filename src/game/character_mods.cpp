@@ -577,6 +577,10 @@ void mp3_character_mods::frame(uint8_t* rdram) {
     wear(rdram);
 }
 
+mp3_extra::Plays mp3_character_mods::extras() {
+    return active ? extra_of : NO_EXTRAS;
+}
+
 // Whether skins can be picked, for us.toml's hooks and patches/skins.c.
 extern "C" int mp3_skins_on() {
     return active ? 1 : 0;
@@ -656,6 +660,25 @@ extern "C" void mp3_extra_step(uint8_t* rdram, recomp_context* ctx) {
     int count = int(mp3_extra::squares()[square].size());
     look_of[square] = (look_of[square] + count + step) % count;
     ctx->r2 = count > 1;
+}
+
+// s32 mp3_extra_voice(s32 id, s32* pitch): the sound effect to play for the game's sound effect id, an extra character's own
+// voice for a line of the one it plays as, and its pitch as func_80007BD4_main's.
+extern "C" void mp3_extra_voice(uint8_t* rdram, recomp_context* ctx) {
+    const gpr pitch = ctx->r5;
+    const int id = int(ctx->r4);
+    const mp3_extra::Voice voice = mp3_extra::voice(mp3_character_mods::extras(), id);
+    MEM_W(0, pitch) = voice.pitch;
+    ctx->r2 = voice.id;
+}
+
+// s32 mp3_extra_pick(s32 square): the sound effect as the character on the extra square is picked, its own laugh where the
+// eight have theirs.
+extern "C" void mp3_extra_pick(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    mp3_extra::Plays picked = NO_EXTRAS;
+    picked[0] = extra_at(int(ctx->r4));
+    ctx->r2 = mp3_extra::voice(picked, mp3_extra::LAUGH + 1).id;
 }
 
 // void mp3_extras_play(u8* characters, s32 cancelled): the four players' characters as picked. One from 8 on is the

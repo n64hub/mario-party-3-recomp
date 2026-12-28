@@ -14,6 +14,7 @@
 
 s32 mp3_extras(void);
 s32 mp3_extra_portrait(s32 square, s32 dim);
+s32 mp3_extra_pick(s32 square);
 void mp3_extras_play(u8* characters, s32 cancelled);
 
 #define UP 0x0800
@@ -23,7 +24,6 @@ void mp3_extras_play(u8* characters, s32 cancelled);
 #define PANEL_Z -280.0f
 #define PANEL_Y 300.0f
 #define PANEL_STRETCH 1.48f // the panel's height with a third row
-#define SOUND_PICK 2
 
 extern s16 D_8011A938_msetup; // what the characters are for
 
@@ -133,8 +133,10 @@ s32 squares_code(s32 at, s32 given) {
     return extras && at >= TILES ? EXTRA_CODE + at - TILES : given;
 }
 
+// `given`, the laugh of the tile's character as it is picked.
 s32 squares_sound(s32 at, s32 given) {
-    return extras && (s16)at >= TILES ? SOUND_PICK : given;
+    at = (s16)at;
+    return extras && at >= TILES ? mp3_extra_pick(at - TILES) : given;
 }
 
 u32 squares_panel_y(u32 given) {
