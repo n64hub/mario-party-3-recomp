@@ -1454,6 +1454,15 @@ func = "func_8000EBEC_main"
 before_vram = 0x8000EE70
 text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 0; }"
 
+# Fast-Forward's sound (lib/mario-party-engine/src/fast_forward.cpp). func_80008750_main, the sound thread's loop, takes
+# a message (its type in v1 here) and for a retrace, 1, makes a retrace's sound (func_8000889C_main). Faster, the
+# retraces that come before the sound's next one is due are made a 0, which the loop passes over as it does any type it
+# has no work for, so music and effects keep the console's speed and pitch.
+[[patches.hook]]
+func = "func_80008750_main"
+before_vram = 0x800087B0
+text = "{ int mp_fast_forward_sound_due(void); if ((int32_t)ctx->r3 == 1 && !mp_fast_forward_sound_due()) ctx->r3 = 0; }"
+
 # A song's start (patches/frame_facts.c, "Has the song stopped?"): func_8000332C_main(song, options) picks the song
 # player (s0) from the song's table or the options, and has just set its state to 3 here. frame_facts_song_started
 # notes the frame, the patch itself, recompiled (RecompiledPatches): after this the function only clears the busy
