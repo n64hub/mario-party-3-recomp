@@ -3,7 +3,8 @@
 //
 // What there is to choose for the character under a cursor shows around its portrait, for each cursor by itself:
 // - with outfits, the game's own yellow arrows beside it, with L and R in them, and the name of the one it wears under
-//   it. R gives it the next one and L the one before. Only a party's select has them.
+//   it. R gives it the next one and L the one before. Only a party's select has them, and not while the whole party wears
+//   an outfit (patches/board_outfits.c).
 // - with colours or skins, the Z button above it. Z gives it the next one, and its two portraits change. The extra
 //   characters' squares (patches/extra_squares.c) that can be more than one of them do the same.
 // The guide's window has the game's own words, and for a skin or an extra character its name and who it is. A character
@@ -31,6 +32,7 @@ s32 mp3_extra_step(s32 square);
 #define L_BUTTON 0x0020
 #define R_BUTTON 0x0010
 #define Z_BUTTON 0x2000
+#define START_BUTTON 0x1000
 #define UNDER_CURSOR 0x10
 #define HIDDEN 0x8000
 #define PICTURE 0x140012 // the game's file that a label (mp3_label) is read in place of
@@ -86,6 +88,7 @@ typedef struct {
 } Label;
 
 static s8 shown[4]; // the tile each pad's labels are at, -1 for none
+static u8 stale[4]; // they are to show again, as the party's outfit is another
 static Label labels[4][LABELS_EACH];
 static u8 label_chr[4]; // the character they are for
 static s16 portraits[TILES][2]; // the pictures of skins there, -1 for the game's own
@@ -104,6 +107,7 @@ void skins_select_start(void) {
     mp3_skins_reset();
     for (i = 0; i < 4; i++) {
         shown[i] = -1;
+        stale[i] = 0;
         for (kind = 0; kind < LABELS_EACH; kind++) {
             labels[i][kind].picture = -1;
             labels[i][kind].kind = -1;
@@ -327,7 +331,7 @@ static void labels_show(SkinCursor* cursor, s32 pad) {
     } else {
         label_chr[pad] = D_80119C68_msetup[at];
         colors = mp3_looks(label_chr[pad], 1);
-        outfits = squares_party() ? mp3_looks(label_chr[pad], 0) : 0;
+        outfits = squares_party() && !board_outfits_worn() ? mp3_looks(label_chr[pad], 0) : 0;
     }
     for (kind = 0; kind < LABELS_EACH; kind++) {
         Label* label = &labels[pad][kind];
@@ -403,6 +407,7 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
     s32 pad = cursor->pad;
     s32 at = cursor->cursor;
     SkinTile* tile;
+    s32 i;
 
     if (pad < 0 || pad >= 4 || at < 0 || at >= squares_count()) {
         return;
@@ -413,8 +418,13 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
         shown[pad] = -1;
         return;
     }
+    if ((buttons & START_BUTTON) && board_outfits_press()) {
+        for (i = 0; i < 4; i++) {
+            stale[i] = 1;
+        }
+    }
     if (tile->taken == 0 || tile->taken == UNDER_CURSOR) {
-        if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_party() &&
+        if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_party() && !board_outfits_worn() &&
             mp3_outfit_step(D_80119C68_msetup[at], (buttons & L_BUTTON) ? -1 : 1)) {
             shown[pad] = at;
             labels_show(cursor, pad);
@@ -428,6 +438,12 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
             shown[pad] = at;
             labels_show(cursor, pad); // a skin has no outfits
             tell(at);
+        }
+    }
+    if (stale[pad]) {
+        stale[pad] = 0;
+        if (shown[pad] == at) {
+            labels_show(cursor, pad);
         }
     }
     if (shown[pad] != at) {

@@ -143,8 +143,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - **Character mods.** Characters from ROM-patch packs a player installs by hand with `tools/mods/character_pack.py` into
   `character_mods/` beside the saves. `src/game/character_mods.cpp` writes a worn skin's changes into the runtime's ROM
   and main's memory, `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the
-  choice on the character select. Not `mods/`, the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack
-  is. Neither these nor the extra characters are there in an online match.
+  choice on the character select. Mario Party Trinity offers its outfits there too (`set_looks`): each character's own
+  on L and R, and those for the whole party on Start, in `patches/board_outfits.c`'s box over the panel. Not `mods/`,
+  the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
+  are there in an online match.
 - **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos and Mode Rules
   leave out words and scenes, and none changes how fast the game runs. `us.toml`'s hooks leave out the logos and the
   rules. An online match goes by its host's (the engine's `options`).
