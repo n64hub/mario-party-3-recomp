@@ -44,11 +44,11 @@ s32 mp3_extra_step(s32 square);
 #define OUTFIT_SHORT 4 // the kind of an outfit's name alone, where two would meet
 #define ARROW_AWAY 20 // from the portrait's middle
 #define LABEL_AWAY 21.5f // up or down from it
-#define ARROW_SCALE 0.25f
+#define ARROW_SCALE 0.2f
 #define COLOR_SCALE 0.72f
 #define OUTFIT_SCALE 0.75f
-#define PANEL_LEFT 68.0f // what the labels keep within, inside the panel's edge
-#define PANEL_RIGHT 251.0f
+#define PANEL_LEFT 69.0f // what the labels keep within, inside the panel's edge
+#define PANEL_RIGHT 252.0f
 #define LABEL_GAP 1.0f
 
 // The game's text codes: an empty window, and the letters' colours.

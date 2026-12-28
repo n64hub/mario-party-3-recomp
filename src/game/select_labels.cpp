@@ -76,13 +76,13 @@ mp3::Label mp3::arrow_label(std::span<const uint8_t> rom, bool right) {
     if (arrow.empty() || font.empty()) return {};
     Picture p(ARROW_W, ARROW_H);
     draw(p, {0, 0, p.w, p.h}, arrow[0], ink(arrow[0]));
-    // The letter at the arrow's base, where it has the most room.
-    constexpr int SIZE = 2;
+    // The letter near the arrow's base, in the middle of what the eye takes for the arrow.
+    constexpr int SIZE = 2, BASE = 5;
     const uint8_t code = right ? 'R' : 'L';
     Picture sign(GLYPH_W * SIZE, GLYPH_H * SIZE);
     put_letter(sign, font, code, 0, 0, SIZE, WHITE);
     const Box in = ink(sign), all = ink(p);
-    put_letter(p, font, code, (right ? all.x + 3 : all.x + all.w - in.w - 3) - in.x, (p.h - in.h) / 2 - in.y, SIZE, WHITE);
+    put_letter(p, font, code, (right ? all.x + BASE : all.x + all.w - in.w - BASE) - in.x, (p.h - in.h) / 2 - in.y, SIZE, WHITE);
     return file_of(rom, p);
 }
 

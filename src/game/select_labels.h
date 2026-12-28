@@ -14,7 +14,7 @@ namespace mp3 {
         int width = 0; // of the picture, in its own pixels
     };
 
-    constexpr int ARROW_W = 32, ARROW_H = 56; // the arrows' pictures, shown at a quarter of that
+    constexpr int ARROW_W = 32, ARROW_H = 56; // the arrows' pictures, shown at a fifth of that
 
     Label arrow_label(std::span<const uint8_t> rom, bool right); // the select's arrow with L or R in it
     Label button_label(std::span<const uint8_t> rom); // the Z button

@@ -26,6 +26,7 @@ void mp3_extras_play(u8* characters, s32 cancelled);
 #define PANEL_Y 300.0f
 #define PANEL_STRETCH 0.48f // of its height, that the panel grows with a third row
 #define LABEL_ROOM 10 // that it grows for the labels under the last row (patches/skins.c)
+#define PANEL_WIDE 1.04f // its width with outfits to pick, for the arrows beside the portraits at its sides
 
 extern s16 D_8011A938_msetup; // what the characters are for
 
@@ -36,6 +37,7 @@ static u8 taken[TILES + EXTRAS_MAX];
 static s32 extras; // squares there are now, 0 with the select closed
 static s16 screen_group;
 static f32 panel_grows; // of its height, 0 for the game's own panel
+static f32 panel_wide; // 1 for the game's own
 static f32 panel_y;
 
 typedef union {
@@ -71,13 +73,17 @@ void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
     extras = 0;
     screen_group = group;
     panel_grows = 0.0f;
+    panel_wide = 1.0f;
     y = own_places[TILES - 1][1] - own_places[0][1];
+    for (i = 0; squares_party() && i < TILES; i++) {
+        if (mp3_looks(i, 0) > 0) {
+            panel_wide = PANEL_WIDE;
+            break;
+        }
+    }
     if (count <= 0) {
-        for (i = 0; squares_party() && i < TILES; i++) {
-            if (mp3_looks(i, 0) > 0) {
-                panel_grow(LABEL_ROOM, y);
-                break;
-            }
+        if (panel_wide > 1.0f) {
+            panel_grow(LABEL_ROOM, y);
         }
         return;
     }
@@ -174,6 +180,15 @@ u32 squares_panel_scale(u32 given) {
 
     scale.bits = given;
     scale.value *= 1.0f + panel_grows;
+    return scale.bits;
+}
+
+// And across.
+u32 squares_panel_width(u32 given) {
+    Bits scale;
+
+    scale.bits = given;
+    scale.value *= panel_wide;
     return scale.bits;
 }
 

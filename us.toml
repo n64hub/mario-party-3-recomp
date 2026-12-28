@@ -1656,6 +1656,13 @@ func = "func_80111650_msetup"
 before_vram = 0x80111794
 text = "{ int mp3_skins_on(void); if (mp3_skins_on()) { ctx->r4 = 40; } }"
 
+# A cursor's process (func_80110954_msetup) gets 0x1000 bytes of stack in place of 0x800 (HuPrcCreate's a2): a label's
+# picture is read from under skins_buttons, which would write over the process itself.
+[[patches.hook]]
+func = "func_80111650_msetup"
+before_vram = 0x80111B18
+text = "{ int mp3_skins_on(void); if (mp3_skins_on()) { ctx->r6 = 0x1000; } }"
+
 [[patches.hook]]
 func = "func_80110954_msetup"
 before_vram = 0x80110F98
@@ -1708,12 +1715,12 @@ text = "{ int mp3_skins_on(void); void squares_panel_y(uint8_t*, recomp_context*
 [[patches.hook]]
 func = "func_8010E52C_msetup"
 before_vram = 0x8010E760
-text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; } }"
+text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; } }"
 
 [[patches.hook]]
 func = "func_8010E52C_msetup"
 before_vram = 0x8010E86C
-text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; } }"
+text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; } }"
 
 # Their portraits show, fade in and out and go with the game's.
 [[patches.hook]]
