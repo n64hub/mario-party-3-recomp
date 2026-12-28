@@ -104,7 +104,8 @@ void squares_look(s32 extra) {
     s32 dim;
 
     for (dim = 0; dim < 2; dim++) {
-        picture_change(tiles[TILES + extra].group, member(extra, dim), &pictures[extra][dim], mp3_extra_portrait(extra, dim));
+        picture_change(tiles[TILES + extra].group, member(extra, dim), &pictures[extra][dim],
+            mp3_extra_portrait(extra, dim));
         mp3_extra_portrait(-1, 0);
     }
 }

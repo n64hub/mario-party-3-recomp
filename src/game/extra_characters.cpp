@@ -80,9 +80,12 @@ namespace {
         {"Toad", "Always up for a party!", {10, 0}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
         {"Battle T", "Ready for a battle!", {10, 40}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, NONE, NONE},
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {}, {10, 256}, {19, 305}, {53, 6}},
-        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 0}, {10, 256}, {19, 305}, {53, 6}},
-        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256}, {19, 305}, {53, 6}},
-        {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0}, GAME_GUY, {}, NONE, NONE, NONE},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 0}, {10, 256},
+            {19, 305}, {53, 6}},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256},
+            {19, 305}, {53, 6}},
+        {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
+            GAME_GUY, {}, NONE, NONE, NONE},
     };
 
     enum class How {
@@ -164,8 +167,8 @@ namespace {
         Bytes model = model_of(rom, c);
         std::vector<Joint> joints = mp3::read_joints(model);
         if (!head) {
-            Bytes waiting = mp3::retarget(mp3::read_file(rom, OWN[0], 0), mp3::read_joints(mp3::read_file(rom, OWN[0], MODEL_LOW)),
-                                          HUMAN, joints, c.build);
+            Bytes waiting = mp3::retarget(mp3::read_file(rom, OWN[0], 0),
+                mp3::read_joints(mp3::read_file(rom, OWN[0], MODEL_LOW)), HUMAN, joints, c.build);
             joints = mp3::moved(waiting, std::move(joints), 0);
         }
         return mp3::draw_model(model, joints, head ? c.build.head : -1, SIZE, SIZE);
@@ -296,7 +299,8 @@ namespace {
         if (own && file >= MODEL_HIGH && file <= MODEL_LOW) {
             // The game finds the face's texture by its name, the character's own.
             constexpr std::string_view FACE = "_0_DEF";
-            return mp3::with_name(model, mp3::name_ending(model, FACE), mp3::name_ending(mp3::read_file(rom, dir, file), FACE));
+            return mp3::with_name(model, mp3::name_ending(model, FACE),
+                mp3::name_ending(mp3::read_file(rom, dir, file), FACE));
         }
         // Its own movements are Mario's; one of a minigame is that of the character it plays as, whose place in it it
         // takes.
@@ -327,7 +331,8 @@ namespace {
 }
 
 const std::vector<std::vector<int>>& mp3_extra::squares() {
-    static const std::vector<std::vector<int>> all = {{Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}};
+    static const std::vector<std::vector<int>> all = {
+        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}};
     return all;
 }
 
@@ -360,7 +365,8 @@ std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, 
 // the letters, and zeros to an even size. Letters under 0x20 are colours and other codes. A character's name is a string of
 // its own, in capitals or not, which the game puts into its sentences.
 std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const Plays& plays) {
-    static constexpr const char* NAMES[CHARACTERS] = {"Mario", "Luigi", "Peach", "Yoshi", "Wario", "DK", "Waluigi", "Daisy"};
+    static constexpr const char* NAMES[CHARACTERS] = {
+        "Mario", "Luigi", "Peach", "Yoshi", "Wario", "DK", "Waluigi", "Daisy"};
     auto be32 = [&](size_t at) {
         return uint32_t(group[at]) << 24 | uint32_t(group[at + 1]) << 16 | uint32_t(group[at + 2]) << 8 | group[at + 3];
     };

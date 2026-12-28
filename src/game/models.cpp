@@ -112,7 +112,9 @@ std::vector<uint8_t> mp3::with_hook(View model, int hand, const std::array<float
     size_t parent = find_joint(objects, hand);
     auto first_mesh = std::find_if(objects.begin(), objects.end(), [](const Part& o) { return o.kind == MESH; });
     std::vector<uint32_t> starts = faces_of(faces);
-    if (parent == objects.size() || first_mesh == objects.end() || starts.empty() || names.size() < 2) return Bytes(model.begin(), model.end());
+    if (parent == objects.size() || first_mesh == objects.end() || starts.empty() || names.size() < 2) {
+        return Bytes(model.begin(), model.end());
+    }
 
     const uint32_t joint = get16(names, 0), mesh = joint + 1; // an object's number is its name's
     static constexpr std::string_view JOINT_NAME = "item_hook_group", MESH_NAME = "item_hook";
@@ -187,13 +189,16 @@ std::vector<uint8_t> mp3::without(View model, int joint) {
     if (at == objects.size()) return Bytes(model.begin(), model.end());
     auto away = [&](uint32_t corner) { // from the joint
         int far = 0;
-        for (int k = 0; k < 3; k++) far += std::abs(int(int16_t(get16(points, 8 + 9 * size_t(get16(faces, corner)) + 2 * k))));
+        for (int k = 0; k < 3; k++) {
+            far += std::abs(int(int16_t(get16(points, 8 + 9 * size_t(get16(faces, corner)) + 2 * k))));
+        }
         return far;
     };
     for (uint32_t child : on(objects[at])) {
         for (const Part& o : objects) {
             if (o.kind != MESH || o.number != child) continue;
-            uint32_t first = get16(o.bytes, 6), end = std::min<uint32_t>(first + get16(o.bytes, 8), uint32_t(starts.size()));
+            uint32_t first = get16(o.bytes, 6);
+            uint32_t end = std::min<uint32_t>(first + get16(o.bytes, 8), uint32_t(starts.size()));
             // Every corner of every face at one point: the nearest to the joint.
             uint32_t near = 0;
             for (uint32_t i = first; i < end; i++) {
@@ -283,7 +288,8 @@ mp3::Picture mp3::draw_model(View model, const std::vector<Joint>& joints, int t
         for (uint32_t child : on(o)) {
             for (const Part& mesh : objects) {
                 if (mesh.kind != MESH || mesh.number != child) continue;
-                uint32_t first = get16(mesh.bytes, 6), end = std::min<uint32_t>(first + get16(mesh.bytes, 8), uint32_t(starts.size()));
+                uint32_t first = get16(mesh.bytes, 6);
+                uint32_t end = std::min<uint32_t>(first + get16(mesh.bytes, 8), uint32_t(starts.size()));
                 for (uint32_t i = first; i < end; i++) {
                     uint32_t count = corners_of(get8(faces, starts[i])), tail = starts[i] + 1 + CORNER * count;
                     if (count == 0) continue;
@@ -323,9 +329,12 @@ mp3::Picture mp3::draw_model(View model, const std::vector<Joint>& joints, int t
             for (int k = 0; k < 3; k++) a[k] = c[1]->at[k] - c[0]->at[k], b[k] = c[2]->at[k] - c[0]->at[k];
             Vec n{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
             float length = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
-            float light = 0.72f + 0.33f * std::max(0.0f, (0.3f * n[0] + 0.6f * n[1] + 0.74f * n[2]) / std::max(length, 1e-6f));
-            int x0 = std::max(0, int(*std::min_element(x, x + 3))), x1 = std::min(big.w - 1, int(*std::max_element(x, x + 3)) + 1);
-            int y0 = std::max(0, int(*std::min_element(y, y + 3))), y1 = std::min(big.h - 1, int(*std::max_element(y, y + 3)) + 1);
+            float light = 0.72f + 0.33f * std::max(0.0f,
+                (0.3f * n[0] + 0.6f * n[1] + 0.74f * n[2]) / std::max(length, 1e-6f));
+            int x0 = std::max(0, int(*std::min_element(x, x + 3)));
+            int x1 = std::min(big.w - 1, int(*std::max_element(x, x + 3)) + 1);
+            int y0 = std::max(0, int(*std::min_element(y, y + 3)));
+            int y1 = std::min(big.h - 1, int(*std::max_element(y, y + 3)) + 1);
             for (int py = y0; py <= y1; py++) {
                 for (int px = x0; px <= x1; px++) {
                     float fx = px + 0.5f - x[0], fy = py + 0.5f - y[0], part[3];
@@ -339,7 +348,9 @@ mp3::Picture mp3::draw_model(View model, const std::vector<Joint>& joints, int t
                     if (z <= before) continue;
                     uint32_t colour = s.colour;
                     if (s.texture) {
-                        auto texel = [](float f, int size) { return std::clamp(int((f - std::floor(f - 1e-5f)) * size), 0, size - 1); };
+                        auto texel = [](float f, int size) {
+                            return std::clamp(int((f - std::floor(f - 1e-5f)) * size), 0, size - 1);
+                        };
                         colour = s.texture->at(texel(u, s.texture->w), texel(v, s.texture->h));
                         if ((colour & 255) < 60) continue;
                     }

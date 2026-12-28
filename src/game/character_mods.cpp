@@ -218,7 +218,8 @@ namespace {
         const std::string json(bytes.begin(), bytes.end()), plays_as = json_value(json, "plays_as");
         if (plays_as.size() != 1 || plays_as[0] < '0' || plays_as[0] > '7') return;
         std::u8string id = folder.filename().u8string();
-        Skin skin{std::string(id.begin(), id.end()), json_value(json, "name"), json_value(json, "description"), plays_as[0] - '0'};
+        Skin skin{std::string(id.begin(), id.end()), json_value(json, "name"), json_value(json, "description"),
+            plays_as[0] - '0'};
         if (skin.name.empty()) return;
         skin.records = read_records(folder / "rom.bin");
         for (const auto& [dir, dir_path] : numbered(folder / "files")) {
@@ -403,7 +404,8 @@ namespace {
     uint32_t extra_file(const mp3_extra::Plays& plays, uint32_t dir, uint32_t file) {
         std::string key;
         for (int c = 0; c < 8; c++) {
-            if (plays[c] >= 0 && mp3_extra::shows(c, dir, file)) key += " " + std::to_string(c) + "=" + std::to_string(plays[c]);
+            if (plays[c] >= 0 && mp3_extra::shows(c, dir, file))
+                key += " " + std::to_string(c) + "=" + std::to_string(plays[c]);
         }
         if (key.empty()) return 0;
         auto [it, isnew] = made.try_emplace("extra " + std::to_string(dir) + "/" + std::to_string(file) + key, 0);
@@ -424,7 +426,8 @@ namespace {
         auto [it, isnew] = made.try_emplace(key, 0);
         if (isnew) {
             const Piece* p = given == text.end() ? nullptr : piece_at(given->second);
-            std::vector<uint8_t> data = mp3_extra::with_names(p ? p->data : mp3::read_text(recomp::get_rom(), strings, group), extra_of);
+            std::vector<uint8_t> data = mp3_extra::with_names(
+                p ? p->data : mp3::read_text(recomp::get_rom(), strings, group), extra_of);
             if (!data.empty()) it->second = add_piece(std::move(data));
         }
         return it->second;
@@ -651,8 +654,8 @@ extern "C" void mp3_extra_step(uint8_t* rdram, recomp_context* ctx) {
 }
 
 // void mp3_extras_play(u8* characters, s32 cancelled): the four players' characters as picked. One from 8 on is the
-// extra square's, and becomes that of the eight its character plays as, one that nobody has. Four can always be: there are four players,
-// and at most three have others.
+// extra square's, and becomes that of the eight its character plays as, one that nobody has. Four can always be: there
+// are four players, and at most three have others.
 extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
     gpr characters = ctx->r4;
     bool cancelled = ctx->r5 != 0;

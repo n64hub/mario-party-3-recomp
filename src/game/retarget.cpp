@@ -79,7 +79,8 @@ namespace {
             float x = std::atan2(s * t.m[1][0], t.m[1][1]) / DEGREES + s * want[2];
             return { near_to(x, want[0]), near_to(s * 90.0f, want[1]), want[2] };
         }
-        Vec a{ std::atan2(t.m[1][2], t.m[2][2]) / DEGREES, std::asin(sy) / DEGREES, std::atan2(t.m[0][1], t.m[0][0]) / DEGREES };
+        Vec a{ std::atan2(t.m[1][2], t.m[2][2]) / DEGREES, std::asin(sy) / DEGREES,
+            std::atan2(t.m[0][1], t.m[0][0]) / DEGREES };
         Vec b{ a[0] + 180.0f, 180.0f - a[1], a[2] + 180.0f };
         float da = 0, db = 0;
         for (int i = 0; i < 3; i++) {
@@ -109,7 +110,8 @@ namespace {
         const Key& b = keys[next];
         float length = b.at - a.at;
         float t = (at - a.at) / length, t2 = t * t, t3 = t2 * t;
-        return (2 * t3 - 3 * t2 + 1) * a.value + (3 * t2 - 2 * t3) * b.value + length * ((t3 - 2 * t2 + t) * a.out + (t3 - t2) * a.in);
+        return (2 * t3 - 3 * t2 + 1) * a.value + (3 * t2 - 2 * t3) * b.value +
+            length * ((t3 - 2 * t2 + t) * a.out + (t3 - t2) * a.in);
     }
 
     struct Track {
@@ -262,7 +264,9 @@ namespace {
     }
 
     // A joint as the body sees it.
-    Vec seen_from(const Pose& pose, int body, int joint) { return (pose.at[joint] - pose.at[body]) * back(pose.turn[body]); }
+    Vec seen_from(const Pose& pose, int body, int joint) {
+        return (pose.at[joint] - pose.at[body]) * back(pose.turn[body]);
+    }
     Turn turned_from(const Pose& pose, int body, int joint) { return pose.turn[joint] * back(pose.turn[body]); }
 
     // A hand that hangs down along y, laid out to the side: right along -x, left along x.
@@ -309,20 +313,26 @@ namespace {
             if (source < 0 || joint < 0) {
                 return;
             }
-            set_turn(joint, turned_from(to_still, t.body, joint) * back(turned_from(from_still, f.body, source)) * turned_from(pose, f.body, source));
+            set_turn(joint, turned_from(to_still, t.body, joint) * back(turned_from(from_still, f.body, source)) *
+                turned_from(pose, f.body, source));
         }
 
         // A foot that floats goes where the other's went, by the length of its own leg.
-        template <class Set> void limb(Local& out, Set& set_turn, const Pose& pose, const std::vector<int>& source, const std::vector<int>& joints) const {
+        template <class Set>
+        void limb(Local& out, Set& set_turn, const Pose& pose, const std::vector<int>& source,
+            const std::vector<int>& joints) const {
             if (source.empty() || joints.empty()) {
                 return;
             }
             int foot = joints.back();
             follow(set_turn, pose, source.back(), foot);
-            out.move[foot] = rest.move[foot] + (seen_from(pose, f.body, source.back()) - seen_from(from_still, f.body, source.back())) * 0.5f;
+            out.move[foot] = rest.move[foot] + (seen_from(pose, f.body, source.back()) -
+                seen_from(from_still, f.body, source.back())) * 0.5f;
         }
 
-        template <class Set> void arm(Local& out, Set& set_turn, const Pose& pose, const std::vector<int>& source, const std::vector<int>& joints, bool right) const {
+        template <class Set>
+        void arm(Local& out, Set& set_turn, const Pose& pose, const std::vector<int>& source,
+            const std::vector<int>& joints, bool right) const {
             if (source.empty() || joints.empty()) {
                 return;
             }
@@ -333,7 +343,8 @@ namespace {
             };
             Turn turn = turned_as(source.back());
             if (!t.arms_joined) {
-                out.move[hand] = rest.move[hand] + (seen_from(pose, f.body, source.back()) - seen_from(from_still, f.body, source.back())) * 0.6f;
+                out.move[hand] = rest.move[hand] + (seen_from(pose, f.body, source.back()) -
+                    seen_from(from_still, f.body, source.back())) * 0.6f;
                 set_turn(hand, turn);
                 return;
             }
@@ -427,7 +438,8 @@ std::vector<Joint> mp3::read_joints(Bytes model) {
                 joints[group->second].parent = int(i);
             }
             else if (auto mesh = meshes.find(child); mesh != meshes.end()) {
-                for (uint32_t k = mesh->second.first; k < mesh->second.first + mesh->second.count && k < corners.size(); k++) {
+                for (uint32_t k = mesh->second.first; k < mesh->second.first + mesh->second.count && k < corners.size();
+                    k++) {
                     used.insert(corners[k].begin(), corners[k].end());
                 }
             }
@@ -492,11 +504,13 @@ std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, c
         float off = 0;
         for (size_t i = 0; i < to.size(); i++) {
             for (int k = 0; k < 3; k++) {
-                auto miss = [&](const std::vector<Vec>& s, const std::vector<Vec>& e, const std::vector<Vec>& so, const std::vector<Vec>& ei, const std::vector<Vec>& m) {
+                using Vecs = std::vector<Vec>;
+                auto miss = [&](const Vecs& s, const Vecs& e, const Vecs& so, const Vecs& ei, const Vecs& m) {
                     std::vector<Key> keys{ { float(a), s[i][k], so[i][k], ei[i][k] }, { float(b), e[i][k], 0, 0 } };
                     return std::abs(value_at(keys, half) - m[i][k]);
                 };
-                off = std::max({ off, miss(start.move, end.move, out.move, in.move, middle.move), miss(start.turn, end.turn, out.turn, in.turn, middle.turn) * 0.3f });
+                off = std::max({ off, miss(start.move, end.move, out.move, in.move, middle.move),
+                    miss(start.turn, end.turn, out.turn, in.turn, middle.turn) * 0.3f });
             }
         }
         if (off > 1.5f && b - a >= 4) {
@@ -524,7 +538,8 @@ std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, c
                 for (const Stretch& s : stretches) {
                     auto pick = [&](const Local& l) { return (kind == TURN ? l.turn : l.move)[i][axis]; };
                     Key key{ float(s.at), pick(s.start), pick(s.out), pick(s.in) };
-                    moves |= std::abs(key.value - pick(stretches[0].start)) > 0.02f || std::abs(key.out) > 0.02f || std::abs(key.in) > 0.02f;
+                    moves |= std::abs(key.value - pick(stretches[0].start)) > 0.02f || std::abs(key.out) > 0.02f ||
+                        std::abs(key.in) > 0.02f;
                     track.keys.push_back(key);
                 }
                 if (!moves) {
