@@ -1,0 +1,1 @@
+- **The four players' panels no longer overlap before a minigame**: in a window wider than 16:9 they slid too far in, so the left panels covered the right players' places, and all four jumped apart when VS came up. They now stop side by side at every window shape.
