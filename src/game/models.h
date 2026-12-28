@@ -16,6 +16,11 @@ namespace mp3 {
     // With the joint the game hangs what a character carries on, which only those a player can be have: `item_hook`, on
     // joint `hand` at `at`. It is the first joint after those that hang on the hand, so the others' numbers may change.
     std::vector<uint8_t> with_hook(std::span<const uint8_t> model, int hand, const std::array<float, 3>& at);
+    // A model whose first joint is its head, with its hands and feet on that, as one whose first is a body, at `body`, with
+    // nothing to see of it: its head is a joint of its own then, the second, with the meshes there and `with`, the joints
+    // that are part of it. The others hang on the body.
+    std::vector<uint8_t> with_body(std::span<const uint8_t> model, const std::vector<int>& with,
+        const std::array<float, 3>& body);
     // With nothing to see of what hangs on a joint itself.
     std::vector<uint8_t> without(std::span<const uint8_t> model, int joint);
 

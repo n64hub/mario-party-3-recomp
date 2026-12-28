@@ -62,7 +62,8 @@ namespace {
         const char* description;
         Place model;
         // What its model needs to be a player's: joints with nothing to see of them, and where on which joint the one it
-        // carries things on is, if it hasn't that. The numbers are its own file's; its build's are those after this.
+        // carries things on is, if it hasn't that. The numbers are its own file's, or those `body` leaves; its build's are
+        // those after this.
         std::vector<int> hidden;
         int hand;
         std::array<float, 3> hook;
@@ -74,6 +75,11 @@ namespace {
         float size = 1; // times its own, for one much bigger than the players
         // Whether its model's own movement is it standing, as a player's is, and not one of a scene it was made for.
         bool stands = true;
+        // For one that is all head, its hands and feet on that: which joints are part of the head, and where its body goes.
+        std::vector<int> face = {};
+        std::array<float, 3> body = {};
+        // Its face for each of a player's nine files of them (FACE_FIRST): a file's pictures from that one on.
+        std::vector<Place> faces = {};
     };
     constexpr Place NONE = {0, 0};
     // Toad's face with open and shut eyes, and as he talks.
@@ -81,6 +87,10 @@ namespace {
     const Build TOAD = {0, 6, {1}, {4}, {3}, {5}, 2, true, false};
     const Build BABY_BOWSER = {0, 6, {1, 2}, {4, 5}, {7}, {8}, 3, true, true};
     const Build GAME_GUY = {0, 3, {7}, {11}, {1}, {2}, 10, true, true};
+    const Build TUMBLE = {0, 1, {4}, {6}, {7}, {8}, 5, true, false};
+    // Tumble's faces, each open, half shut and shut, but for the startled one.
+    constexpr Place HAPPY = {10, 126}, CROSS = {10, 127}, SAD = {10, 128}, CRIES = {10, 130},
+        STARTLED = {10, 131}, DELIGHTED = {10, 132};
     constexpr const char* BABY_BOWSER_IS = "Little rascal!";
     const Character CHARACTER[mp3_extra::Count] = {
         {"Toad", "Always up for a party!", {10, 0}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
@@ -92,6 +102,9 @@ namespace {
             {19, 305}, {53, 6}},
         {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
             GAME_GUY, {}, NONE, NONE, NONE, 0.63f, false},
+        {"Tumble", "Always on a roll!\nHe knows where the Star is!", {10, 117}, {}, 4, {-20, 0, 0}, TUMBLE, {},
+            {10, 126, 2}, NONE, NONE, 1, false, {3, 4}, {0, 50, 5},
+            {{10, 129, 2}, {10, 126, 1}, DELIGHTED, SAD, CROSS, CRIES, STARTLED, CROSS, HAPPY}},
     };
 
     enum class How {
@@ -182,6 +195,7 @@ namespace {
     // The character's model as a player's.
     Bytes model_of(Rom rom, const Character& c) {
         Bytes model = mp3::read_file(rom, c.model.dir, c.model.file);
+        if (!c.face.empty()) model = mp3::with_body(model, c.face, c.body);
         for (int joint : c.hidden) model = mp3::without(model, joint);
         if (c.hand >= 0) model = mp3::with_hook(model, c.hand, c.hook);
         if (c.size != 1) model = mp3::scaled(model, c.size);
@@ -327,9 +341,21 @@ namespace {
         return mp3::with_pictures(mp3::resized(toads, open.w, open.h), {{0, open}, {1, shut}});
     }
 
+    // One of a player's nine files of faces, for a character that has them.
+    Bytes face_of(Rom rom, const Place& face) {
+        const Bytes file = mp3::read_file(rom, face.dir, face.file);
+        const std::vector<Picture> all = mp3::read_pictures(file);
+        std::map<int, Picture> from;
+        for (int i = 0; face.number && i < int(all.size()); i++) {
+            from[i] = all[std::min<size_t>(i + face.number, all.size() - 1)];
+        }
+        return from.empty() ? file : mp3::with_pictures(file, from);
+    }
+
     // A file of the character's own directory, or a movement of a minigame.
     Bytes body_file(Rom rom, const Character& c, int chr, uint32_t dir, uint32_t file) {
         const bool own = dir == OWN[chr];
+        if (own && file >= FACE_FIRST && !c.faces.empty()) return face_of(rom, c.faces.at(file - FACE_FIRST));
         if (own && file >= FACE_FIRST) return face_file(rom, c, file == FACES);
         Bytes model = model_of(rom, c);
         if (own && file >= MODEL_HIGH && file <= MODEL_LOW) {
@@ -487,7 +513,7 @@ namespace {
 
 const std::vector<std::vector<int>>& mp3_extra::squares() {
     static const std::vector<std::vector<int>> all = {
-        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}};
+        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}, {Tumble}};
     return all;
 }
 
@@ -596,8 +622,8 @@ std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const
 // their order. What else a character sounds like (its steps, its jumps) is the same recording for all of them.
 //
 // What the extra ones say is as the game has it from them elsewhere: Toad four calls, of which these are his three
-// clearest, Baby Bowser one laugh and Game Guy one. One laugh for every line would have them laugh as they lose, so it
-// is lower there, and higher where they are hurt.
+// clearest, Baby Bowser one laugh and Game Guy one, and Tumble the call he shows the Star with. One laugh for every line
+// would have them laugh as they lose, so it is lower there, and higher where they are hurt.
 mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
     enum Mood { Glad, Cheer, Lost, Hurt };
     static constexpr struct {
@@ -618,6 +644,7 @@ mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
     static constexpr Voice TOAD[] = {{0x298, 0}, {0x299, 0}, {0x29A, 0}, {0x29A, 300}}; // "Yes!", "Yahoo!", "Ohh"
     static constexpr Voice BABY_BOWSER[] = {{0x2A0, 0}, {0x2A0, 0}, {0x2A0, -400}, {0x2A0, 300}};
     static constexpr Voice GAME_GUY[] = {{0x2A1, 0}, {0x2A1, 0}, {0x2A1, -400}, {0x2A1, 300}};
+    static constexpr Voice TUMBLE[] = {{0x2A7, 0}, {0x2A7, 0}, {0x2A7, -400}, {0x2A7, 300}};
     for (const auto& line : LINES) {
         int chr = id - line.first - 1;
         if (chr < 0 || chr >= CHARACTERS || plays[chr] < 0) continue;
@@ -625,6 +652,7 @@ mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
             case Toad:
             case BattleT: return TOAD[line.mood];
             case GameGuy: return GAME_GUY[line.mood];
+            case Tumble: return TUMBLE[line.mood];
             default: return BABY_BOWSER[line.mood];
         }
     }
