@@ -438,6 +438,30 @@
       }
     },
     {
+      "id": "quick_bank",
+      "label": "Quick Bank",
+      "help": "Passing a Koopa Bank. Original: the Koopa stops you and asks. On: you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_bank": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_bank": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_bank": "\"Original\""
+      }
+    },
+    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",
