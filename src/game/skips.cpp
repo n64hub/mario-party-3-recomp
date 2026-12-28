@@ -12,9 +12,7 @@
 #include "recomp.h"
 #include "party_extras.h"
 #include "skips.h"
-#ifndef __EMSCRIPTEN__
 #include "../../lib/mario-party-engine/src/netplay/engine_native.h"
-#endif
 
 namespace {
     enum class Choice : uint32_t { Original, Skip, OptionCount };
@@ -43,9 +41,7 @@ namespace {
     }
 
     bool on(int which) {
-#ifndef __EMSCRIPTEN__
         if (mp_netplay::session() != nullptr) return skips[which].match;
-#endif
         return set(skips[which]);
     }
 }
@@ -65,9 +61,7 @@ void mp3_skips::add(recomp::config::Config& general) {
 std::vector<mp3_skips::Value> mp3_skips::values() {
     std::vector<Value> out;
     for (Skip& skip : skips) {
-#ifndef __EMSCRIPTEN__
         if (!mp_netplay::match_on_now()) skip.match = set(skip);
-#endif
         out.push_back({skip.key, skip.name, skip.match ? "1" : "0"});
     }
     return out;
