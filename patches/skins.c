@@ -9,17 +9,17 @@
 // - skins_buttons: a cursor's pressed buttons, each frame it takes them.
 
 #include "patches.h"
+#include "extra_squares.h"
 
 s32 mp3_skin_step(s32 chr, s32 step);
 void mp3_skins_reset(void);
 s32 mp3_skin_name(s32 chr, char* name, char* description);
+void mp3_extra_name(s32 extra, char* name, char* description);
 
 #undef A_BUTTON
 #define A_BUTTON 0x8000
 #define Z_BUTTON 0x2000
 #define L_BUTTON 0x0020
-#define TILES 8
-#define PORTRAITS 16 // the tiles' sprites: 8 portraits, then 8 dim ones
 #define UNDER_CURSOR 0x10
 #define ARROW_LEFT 0x140012
 #define ARROW_RIGHT 0x140013
@@ -30,13 +30,6 @@ s32 mp3_skin_name(s32 chr, char* name, char* description);
 #define TEXT_CLEAR "\x0B"
 #define TEXT_YELLOW "\x07\x0F"
 #define TEXT_PLAIN "\x16\x19"
-
-typedef struct {
-    s16 group;
-    s16 portrait;
-    s16 portrait_dim;
-    s16 taken; // 0 when free, UNDER_CURSOR under a cursor
-} SkinTile;
 
 typedef struct {
     SkinTile* tiles;
@@ -74,8 +67,8 @@ void skins_select_start(void) {
 
 static void arrows_hide(s16 group, s32 pad) {
     if (made[pad]) {
-        HuSprAttrSet(group, PORTRAITS + 2 * pad, HIDDEN);
-        HuSprAttrSet(group, PORTRAITS + 2 * pad + 1, HIDDEN);
+        HuSprAttrSet(group, ARROWS + 2 * pad, HIDDEN);
+        HuSprAttrSet(group, ARROWS + 2 * pad + 1, HIDDEN);
     }
 }
 
@@ -84,7 +77,7 @@ static void arrows_show(SkinCursor* cursor, s32 pad) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        s16 member = PORTRAITS + 2 * pad + i;
+        s16 member = ARROWS + 2 * pad + i;
 
         if (!made[pad]) {
             func_80055024_main(group, member, func_8000B838_main(i == 0 ? ARROW_LEFT : ARROW_RIGHT), 0);
@@ -132,6 +125,15 @@ static void guide_tell(s32 chr) {
     func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
 }
 
+static void guide_tell_extra(s32 extra) {
+    char name[24];
+    char description[80];
+
+    mp3_extra_name(extra, name, description);
+    words_put(text_put(text_put(text_put(guide_text, TEXT_CLEAR TEXT_YELLOW), name), TEXT_PLAIN "\n"), description);
+    func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
+}
+
 static void portraits_change(SkinTile* tile, s32 at) {
     func_80055024_main(tile->group, tile->portrait, func_8000B838_main(D_80119D88_msetup[at]), 0);
     func_80055024_main(tile->group, tile->portrait_dim, func_8000B838_main(D_80119C70_msetup[at]), 0);
@@ -143,10 +145,21 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
     SkinTile* tile;
     s32 chr;
 
-    if (pad < 0 || pad >= 4 || at < 0 || at >= TILES) {
+    if (pad < 0 || pad >= 4 || at < 0 || at >= squares_count()) {
         return;
     }
     tile = &cursor->tiles[at];
+    if (at >= TILES) { // the game has no words for these
+        if (shown[pad] != at) {
+            shown[pad] = at;
+            arrows_hide(tile->group, pad);
+            guide_tell_extra(at - TILES);
+        }
+        if (buttons & A_BUTTON) {
+            shown[pad] = -1;
+        }
+        return;
+    }
     chr = D_80119C68_msetup[at];
     if (buttons & A_BUTTON) {
         arrows_hide(tile->group, pad);

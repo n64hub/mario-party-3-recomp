@@ -35,6 +35,7 @@
 #include <map>
 #include <memory>
 #include <span>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,10 @@ namespace {
     constexpr uint32_t MAIN_ROM = 0x1060, MAIN_ROM_END = 0xA96F0, MAIN_VRAM = 0x80000460;
     constexpr uint32_t ROM_SIZE = 0x02000000;
     constexpr uint32_t TEXT[] = {0x1209850, 0x121CAA0, 0x12355C0, 0x124D440, 0x1261F90, 0x12765F0};
+
+    constexpr gpr SAVE_PLACE = (gpr)(int32_t)0x800A1E81; // which of the cartridge's saves is played
+    constexpr gpr PLAYERS_CHARACTER = (gpr)(int32_t)0x800D110B; // the first player's (GwPlayer's chr)
+    constexpr int PLAYER_SIZE = 0x38;
 
     const std::string tab = "character_mods";
 
@@ -112,7 +117,6 @@ namespace {
         std::map<uint32_t, uint32_t> files; // dir << 16 | file -> place
         std::map<uint64_t, TextGroup> text; // text's place << 32 | group
         std::map<uint32_t, Faces> faces; // dir << 16 | file
-        int extra = -1; // one the game has itself (extra_characters.h)
     };
 
     bool active = false; // from the second frame to the next boot: Party Extras On, and no online match
@@ -122,6 +126,12 @@ namespace {
     Records base; // the packs' base patch's changes
     Records base_original; // the game's own bytes under them
     int skin_of[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    // The extra characters (extra_characters.h) of the party that is playing, by the character each one plays as, and those
+    // of the parties that were started, by their save's place and which characters they have (a bit each).
+    constexpr mp3_extra::Plays NO_EXTRAS = {-1, -1, -1, -1, -1, -1, -1, -1};
+    mp3_extra::Plays extra_of = NO_EXTRAS;
+    std::map<std::pair<int, int>, mp3_extra::Plays> parties;
+    int portrait_of = -1; // the extra character whose portrait the character select is reading
     Records original; // the game's own bytes, where the skins worn have written
     // What the skins worn give together, and the places already made of them, by what they were made from.
     std::map<uint32_t, uint32_t> files;
@@ -411,11 +421,9 @@ namespace {
     }
 
     // The place of a file made for the extra characters who play, 0 for the game's own.
-    uint32_t extra_file(uint32_t dir, uint32_t file) {
-        mp3_extra::Plays plays;
+    uint32_t extra_file(const mp3_extra::Plays& plays, uint32_t dir, uint32_t file) {
         std::string key;
         for (int c = 0; c < 8; c++) {
-            plays[c] = skin_of[c] < 0 ? -1 : skins[skin_of[c]].extra;
             if (plays[c] >= 0 && mp3_extra::shows(c, dir, file)) key += " " + std::to_string(c) + "=" + std::to_string(plays[c]);
         }
         if (key.empty()) return 0;
@@ -427,16 +435,40 @@ namespace {
         return it->second;
     }
 
+    // The party's place in parties: its save's place on the cartridge, and its four characters.
+    template <typename Character>
+    std::pair<int, int> party(uint8_t* rdram, Character character) {
+        int characters = 0;
+        for (int i = 0; i < 4; i++) characters |= 1 << (character(i) & 7);
+        return {MEM_B(0, SAVE_PLACE), characters};
+    }
+
     void save_worn() {
         std::ofstream f(worn_path());
         for (int s : skin_of) {
             if (s >= 0) f << skins[s].known->id << "\n";
+        }
+        for (const auto& [party, plays] : parties) {
+            f << "party " << party.first << " " << party.second;
+            for (int e : plays) f << " " << e;
+            f << "\n";
         }
     }
 
     void load_worn() {
         std::ifstream f(worn_path());
         for (std::string id; std::getline(f, id);) {
+            if (id.starts_with("party ")) {
+                std::istringstream line(id.substr(6));
+                std::pair<int, int> party;
+                mp3_extra::Plays plays;
+                line >> party.first >> party.second;
+                for (int& e : plays) line >> e;
+                bool good = !line.fail();
+                for (int e : plays) good = good && e >= -1 && e < mp3_extra::Count;
+                if (good) parties[party] = plays;
+                continue;
+            }
             for (size_t s = 0; s < skins.size(); s++) {
                 if (skins[s].known->id == id) skin_of[skins[s].chr] = int(s);
             }
@@ -459,6 +491,7 @@ namespace {
             active = then.active;
             frames = then.frames;
             std::copy(then.skins.begin(), then.skins.end(), skin_of);
+            extra_of = then.extras;
             wear(nullptr);
             if (active) save_worn();
         }
@@ -468,10 +501,11 @@ namespace {
             bool active;
             int frames;
             std::array<int, 8> skins;
+            mp3_extra::Plays extras;
             bool operator==(const Worn&) const = default;
         };
         static Worn now() {
-            return {active, frames, std::to_array(skin_of)};
+            return {active, frames, std::to_array(skin_of), extra_of};
         }
         mutable std::shared_ptr<const Worn> last;
     };
@@ -517,13 +551,12 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     files.clear();
     text.clear();
     std::fill(std::begin(skin_of), std::end(skin_of), -1);
+    extra_of = NO_EXTRAS;
+    portrait_of = -1;
     active = false;
     frames = 0;
     if (started || !mp3_party_extras::on()) return;
     started = true;
-    static const Known toad = {"extra_toad", "Toad", "TRIAL"}; // TRIAL: a skin of Mario, until it has a square
-    skins.push_back(Skin{&toad, 0});
-    skins.back().extra = mp3_extra::Toad;
     for (const Pack& pack : packs) {
         if (!on(pack.id)) continue;
         for (const Known& k : pack.skins) {
@@ -543,7 +576,7 @@ void mp3_character_mods::frame(uint8_t* rdram) {
 #ifndef __EMSCRIPTEN__
     if (mp_netplay::session() != nullptr) return;
 #endif
-    if (skins.empty() || !mp3_party_extras::on()) return;
+    if (!mp3_party_extras::on()) return;
     active = true;
     undo(rdram, original); // still there after a rewind to before this frame
     undo(rdram, base_original);
@@ -579,6 +612,7 @@ extern "C" void mp3_skins_reset(uint8_t* rdram, recomp_context* ctx) {
     (void)ctx;
     if (!active) return;
     std::fill(std::begin(skin_of), std::end(skin_of), -1);
+    extra_of = NO_EXTRAS;
     wear(rdram);
     save_worn();
 }
@@ -594,12 +628,90 @@ extern "C" void mp3_skin_name(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = !active ? 0 : std::count_if(skins.begin(), skins.end(), [&](const Skin& skin) { return skin.chr == chr; });
 }
 
+// s32 mp3_extras(void): how many extra characters a party's character select has.
+extern "C" void mp3_extras(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = active ? mp3_extra::Count : 0;
+}
+
+// s32 mp3_extra_portrait(s32 extra, s32 dim): Mario's portrait on the character select, its number for the game to read,
+// which is the extra character's until this is told -1.
+extern "C" void mp3_extra_portrait(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    int extra = int(ctx->r4);
+    portrait_of = extra < mp3_extra::Count ? extra : -1;
+    ctx->r2 = ctx->r5 ? 0x140014 : 0x130036;
+}
+
+// void mp3_extra_name(s32 extra, char* name, char* description): as mp3_skin_name's.
+extern "C" void mp3_extra_name(uint8_t* rdram, recomp_context* ctx) {
+    int extra = int(ctx->r4);
+    gpr description = ctx->r6;
+    if (extra < 0 || extra >= mp3_extra::Count) return;
+    put_text(rdram, ctx->r5, mp3_extra::name(extra), 24);
+    put_text(rdram, description, mp3_extra::description(extra), 80);
+}
+
+// void mp3_extras_play(u8* characters, s32 cancelled): the four players' characters as picked. One from 8 on is an extra
+// character, and becomes that of the eight it plays as, one that nobody has. Four can always be: there are four players,
+// and at most three have others.
+extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
+    gpr characters = ctx->r4;
+    bool cancelled = ctx->r5 != 0;
+    bool taken[8] = {};
+    extra_of = NO_EXTRAS;
+    for (int i = 0; i < 4; i++) {
+        int c = MEM_BU(i, characters);
+        if (c < 8) taken[c] = true;
+    }
+    for (int i = 0; i < 4; i++) {
+        int extra = MEM_BU(i, characters) - 8;
+        if (extra < 0 || extra >= mp3_extra::Count) continue;
+        for (int c : mp3_extra::PLAYS_AS) {
+            if (taken[c]) continue;
+            taken[c] = true;
+            MEM_B(i, characters) = int8_t(c);
+            skin_of[c] = -1;
+            if (!cancelled) extra_of[c] = extra;
+            break;
+        }
+    }
+    if (cancelled) return;
+    auto key = party(rdram, [&](int i) { return MEM_BU(i, characters); });
+    if (extra_of == NO_EXTRAS) parties.erase(key); else parties[key] = extra_of;
+    wear(rdram);
+    save_worn();
+}
+
+// us.toml's hook where a party goes on from its save: the extra characters it was started with.
+extern "C" void mp3_extras_continue(uint8_t* rdram) {
+    if (!active) return;
+    auto it = parties.find(party(rdram, [&](int i) { return MEM_BU(PLAYER_SIZE * i, PLAYERS_CHARACTER); }));
+    extra_of = it == parties.end() ? NO_EXTRAS : it->second;
+}
+
+// us.toml's hook as the mode select opens: nobody plays an extra character outside a party.
+extern "C" void mp3_extras_leave(uint8_t* rdram) {
+    (void)rdram;
+    extra_of = NO_EXTRAS;
+}
+
 // u32 mp3_mod_file(u32 dir, u32 file): the place of a file a mod gives, 0 for the game's own.
 extern "C" void mp3_mod_file(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     uint32_t dir = uint32_t(ctx->r4), file = uint32_t(ctx->r5) & 0xFFFF;
     auto it = files.find(dir << 16 | file);
-    ctx->r2 = (gpr)(int32_t)(it != files.end() ? it->second : active ? extra_file(dir, file) : 0);
+    uint32_t place = 0;
+    if (active && portrait_of >= 0) {
+        mp3_extra::Plays one = NO_EXTRAS;
+        one[0] = portrait_of;
+        place = extra_file(one, dir, file);
+    } else if (it != files.end()) {
+        place = it->second;
+    } else if (active) {
+        place = extra_file(extra_of, dir, file);
+    }
+    ctx->r2 = (gpr)(int32_t)place;
 }
 
 // u32 mp3_mod_text(u32 strings, u32 group): the same for a group of text, by its language's place.

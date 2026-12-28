@@ -27,8 +27,12 @@ namespace {
     constexpr uint32_t OWN[CHARACTERS] = {2, 3, 7, 4, 5, 6, 8, 9};
     constexpr uint32_t MODEL_HIGH = 160, MODEL_LOW = 162, FACE_FIRST = 163, FACES = 171;
 
-    // Mario's build, Luigi's and Waluigi's too.
     const Build HUMAN = {0, 12, {3, 4}, {1, 2}, {9, 10, 11}, {6, 7, 8}, 5, false};
+    const Build WARIO = {0, 12, {1, 2}, {4, 5}, {6, 7, 8}, {9, 10, 11}, 3, false};
+    // The build of a character that an extra one can play as (PLAYS_AS).
+    const Build& build_of(int chr) {
+        return chr == 4 ? WARIO : HUMAN;
+    }
 
     struct Moves {
         int chr;
@@ -37,6 +41,7 @@ namespace {
     const Moves SHARED_MOVES[] = {
         {0, 15, 11, 17}, {0, 29, 59, 67}, {0, 29, 125, 125},
         {1, 15, 18, 19}, {1, 22, 67, 67}, {1, 29, 68, 78}, {1, 29, 126, 126},
+        {4, 15, 22, 23}, {4, 22, 70, 70}, {4, 29, 97, 106}, {4, 29, 129, 129},
         {6, 22, 72, 72}, {6, 29, 116, 119},
     };
 
@@ -47,6 +52,7 @@ namespace {
 
     struct Character {
         const char* name;
+        const char* description;
         Place model;
         const char* face; // the texture of the model that is its face
         Place blinks, faces; // the pictures of it: open and shut, and those of a talking face
@@ -56,7 +62,7 @@ namespace {
         Place whole; // all of it, cut out
     };
     const Character CHARACTER[mp3_extra::Count] = {
-        {"Toad", {10, 0}, "c160n_2_DEF", {10, 42}, {10, 43}, {0, 6, {1}, {4}, {3}, {5}, 2, true}, {19, 296}, {20, 56}, {53, 3}},
+        {"Toad", "A cheerful party mushroom", {10, 0}, "c160n_2_DEF", {10, 42}, {10, 43}, {0, 6, {1}, {4}, {3}, {5}, 2, true}, {19, 296}, {20, 56}, {53, 3}},
     };
 
     enum class How {
@@ -91,7 +97,7 @@ namespace {
         {19, 179, true, 1, 0, 1, 0, How::Whole, {}},
         {19, 199, true, 1, 0, 1, 0, How::Head, {}},
         {23, 46, true, 1, 0, 1, 0, How::Head, {}},
-        {60, 18, true, 1, 0, 1, 0, How::Badge, {}},
+        {60, 18, true, 1, 0, 1, 0, How::Badge, {2, 2, 28, 28}},
     };
 
     const Head* head_of(int chr, uint32_t dir, uint32_t file) {
@@ -173,7 +179,7 @@ namespace {
         // takes.
         uint32_t from = own ? OWN[0] : OWN[chr];
         return mp3::retarget(mp3::read_file(rom, own ? from : dir, file),
-                             mp3::read_joints(mp3::read_file(rom, from, MODEL_LOW)), HUMAN,
+                             mp3::read_joints(mp3::read_file(rom, from, MODEL_LOW)), own ? HUMAN : build_of(chr),
                              mp3::read_joints(mp3::read_file(rom, c.model.dir, c.model.file)), c.build);
     }
 
@@ -199,6 +205,10 @@ namespace {
 
 const char* mp3_extra::name(int extra) {
     return CHARACTER[extra].name;
+}
+
+const char* mp3_extra::description(int extra) {
+    return CHARACTER[extra].description;
 }
 
 bool mp3_extra::shows(int chr, uint32_t dir, uint32_t file) {

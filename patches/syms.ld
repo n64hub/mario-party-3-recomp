@@ -42,3 +42,7 @@ mp3_mod_copy = 0x8F000090;
 mp3_skin_step = 0x8F000094;
 mp3_skins_reset = 0x8F000098;
 mp3_skin_name = 0x8F00009C;
+mp3_extras = 0x8F0000A0;
+mp3_extra_portrait = 0x8F0000A4;
+mp3_extra_name = 0x8F0000A8;
+mp3_extras_play = 0x8F0000AC;

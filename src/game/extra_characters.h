@@ -13,6 +13,11 @@ namespace mp3_extra {
     enum Extra { Toad, Count };
 
     const char* name(int extra);
+    const char* description(int extra); // the character select's: one line of up to 26 letters
+
+    // The characters an extra one can play as, the first that nobody in the party is: those whose build its movements can
+    // be made from (extra_characters.cpp's BUILD).
+    constexpr int PLAYS_AS[] = {0, 1, 6, 4};
 
     // Whether `file` of `dir` of the game's main file system shows character `chr`, so that an extra one in its place
     // needs another (made or not).

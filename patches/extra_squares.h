@@ -1,0 +1,24 @@
+#ifndef __EXTRA_SQUARES_H__
+#define __EXTRA_SQUARES_H__
+
+#include "patches.h"
+
+// The character select's tiles, for patches/skins.c and patches/extra_squares.c.
+
+#define TILES 8
+#define EXTRAS_MAX 4
+#define EXTRA_CODE 8 // the extra characters' numbers follow the game's
+// The members of the screen's sprite group: 8 portraits, their 8 dim ones, the arrows of four cursors, and the extra ones.
+#define ARROWS 16
+#define PORTRAITS_EXTRA 24
+
+typedef struct {
+    s16 group;
+    s16 portrait;
+    s16 portrait_dim;
+    s16 taken; // 0 when free, UNDER_CURSOR under a cursor
+} SkinTile;
+
+s32 squares_count(void);
+
+#endif
