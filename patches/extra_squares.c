@@ -1,0 +1,235 @@
+// The extra characters' squares on the character select (func_80111650_msetup), in a third row under the game's two, while
+// Party Extras is On and the select is a party's. src/game/extra_characters.cpp holds the characters.
+//
+// The screen keeps its eight tiles and their places in its own frame, and its loops count to eight. squares_make copies them
+// here and adds the extra ones, and us.toml's hooks in the screen, in a cursor's process (func_80110954_msetup) and in the
+// panel's opening (func_8010E52C_msetup) ask here instead. With the squares closed each of these gives back what the game
+// had. A tile's number is its place in the arrays: 0 to 7 the game's, then the extra characters in their order.
+//
+// What the screen gives for an extra character is EXTRA_CODE and its number, until squares_done: a player who picked one
+// gets the number of a character that nobody in the party is (mp3_extras_play), and its files show the extra one.
+
+#include "patches.h"
+#include "extra_squares.h"
+
+s32 mp3_extras(void);
+s32 mp3_extra_portrait(s32 square, s32 dim);
+void mp3_extras_play(u8* characters, s32 cancelled);
+
+#define UP 0x0800
+#define DOWN 0x0400
+#define HIDDEN 0x8000
+#define PARTY 0
+#define PANEL_Z -280.0f
+#define PANEL_Y 300.0f
+#define PANEL_STRETCH 1.48f // the panel's height with a third row
+#define SOUND_PICK 2
+
+extern s16 D_8011A938_msetup; // what the characters are for
+
+static SkinTile tiles[TILES + EXTRAS_MAX];
+static s16 places[TILES + EXTRAS_MAX][2];
+static s16 pictures[EXTRAS_MAX][2]; // the extra portraits' sprites
+static u8 taken[TILES + EXTRAS_MAX];
+static s32 extras; // squares there are now, 0 with the select closed
+static f32 panel_y;
+
+typedef union {
+    u32 bits;
+    f32 value;
+} Bits;
+
+// The first extra tile's portrait is the group's member at PORTRAITS_EXTRA, then its dim one.
+static s16 member(s32 extra, s32 dim) {
+    return PORTRAITS_EXTRA + 2 * extra + dim;
+}
+
+void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
+    s32 count = D_8011A938_msetup == PARTY ? mp3_extras() : 0;
+    Vec at = { 0.0f, PANEL_Y, PANEL_Z };
+    Vec2f high, low;
+    s32 i, dim, middle, x, y;
+
+    extras = 0;
+    if (count <= 0) {
+        return;
+    }
+    if (count > EXTRAS_MAX) {
+        count = EXTRAS_MAX;
+    }
+    middle = 0;
+    for (i = 0; i < TILES; i++) {
+        tiles[i] = own[i];
+        places[i][0] = own_places[i][0];
+        places[i][1] = own_places[i][1];
+        middle += own_places[i][0];
+    }
+    middle /= TILES;
+    x = own_places[1][0] - own_places[0][0];
+    y = own_places[TILES - 1][1] - own_places[0][1];
+    for (i = 0; i < count; i++) {
+        SkinTile* tile = &tiles[TILES + i];
+
+        tile->group = group;
+        tile->portrait = member(i, 0);
+        tile->portrait_dim = member(i, 1);
+        tile->taken = 0;
+        places[TILES + i][0] = middle + (2 * i - (count - 1)) * x / 2;
+        places[TILES + i][1] = own_places[TILES - 1][1] + y;
+        for (dim = 0; dim < 2; dim++) {
+            s16 m = member(i, dim);
+
+            // The file is the game's own character's; what is read is the extra one's until the native is told -1.
+            pictures[i][dim] = func_8000B838_main(mp3_extra_portrait(i, dim));
+            mp3_extra_portrait(-1, 0);
+            func_80055458_main(group, m, 0x100);
+            HuSprAttrReset(group, m, 0xFFFF);
+            HuSprAttrSet(group, m, 0x9000);
+            HuSprScaleSet(group, m, 1.0f, 1.0f);
+            func_800550F4_main(group, m, 0);
+            func_80055024_main(group, m, pictures[i][dim], 0);
+            HuSprPriSet(group, m, 0x258);
+            func_80054904_main(group, m, places[TILES + i][0] - 6, places[TILES + i][1] + 2);
+        }
+    }
+    // The panel keeps its top where it was: its middle goes down by half of what it grew, which is half a row.
+    Hu3DCam3DToScreen(0, &at, &high);
+    at.y = PANEL_Y - 100.0f;
+    Hu3DCam3DToScreen(0, &at, &low);
+    panel_y = PANEL_Y - (y / 2.0f) * 100.0f / (low.y - high.y);
+    extras = count;
+}
+
+void squares_look(s32 extra) {
+    s32 dim;
+
+    for (dim = 0; dim < 2; dim++) {
+        picture_change(tiles[TILES + extra].group, member(extra, dim), &pictures[extra][dim],
+            mp3_extra_portrait(extra, dim));
+        mp3_extra_portrait(-1, 0);
+    }
+}
+
+s32 squares_count(void) {
+    return extras ? TILES + extras : TILES;
+}
+
+SkinTile* squares_tiles(SkinTile* given) {
+    return extras ? tiles : given;
+}
+
+void* squares_places(void* given) {
+    return extras ? places : given;
+}
+
+// `given`, whether a loop goes on for the tile numbered `at`.
+s32 squares_more(s32 at, s32 given) {
+    return extras ? (s16)at < TILES + extras : given;
+}
+
+// `given`, the character of the tile.
+s32 squares_code(s32 at, s32 given) {
+    at = (s16)at;
+    return extras && at >= TILES ? EXTRA_CODE + at - TILES : given;
+}
+
+s32 squares_sound(s32 at, s32 given) {
+    return extras && (s16)at >= TILES ? SOUND_PICK : given;
+}
+
+u32 squares_panel_y(u32 given) {
+    Bits y;
+
+    y.value = panel_y;
+    return extras ? y.bits : given;
+}
+
+// The panel's scale up and down, `given` the one across.
+u32 squares_panel_scale(u32 given) {
+    Bits scale;
+
+    scale.bits = given;
+    scale.value *= PANEL_STRETCH;
+    return extras ? scale.bits : given;
+}
+
+// Which tiles a cursor can't go to, for the game's search of the next one.
+u8* squares_taken(u8* given) {
+    s32 i;
+
+    if (!extras) {
+        return given;
+    }
+    for (i = 0; i < TILES + extras; i++) {
+        taken[i] = tiles[i].taken;
+    }
+    return taken;
+}
+
+// `given`, the tile the game's search found from tile `from`, -1 for none. It looks straight up and down only, and a row of
+// few squares is not under every square of the others: the nearest free one of the next row that has any.
+s32 squares_next(s32 given, s32 from, s32 buttons) {
+    s32 best = -1, best_away = 0, i;
+
+    if (!extras || (s16)given >= 0 || !(buttons & (UP | DOWN))) {
+        return given;
+    }
+    for (i = 0; i < TILES + extras; i++) {
+        s32 x = places[i][0] - places[from][0];
+        s32 y = (buttons & UP) ? places[from][1] - places[i][1] : places[i][1] - places[from][1];
+        s32 away = 8 * y + (x < 0 ? -x : x);
+
+        if (y > 8 && tiles[i].taken == 0 && (best < 0 || away < best_away)) {
+            best = i;
+            best_away = away;
+        }
+    }
+    return best;
+}
+
+void squares_fade(s32 alpha, s32 dims) {
+    s32 i;
+
+    for (i = 0; i < extras; i++) {
+        func_80055458_main(tiles[TILES + i].group, member(i, 0), alpha);
+        if (dims) {
+            func_80055458_main(tiles[TILES + i].group, member(i, 1), alpha);
+        }
+    }
+}
+
+void squares_show(void) {
+    s32 i;
+
+    for (i = 0; i < extras; i++) {
+        HuSprAttrReset(tiles[TILES + i].group, member(i, 0), HIDDEN);
+    }
+}
+
+void squares_hide(void) {
+    s32 i;
+
+    for (i = 0; i < extras; i++) {
+        HuSprAttrSet(tiles[TILES + i].group, member(i, 0), HIDDEN);
+        HuSprAttrSet(tiles[TILES + i].group, member(i, 1), HIDDEN);
+    }
+}
+
+// The players' characters are known, or the player went back.
+void squares_done(u8* characters, s32 cancelled) {
+    if (extras) {
+        mp3_extras_play(characters, cancelled);
+    }
+}
+
+// The screen's sprite group is gone.
+void squares_close(void) {
+    s32 i;
+
+    for (i = 0; i < extras; i++) {
+        HuSprKill(pictures[i][0]);
+        HuSprKill(pictures[i][1]);
+    }
+    extras = 0;
+    skins_close();
+}

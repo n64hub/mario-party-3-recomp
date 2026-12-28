@@ -8,5 +8,6 @@
 namespace mp3_party_extras {
     void add(recomp::config::Config& general);
     bool on();
+    bool characters(); // the extra characters and the skins, which the page has not
     void hide_when_off(recomp::config::Config& general, const std::string& key); // an option of what it adds
 }

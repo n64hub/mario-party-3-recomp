@@ -344,7 +344,7 @@
     {
       "id": "party_extras",
       "label": "Party Extras",
-      "help": "What this program adds to the party, in one switch. On: the skips below can be turned on. An online match goes by its host's. Off: the party as on the console.",
+      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, and the skips below can be turned on. An online match has the game's own characters, and its host's skips. Off: the party as on the console.",
       "in": "general",
       "group": "General",
       "choices": [

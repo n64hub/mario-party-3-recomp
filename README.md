@@ -123,12 +123,19 @@ Party recomps. Each is Original by default, which plays as the console does:
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 
+**Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, from the next
+start, a party's character select has a third row: Toad, Baby Bowser and Game Guy, made from what your own copy of the
+game has of them. L and R change Toad to Battle T, and Baby Bowser's green to red or blue. An extra character takes the
+place of one that nobody in the party plays, and speaks with that one's voice. Characters that other people made can be
+added by hand, as skins picked with L and R ([docs/character_mods.md](docs/character_mods.md)); none comes with this
+program. An online match has the game's own characters.
+
+On, it also shows its other options below it, each Original until you turn it on: **Startup Logos**. An online match goes
+by its host's.
+
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and
 most 3D models, smoothed.
-
-**Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, it shows its
-options, each Original until you turn it on: **Startup Logos**. An online match goes by its host's.
 
 ## Mods
 
