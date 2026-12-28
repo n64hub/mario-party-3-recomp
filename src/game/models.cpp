@@ -393,11 +393,11 @@ std::vector<uint8_t> mp3::grafted(View model, Stretch stretch, const Graft& graf
         {"COL1", colours.all}, {"MAT1", materials.all}, {"ATR1", looks.all}});
 
     // Its textures after the last there, and its palettes after theirs.
-    std::map<size_t, const char*> after;
+    std::multimap<size_t, const char*> after;
     const size_t last = chunks(changed, "").back().at;
     for (const char* kind : {"BMP1", "PAL1"}) {
         std::vector<Chunk> there = chunks(changed, kind);
-        after[there.empty() ? last : there.back().at] = kind;
+        after.emplace(there.empty() ? last : there.back().at, kind);
     }
     Bytes out(changed.begin(), changed.begin() + MODEL_HEADER);
     auto put = [&](View from, Chunk c) {
@@ -407,13 +407,13 @@ std::vector<uint8_t> mp3::grafted(View model, Stretch stretch, const Graft& graf
     };
     for (Chunk c : chunks(changed, "")) {
         put(changed, c);
-        auto it = after.find(c.at);
-        if (it == after.end()) continue;
-        for (Chunk m : chunks(other, it->second)) {
-            const size_t at = put(other, m);
-            const bool palette = it->second[0] == 'P';
-            set16(out, at, get16(out, at) + named);
-            if (!palette && get16(out, at + 2) != 0x0127) set16(out, at + 9, get16(out, at + 9) + named);
+        for (auto [it, stop] = after.equal_range(c.at); it != stop; it++) {
+            for (Chunk m : chunks(other, it->second)) {
+                const size_t at = put(other, m);
+                const bool palette = it->second[0] == 'P';
+                set16(out, at, get16(out, at) + named);
+                if (!palette && get16(out, at + 2) != 0x0127) set16(out, at + 9, get16(out, at + 9) + named);
+            }
         }
     }
     set16(out, 4, uint32_t(out.size() - 8) >> 16);
