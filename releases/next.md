@@ -1,0 +1,1 @@
+- **Mode Rules, an option** ([mario-party-trinity-recomp#488](https://github.com/n64hub/mario-party-trinity-recomp/issues/488)): Battle Royal, Duel, the Mini-Game Room, Random Battle and Game Guy's Room can start as soon as you pick them, without being asked to hear the rules. It is under Party Extras. Made by nreezs.

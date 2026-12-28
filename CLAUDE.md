@@ -133,8 +133,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (func_800222B0_main).
 - **Party Extras.** One switch over what this program adds to the party, Off by default (`src/game/party_extras.cpp`):
   what is added next asks its `on()`.
-- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos leaves out words
-  and scenes, and none changes how fast the game runs. `us.toml`'s hooks leave out the logos. An online match goes by
-  its host's (the engine's `options`).
+- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos and Mode Rules
+  leave out words and scenes, and none changes how fast the game runs. `us.toml`'s hooks leave out the logos and the
+  rules. An online match goes by its host's (the engine's `options`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.

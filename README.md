@@ -128,7 +128,7 @@ Its Graphics tab ends with **Texture Filtering**, Nearest by default: every text
 most 3D models, smoothed.
 
 **Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, it shows its
-options, each Original until you turn it on: **Startup Logos**. An online match goes by its host's.
+options, each Original until you turn it on: **Startup Logos** and **Mode Rules**. An online match goes by its host's.
 
 ## Mods
 

@@ -3,6 +3,8 @@
 //
 // - Startup Logos: the boot overlay's process goes straight to its wait, and the opening starts at the title screen
 //   (us.toml).
+// - Mode Rules: the castle's lifts and the minigame rooms take the path of "No" to "Want to hear the rules?", and the
+//   setup starts at its first question (us.toml).
 //
 // An online match goes by its host's, for every copy (src/game/netplay.cpp hands them to the engine): `match` keeps
 // them from when the players connect, so a setting changed during the match waits for its end.
@@ -25,13 +27,19 @@ namespace {
         bool match;     // in the match being played
     };
 
-    enum { StartupLogos };
+    enum { StartupLogos, ModeRules };
 
     Skip skips[] = {
         {"startup_logos", "Startup Logos",
          "What comes before the title screen.<br/>"
          "<b>Original:</b> the logos and the opening movie, as on the console. "
          "<b>Skip:</b> the game starts at the title screen.",
+         "Skip", false},
+        {"mode_rules", "Mode Rules",
+         "Whether you are asked to hear the rules on the way into a mode.<br/>"
+         "<b>Original:</b> you are asked first, and the guide introduces the setup. "
+         "<b>Skip:</b> Battle Royal, Duel and the Mini-Game Room start as soon as you pick them, and so do Random Battle "
+         "and Game Guy's Room. The setup opens with how many will play.",
          "Skip", false},
     };
 
@@ -77,4 +85,8 @@ void mp3_skips::take(const std::vector<std::pair<std::string, std::string>>& giv
 // For us.toml's hooks.
 extern "C" int mp3_skip_logos(void) {
     return on(StartupLogos);
+}
+
+extern "C" int mp3_mode_rules_skipped(void) {
+    return on(ModeRules);
 }
