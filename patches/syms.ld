@@ -55,3 +55,4 @@ mp3_outfit_step = 0x8F0000C4;
 mp3_label = 0x8F0000C8;
 mp3_board_outfit = 0x8F0000CC;
 mp3_skips_on = 0x8F0000D0;
+mp3_party_items_on = 0x8F0000D4;

@@ -132,8 +132,11 @@ Characters that other people made can be added by hand, as skins picked with Z
 ([docs/character_mods.md](docs/character_mods.md)); none comes with this program. An online match has the game's own
 characters.
 
-On, it also shows its other options below it, each Original until you turn it on: **Startup Logos**, **Mode Rules** and
-**Board Introduction**. An online match goes by its host's.
+It has other options below it, greyed out while it is Off, each Original until you turn it on: **Startup Logos**,
+**Mode Rules** and **Board Introduction**. It also covers the **Items** tab, where **Party Items**, Off until you turn it
+on too, adds five items to a Battle Royal's item spaces and Toad's shop: the Dash Mushroom, the Gold Flower, the Warp
+Pipe, the Super Warp Block and the Custom Dice Block ([what each does](docs/items.md)). An online match goes by its
+host's.
 
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and

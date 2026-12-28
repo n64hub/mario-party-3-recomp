@@ -484,11 +484,12 @@ text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (
 
 # Character Models (src/game/character_models.cpp): DataRead, DataReadTemp and DataReadNum(file, ...) read a character's
 # high detail model in place of its low or medium one, and the high one's face animation for the low one's, in a scene
-# set up with the option at High Detail. DataRead's hook then goes on with the hand above.
+# set up with the option at High Detail. DataRead's hook then goes on with the hand above. Before both it answers for the
+# party items' pictures (patches/party_items.c), file numbers the game has no files for.
 [[patches.hook]]
 func = "DataRead"
 before_vram = 0x80009C10
-text = "{ uint32_t mp3_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp3_character_model_file(rdram, (uint32_t)ctx->r4); void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int8_t p = (int8_t)MEM_B(0, (gpr)(int32_t)0x800CD067); if (file >= 0x6A && file <= 0x71 && p >= 0 && p < 4 && MEM_BU(p * 0x38 + 3, (gpr)(int32_t)0x800D1108) == file - 0x6A) mp_hud_hand_read(rdram, p); }"
+text = "{ void party_item_file(uint8_t*, recomp_context*); if (((uint32_t)ctx->r4 & ~0xFFu) == 0x13FF00) { party_item_file(rdram, ctx); return; } uint32_t mp3_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp3_character_model_file(rdram, (uint32_t)ctx->r4); void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int8_t p = (int8_t)MEM_B(0, (gpr)(int32_t)0x800CD067); if (file >= 0x6A && file <= 0x71 && p >= 0 && p < 4 && MEM_BU(p * 0x38 + 3, (gpr)(int32_t)0x800D1108) == file - 0x6A) mp_hud_hand_read(rdram, p); }"
 
 # Character Models: a scene setting its 3D up (func_800222B0_main) has its models swapped or not by the option from
 # then, and HmfAnimCreate(model, data, 0, name), which makes a face's animation, and func_80032694_main(model, anim, 0,
@@ -1910,6 +1911,342 @@ text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) ctx->r5 = 0; }"
 func = "func_80105BA4_ovl_boot"
 before_vram = 0x80105C00
 text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) ctx->r6 = 0; }"
+
+# The party items, 40 and on (patches/party_items.c), where the game looks something up by item and its tables end before
+# them. An index of 40 is 80 in halfwords, 160 in words.
+# - Their large pictures: two reads of a file number from D_8010197C_shared_board, at 0x197C past a0, each before the
+#   read or the jump whose delay slot it is in: what is held, and what an item space gives. DataRead's hook above gives
+#   the picture itself.
+[[patches.hook]]
+func = "MBStatusItemSprCreate_00109BB8"
+before_vram = 0x800F6064
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_800F76A4_shared_board"
+before_vram = 0x800F7934
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+# - MBStatusAnimCreate and MBStatusAnimKill: their small pictures made after the items' own and freed with them; and the
+#   two places that set an item's small picture, a2 from the table by v0.
+[[patches.hook]]
+func = "MBStatusAnimCreate_00107DB0"
+before_vram = 0x800F432C
+text = "{ void party_item_sprites_make(uint8_t*, recomp_context*); party_item_sprites_make(rdram, ctx); }"
+
+[[patches.hook]]
+func = "MBStatusAnimKill_00107F68"
+before_vram = 0x800F4348
+text = "{ void party_item_sprites_kill(uint8_t*, recomp_context*); party_item_sprites_kill(rdram, ctx); }"
+
+[[patches.hook]]
+func = "MBStatusMain_00107020"
+before_vram = 0x800F3590
+text = "{ if ((int32_t)ctx->r2 >= 80) { void party_item_sprite(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = S32((int32_t)ctx->r2 / 2); party_item_sprite(rdram, &asked); ctx->r6 = asked.r2; } }"
+
+[[patches.hook]]
+func = "MBStatusItemIconSprCreate_00107C14"
+before_vram = 0x800F40B4
+text = "{ if ((int32_t)ctx->r2 >= 80) { void party_item_sprite(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = S32((int32_t)ctx->r2 / 2); party_item_sprite(rdram, &asked); ctx->r6 = asked.r2; } }"
+
+# - MBItemSel calls the item's function, v0 from the table by at (0x80100000 and the item by 4).
+[[patches.hook]]
+func = "MBItemSel_000F73AC"
+before_vram = 0x800E3CBC
+text = "{ if ((uint32_t)ctx->r1 >= 0x801000A0) { void party_item_use_address(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_use_address(rdram, &asked); ctx->r2 = asked.r2; } }"
+
+# - A rare item's name, a2 from the table by v1, for the words that tell of it.
+[[patches.hook]]
+func = "func_800F76A4_shared_board"
+before_vram = 0x800F7A60
+text = "{ if ((int32_t)ctx->r3 >= 160) { void party_item_name(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = S32((int32_t)ctx->r3 / 4); party_item_name(rdram, &asked); ctx->r6 = asked.r2; } }"
+
+# - The Dash Mushroom's and the Custom Dice Block's roll, v0 once the dice are done.
+[[patches.hook]]
+func = "MBMain_0011069C"
+before_vram = 0x800FD178
+text = "{ void party_items_roll(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r2; party_items_roll(rdram, &asked); ctx->r2 = asked.r2; }"
+
+# - The Super Warp Block's player, in place of the one a Warp Block draws.
+[[patches.hook]]
+func = "func_800EF0D8_shared_board"
+before_vram = 0x800EF0D8
+text = "{ void party_warp_target(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_warp_target(rdram, &asked); if ((int32_t)asked.r2 >= 0) { ctx->r2 = asked.r2; return; } }"
+
+# The party items in Toad's shop, in each board's copy of the event:
+# - A player coming in, then the stock, once its row is picked (s6 the shop, s3 the row), and the list's message (a1).
+# - The prices, read by item past the end of their table: the address becomes one with the item's.
+# - The large picture of what was bought, as where the game reads the others.
+# - What a COM player takes, at the start of its own choice.
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010B65C
+text = "{ void party_shop_visit(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_visit(rdram, &asked); }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010BCC0
+text = "{ void party_shop_stock(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = (gpr)(int32_t)0x8011E0A0u; asked.r5 = ctx->r22; asked.r6 = ctx->r19; party_shop_stock(rdram, &asked); }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010BE5C
+text = "{ void party_shop_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_message(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010BDA4
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r4; party_shop_price_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010BF30
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010BF50
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010C00C
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010C3C0
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8011CE94_ChillyWaters"
+before_vram = 0x8011CE94
+text = "{ void party_shop_com(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_com(rdram, &asked); if (asked.r2 != 0) { ctx->r2 = asked.r2; return; } }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010B1C8
+text = "{ void party_shop_visit(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_visit(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010B828
+text = "{ void party_shop_stock(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = (gpr)(int32_t)0x8011D45Cu; asked.r5 = ctx->r22; asked.r6 = ctx->r19; party_shop_stock(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010B9C4
+text = "{ void party_shop_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_message(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010B90C
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r4; party_shop_price_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010BA98
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010BAB8
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010BB74
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010BF28
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8011C274_w02"
+before_vram = 0x8011C274
+text = "{ void party_shop_com(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_com(rdram, &asked); if (asked.r2 != 0) { ctx->r2 = asked.r2; return; } }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010B734
+text = "{ void party_shop_visit(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_visit(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010BD98
+text = "{ void party_shop_stock(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = (gpr)(int32_t)0x8011CF98u; asked.r5 = ctx->r22; asked.r6 = ctx->r19; party_shop_stock(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010BF34
+text = "{ void party_shop_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_message(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010BE7C
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r4; party_shop_price_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010C008
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010C028
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010C0E4
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010C498
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8011BD24_w03"
+before_vram = 0x8011BD24
+text = "{ void party_shop_com(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_com(rdram, &asked); if (asked.r2 != 0) { ctx->r2 = asked.r2; return; } }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010B1FC
+text = "{ void party_shop_visit(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_visit(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010B860
+text = "{ void party_shop_stock(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = (gpr)(int32_t)0x8011C550u; asked.r5 = ctx->r22; asked.r6 = ctx->r19; party_shop_stock(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010B9FC
+text = "{ void party_shop_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_message(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010B944
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r4; party_shop_price_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010BAD0
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010BAF0
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010BBAC
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010BF60
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8011B350_w04"
+before_vram = 0x8011B350
+text = "{ void party_shop_com(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_com(rdram, &asked); if (asked.r2 != 0) { ctx->r2 = asked.r2; return; } }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010AC0C
+text = "{ void party_shop_visit(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_visit(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B26C
+text = "{ void party_shop_stock(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = (gpr)(int32_t)0x8011EA00u; asked.r5 = ctx->r22; asked.r6 = ctx->r19; party_shop_stock(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B408
+text = "{ void party_shop_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_message(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B350
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r4; party_shop_price_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B4DC
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B4FC
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B5B8
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B96C
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8011CC50_w05"
+before_vram = 0x8011CC50
+text = "{ void party_shop_com(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_com(rdram, &asked); if (asked.r2 != 0) { ctx->r2 = asked.r2; return; } }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010C9EC
+text = "{ void party_shop_visit(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_visit(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D050
+text = "{ void party_shop_stock(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = (gpr)(int32_t)0x8011C790u; asked.r5 = ctx->r22; asked.r6 = ctx->r19; party_shop_stock(rdram, &asked); }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D1EC
+text = "{ void party_shop_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_message(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D134
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r4; party_shop_price_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D2C0
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D2E0
+text = "{ void party_shop_price_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; party_shop_price_word(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D39C
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D750
+text = "{ void party_item_file_word(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_item_file_word(rdram, &asked); ctx->r4 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8011B188_w06"
+before_vram = 0x8011B188
+text = "{ void party_shop_com(uint8_t*, recomp_context*); recomp_context asked = *ctx; party_shop_com(rdram, &asked); if (asked.r2 != 0) { ctx->r2 = asked.r2; return; } }"
 
 # Mode Rules (src/game/skips.cpp). The castle's lifts (func_8010CD00_modesel) ask "Want to hear the rules?" (0x3109 for
 # Battle Royal, 0x310A for Duel) with the answer in v1: a hook before each question goes where "No" does, so a game that

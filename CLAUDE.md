@@ -25,6 +25,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   `CMakeLists.txt` apply its `patches/` to the other three.
 - `docs/processes.md`: what is this game's in the engine's process scheduler, whose code and how it runs on threads
   are `lib/mario-party-engine`'s. `docs/web.md`: the web page.
+- `docs/items.md`: the party items.
 - `docs/minigames.md`: every minigame, how it fills a wide window, how far it has been played and a search for its
   issues. Keep it true: a change to what a minigame draws at the window's sides (`patches/widescreen.c`, its camera, its
   backdrop, a hook in `us.toml`) is played in a 32:9 window from the plan `tools/wide_plan.mjs` prints, and its row
@@ -133,6 +134,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (func_800222B0_main).
 - **Party Extras.** One switch over what this program adds to the party, Off by default (`src/game/party_extras.cpp`):
   what is added next asks its `on()`.
+- **Party items.** Items beside the game's own, on an Items tab of their own under Party Extras: a switch for all of
+  them, Off by default, and one for each (`src/game/party_items.cpp`). `patches/party_items.c` is what they are in the
+  game, and `docs/items.md` what each does, where it is found and how to add one. Their pictures are drawn by
+  `tools/item_icons.py`. An online match goes by its host's.
 - **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
   game has of the character, the game's movements turned to its joints (`retarget.cpp`;
   a model file has one of its own too, which a scene goes back to: a player's is it standing, so one made for a story
