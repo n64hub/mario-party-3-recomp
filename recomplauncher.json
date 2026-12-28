@@ -414,6 +414,30 @@
       }
     },
     {
+      "id": "board_intro",
+      "label": "Board Introduction",
+      "help": "What comes before the first turn of a Battle Royal board. Original: the board's title, the rules, the dice for the order and the star's place. Skip: only the star's place, then the first turn, the players in a random order with their 10 coins. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "board_intro": "\"Original\""
+          }
+        },
+        {
+          "label": "Skip",
+          "set": {
+            "board_intro": "\"Skip\""
+          }
+        }
+      ],
+      "defaults": {
+        "board_intro": "\"Original\""
+      }
+    },
+    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",
