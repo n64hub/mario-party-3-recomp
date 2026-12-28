@@ -21,7 +21,9 @@ Ahead is 1st and 2nd place, behind 3rd and 4th.
 - **Toad's shop.** Its list is the first three of what the game would sell, then two of these. Baby Bowser's shop and his
   item spaces, the item minigames and the hidden blocks are the game's own.
 
-An item switched off isn't found. One already held, in a match saved before, still works.
+An item switched off isn't found. One already held, in a match saved before, still works. An item this version doesn't
+have, in a match saved by another, is gone from its player's hand when the match goes on. Versions before the items came
+don't do that.
 
 ## Online
 

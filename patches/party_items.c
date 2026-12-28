@@ -268,10 +268,34 @@ u32 party_item_file_word(u32 from) {
     return ITEM_FILE_FROM + PARTY_ITEMS_FIRST * 4;
 }
 
+// A saved match can hold an item of another version, one this program doesn't have: its player loses it, and the ones
+// after it move up.
+static void unknown_items_drop(void) {
+    s32 player;
+    s32 i;
+
+    for (player = 0; player < MB_MAX_PLAYERS; player++) {
+        s8* held = GwPlayer[player].itemNo;
+        s32 kept = 0;
+
+        for (i = 0; i < ARRAY_COUNT(GwPlayer->itemNo); i++) {
+            s32 item = held[i];
+
+            if (item != ITEM_NONE && (is_party_item(item) || (item >= 0 && item <= ITEM_WACKY_WATCH))) {
+                held[kept++] = item;
+            }
+        }
+        while (kept < ARRAY_COUNT(GwPlayer->itemNo)) {
+            held[kept++] = ITEM_NONE;
+        }
+    }
+}
+
 // A board's panels are made, at its start and after each minigame. Nothing used waits for a roll then.
 void party_item_sprites_make(void) {
     s32 i;
 
+    unknown_items_drop();
     dash_player = 0;
     custom_player = 0;
     warp_target = 0;
