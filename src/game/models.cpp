@@ -421,6 +421,174 @@ std::vector<uint8_t> mp3::grafted(View model, Stretch stretch, const Graft& graf
     return out;
 }
 
+std::vector<uint8_t> mp3::joined(View model, int joint) {
+    View faces = chunk(model, "FAC1"), points = chunk(model, "VTX1"), list = chunk(model, "OBJ1");
+    std::vector<Part> objects = objects_of(list);
+    const std::vector<uint32_t> starts = faces_of(faces);
+    const std::vector<Joint> joints = read_joints(model);
+    const std::vector<Placed> placed = place(joints);
+    const float scale = get_float(points, 4);
+    const size_t top = find_joint(objects, joint);
+    Bytes same(model.begin(), model.end());
+    if (joint < 0 || top == objects.size() || size_t(joint) >= joints.size() || starts.empty() || scale <= 0) return same;
+
+    // The meshes, by their number: on which joint each is that hangs there.
+    std::map<uint32_t, int> on_joint;
+    std::vector<bool> below(joints.size());
+    uint32_t whole = 0xFFFF; // the one that all become
+    int at = -1;
+    for (const Part& o : objects) {
+        if (o.kind != JOINT || ++at >= int(joints.size())) continue;
+        below[at] = at == joint || (joints[at].parent >= 0 && below[joints[at].parent]);
+        if (!below[at]) continue;
+        for (uint32_t child : on(o)) {
+            for (const Part& mesh : objects) {
+                if (mesh.kind != MESH || mesh.number != child) continue;
+                on_joint.emplace(child, at);
+                if (at == joint && whole == 0xFFFF) whole = child;
+            }
+        }
+    }
+    if (whole == 0xFFFF) return same;
+
+    // The space its points are to be in: that of what it hangs on, from where it is.
+    Placed space = Graft().mesh;
+    if (joints[joint].parent >= 0) space = placed[joints[joint].parent];
+    space.at = placed[joint].at;
+    auto turned = [](const Vec& v, const Placed& by, bool back) {
+        Vec r{};
+        for (int j = 0; j < 3; j++) {
+            for (int k = 0; k < 3; k++) r[j] += v[k] * (back ? by.turn[j][k] : by.turn[k][j]);
+        }
+        return r;
+    };
+
+    // The others' faces, then its, then two with their corners at one point for the meshes that are empty now.
+    Bytes new_faces(faces.begin(), faces.begin() + starts[0]), new_points(points.begin(), points.end());
+    uint32_t count = 0, point_count = get16(points, 0);
+    auto put_face = [&](uint32_t i) {
+        const size_t start = new_faces.size(), corners = corners_of(get8(faces, starts[i]));
+        new_faces.insert(new_faces.end(), faces.begin() + starts[i],
+            faces.begin() + std::min(faces.size(), starts[i] + (corners ? 6 + CORNER * corners : 12)));
+        count++;
+        return start;
+    };
+    auto range = [&](const Part& mesh) {
+        const uint32_t first = std::min<uint32_t>(get16(mesh.bytes, 6), uint32_t(starts.size()));
+        return std::pair(first, std::min<uint32_t>(first + get16(mesh.bytes, 8), uint32_t(starts.size())));
+    };
+    for (Part& o : objects) {
+        if (o.kind != MESH || on_joint.count(o.number)) continue;
+        const auto [first, end] = range(o);
+        set16(o.bytes, 6, count);
+        for (uint32_t i = first; i < end; i++) put_face(i);
+    }
+    const uint32_t its = count;
+    const size_t first_of_its = new_faces.size();
+    std::map<std::pair<int, uint32_t>, uint32_t> point_of; // by its joint and its number
+    for (const Part& o : objects) {
+        if (o.kind != MESH || !on_joint.count(o.number)) continue;
+        const int from = on_joint[o.number];
+        const auto [first, end] = range(o);
+        for (uint32_t i = first; i < end; i++) {
+            const size_t start = put_face(i);
+            for (uint32_t k = 0; k < corners_of(get8(new_faces, start)); k++) {
+                const size_t corner = start + 1 + CORNER * k;
+                const uint32_t number = get16(new_faces, corner);
+                auto [it, added] = point_of.try_emplace({from, number}, point_count);
+                if (added) {
+                    const size_t p = 8 + 9 * size_t(number);
+                    Vec v, n;
+                    for (int j = 0; j < 3; j++) {
+                        v[j] = float(int16_t(get16(points, p + 2 * j))) * scale;
+                        n[j] = float(int8_t(get8(points, p + 6 + j)));
+                    }
+                    v = turned(v, placed[from], false);
+                    for (int j = 0; j < 3; j++) v[j] += placed[from].at[j] - space.at[j];
+                    v = turned(v, space, true);
+                    n = turned(turned(n, placed[from], false), space, true);
+                    for (float f : v) {
+                        put16(new_points, uint32_t(std::lround(std::clamp(f / scale, -32767.0f, 32767.0f))));
+                    }
+                    const float length = std::max(1.0f, std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]));
+                    for (float f : n) new_points.push_back(uint8_t(int8_t(std::lround(f * 127 / length))));
+                    point_count++;
+                }
+                set16(new_faces, corner, it->second);
+            }
+        }
+    }
+    const uint32_t nothing = count;
+    if (its == nothing) return same;
+    if (on_joint.size() > 1) {
+        const uint32_t corners = corners_of(new_faces[first_of_its]);
+        Bytes like(new_faces.begin() + first_of_its, new_faces.begin() + first_of_its + (corners ? 6 + CORNER * corners : 12));
+        for (uint32_t k = 1; k < corners; k++) set16(like, 1 + CORNER * k, get16(like, 1));
+        for (int twice = 0; twice < 2; twice++) new_faces.insert(new_faces.end(), like.begin(), like.end());
+        count += 2;
+    }
+    set16(new_faces, 0, count);
+    set16(new_points, 0, point_count);
+
+    for (Part& o : objects) {
+        if (o.kind != MESH || !on_joint.count(o.number)) continue;
+        set16(o.bytes, 6, o.number == whole ? its : nothing);
+        set16(o.bytes, 8, o.number == whole ? nothing - its : 2);
+    }
+    // Where it is stays; how it is turned and how big is in its points now.
+    Bytes& own = objects[top].bytes;
+    const size_t turn = 7 + 2 * size_t(get16(own, 5)) + 12;
+    if (turn + 24 > own.size()) return same;
+    Bytes still;
+    for (float f : {0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f}) put_float(still, f);
+    std::copy(still.begin(), still.end(), own.begin() + turn);
+    Bytes all(list.begin(), list.begin() + 4);
+    for (const Part& o : objects) all.insert(all.end(), o.bytes.begin(), o.bytes.end());
+    return with_chunks(model, {{"OBJ1", all}, {"FAC1", new_faces}, {"VTX1", new_points}});
+}
+
+namespace {
+    // The number of the first mesh on a joint, which is its name's. None: past all of them.
+    uint32_t mesh_on(View model, int joint) {
+        const std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
+        const size_t at = find_joint(objects, joint);
+        if (joint < 0 || at == objects.size()) return 0xFFFF;
+        for (uint32_t child : on(objects[at])) {
+            for (const Part& o : objects) {
+                if (o.kind == MESH && o.number == child) return child;
+            }
+        }
+        return 0xFFFF;
+    }
+    // Where a name's letters are in the names.
+    std::pair<size_t, size_t> letters_of(View names, uint32_t number) {
+        const size_t count = get16(names, 0);
+        if (number >= count) return {0, 0};
+        size_t at = 2 + count;
+        for (size_t i = 0; i < number; i++) at += get8(names, 2 + i);
+        const size_t length = get8(names, 2 + number);
+        return at + length > names.size() ? std::pair<size_t, size_t>{0, 0} : std::pair(at, length);
+    }
+}
+
+std::string mp3::mesh_name(View model, int joint) {
+    View names = chunk(model, "STRG");
+    const auto [at, length] = letters_of(names, mesh_on(model, joint));
+    return std::string(names.begin() + at, names.begin() + at + length);
+}
+
+std::vector<uint8_t> mp3::with_mesh_name(View model, int joint, std::string_view name) {
+    View names = chunk(model, "STRG");
+    const uint32_t number = mesh_on(model, joint);
+    const auto [at, length] = letters_of(names, number);
+    if (length == 0 || name.empty() || name.size() > 255) return Bytes(model.begin(), model.end());
+    Bytes changed(names.begin(), names.begin() + at);
+    changed[2 + number] = uint8_t(name.size());
+    changed.insert(changed.end(), name.begin(), name.end());
+    changed.insert(changed.end(), names.begin() + at + length, names.end());
+    return with_chunks(model, {{"STRG", changed}});
+}
+
 std::vector<uint8_t> mp3::scaled(View model, float size) {
     View list = chunk(model, "OBJ1"), points = chunk(model, "VTX1");
     std::vector<Part> objects = objects_of(list);

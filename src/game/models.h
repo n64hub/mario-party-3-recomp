@@ -4,6 +4,8 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #include "pictures.h"
@@ -16,6 +18,12 @@ namespace mp3 {
     std::vector<uint8_t> with_hook(std::span<const uint8_t> model, int hand, const std::array<float, 3>& at);
     // With nothing to see of what hangs on a joint itself.
     std::vector<uint8_t> without(std::span<const uint8_t> model, int joint);
+
+    // With all that hangs on a joint and on those below it as one mesh, of that joint, which is then not turned itself.
+    std::vector<uint8_t> joined(std::span<const uint8_t> model, int joint);
+    // The name of the first mesh on a joint, and the model with that one's another.
+    std::string mesh_name(std::span<const uint8_t> model, int joint);
+    std::vector<uint8_t> with_mesh_name(std::span<const uint8_t> model, int joint, std::string_view name);
 
     // As many times as big.
     std::vector<uint8_t> scaled(std::span<const uint8_t> model, float size);

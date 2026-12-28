@@ -182,6 +182,7 @@ namespace {
         for (int joint : c.hidden) model = mp3::without(model, joint);
         if (c.hand >= 0) model = mp3::with_hook(model, c.hand, c.hook);
         if (c.size != 1) model = mp3::scaled(model, c.size);
+        model = mp3::joined(model, c.build.head);
         return c.dye ? mp3::dyed(model, c.dye) : model;
     }
 
@@ -329,8 +330,10 @@ namespace {
         if (own && file >= MODEL_HIGH && file <= MODEL_LOW) {
             // The game finds the face's texture by its name, the character's own.
             constexpr std::string_view FACE = "_0_DEF";
-            return mp3::with_name(model, mp3::name_ending(model, FACE),
-                mp3::name_ending(mp3::read_file(rom, dir, file), FACE));
+            const Bytes theirs = mp3::read_file(rom, dir, file);
+            model = mp3::with_name(model, mp3::name_ending(model, FACE), mp3::name_ending(theirs, FACE));
+            // And its head, which it puts on another body: in the Bowser Suit, or in Dizzy Dinghies' boat.
+            return mp3::with_mesh_name(model, c.build.head, mp3::mesh_name(theirs, build_of(chr).head));
         }
         // Its own movements are Mario's; one of a minigame is that of the character it plays as, whose place in it it
         // takes.
