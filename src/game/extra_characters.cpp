@@ -5,6 +5,7 @@
 #include <string>
 
 #include "extra_characters.h"
+#include "extra_parts.h"
 #include "models.h"
 #include "pictures.h"
 #include "retarget.h"
@@ -71,6 +72,8 @@ namespace {
         // it, cut out.
         Place shut, head, whole;
         float size = 1; // times its own, for one much bigger than the players
+        // Whether its model's own movement is it standing, as a player's is, and not one of a scene it was made for.
+        bool stands = true;
     };
     constexpr Place NONE = {0, 0};
     // Toad's face with open and shut eyes, and as he talks.
@@ -88,7 +91,7 @@ namespace {
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256},
             {19, 305}, {53, 6}},
         {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
-            GAME_GUY, {}, NONE, NONE, NONE, 0.63f},
+            GAME_GUY, {}, NONE, NONE, NONE, 0.63f, false},
     };
 
     enum class How {
@@ -186,6 +189,12 @@ namespace {
         return c.dye ? mp3::dyed(model, c.dye) : model;
     }
 
+    // How it stands waiting, for a model with its joints.
+    Bytes waiting(Rom rom, const Character& c, const std::vector<Joint>& joints) {
+        return mp3::retarget(mp3::read_file(rom, OWN[0], 0), mp3::read_joints(mp3::read_file(rom, OWN[0], MODEL_LOW)),
+            HUMAN, joints, c.build);
+    }
+
     // Its head, or all of it as it stands waiting, cut out.
     Picture cut_out(Rom rom, const Character& c, bool head) {
         const Place& from = head ? c.head : c.whole;
@@ -197,11 +206,7 @@ namespace {
         constexpr int SIZE = 64;
         Bytes model = model_of(rom, c);
         std::vector<Joint> joints = mp3::read_joints(model);
-        if (!head) {
-            Bytes waiting = mp3::retarget(mp3::read_file(rom, OWN[0], 0),
-                mp3::read_joints(mp3::read_file(rom, OWN[0], MODEL_LOW)), HUMAN, joints, c.build);
-            joints = mp3::moved(waiting, std::move(joints), 0);
-        }
+        if (!head) joints = mp3::moved(waiting(rom, c, joints), joints, 0);
         return mp3::draw_model(model, joints, head ? c.build.head : -1, SIZE, SIZE);
     }
 
@@ -331,6 +336,7 @@ namespace {
             // The game finds the face's texture by its name, the character's own.
             constexpr std::string_view FACE = "_0_DEF";
             const Bytes theirs = mp3::read_file(rom, dir, file);
+            if (!c.stands) model = mp3::with_own_movement(model, waiting(rom, c, mp3::read_joints(model)));
             model = mp3::with_name(model, mp3::name_ending(model, FACE), mp3::name_ending(theirs, FACE));
             // And its head, which it puts on another body: in the Bowser Suit, or in Dizzy Dinghies' boat.
             return mp3::with_mesh_name(model, c.build.head, mp3::mesh_name(theirs, build_of(chr).head));
@@ -491,6 +497,26 @@ const char* mp3_extra::name(int extra) {
 
 const char* mp3_extra::description(int extra) {
     return CHARACTER[extra].description;
+}
+
+mp3_extra::Body mp3_extra::body(Rom rom, int extra) {
+    return {model_of(rom, CHARACTER[extra]), CHARACTER[extra].build};
+}
+
+const Build& mp3_extra::mario_build() {
+    return HUMAN;
+}
+
+std::vector<uint8_t> mp3_extra::face(Rom rom, int extra, bool talks) {
+    return face_file(rom, CHARACTER[extra], talks);
+}
+
+Picture mp3_extra::portrait(Rom rom, int extra, bool head) {
+    return cut_out(rom, CHARACTER[extra], head);
+}
+
+void mp3_extra::write(Rom rom, Picture& p, Box box, const std::string& words) {
+    ::write(rom, p, box, upper(words));
 }
 
 bool mp3_extra::shows(int chr, uint32_t dir, uint32_t file) {

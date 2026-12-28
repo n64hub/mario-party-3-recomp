@@ -38,6 +38,10 @@ namespace mp3 {
     std::vector<uint8_t> retarget(std::span<const uint8_t> motion, const std::vector<Joint>& from, const Build& from_build,
         const std::vector<Joint>& to, const Build& to_build);
 
+    // The model file with `motion`, a movement file of its joints, as its own movement: the one it goes back to when a scene
+    // has no other for it. As it was when either is not one.
+    std::vector<uint8_t> with_own_movement(std::span<const uint8_t> model, std::span<const uint8_t> motion);
+
     // The joints as they are at a time of a movement of theirs.
     std::vector<Joint> moved(std::span<const uint8_t> motion, std::vector<Joint> joints, float at);
     // Where each joint is and how it is turned in the model's own space: a point of its is a row, times turn, plus at.

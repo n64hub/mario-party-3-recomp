@@ -13,9 +13,9 @@
 // - faces/DIR/FILE/FRAME: its face in a sheet of every character's faces, RGBA5551, and .../sheet, the game's own sheet.
 //
 // With Party Extras On (src/game/party_extras.cpp), every folder is read when the game starts (mp3_mods_boot) and ready
-// from its second frame (mp3_character_mods::frame), and none plays until a player picks it: on the character select, R
-// changes the character under the cursor to its next skin and L back (patches/skins.c). skin_of has the one each character
-// wears, -1 for the game's own. Changing it:
+// from its second frame (mp3_character_mods::frame), and none plays until a player picks it: on the character select, Z
+// changes the character under the cursor to its next skin (patches/skins.c), after the colours it has (Looks). skin_of has
+// the one each character wears, -1 for the game's own. Changing it:
 // - puts the game's file and main's memory back as they were, then writes the changes of the skins worn. An overlay's
 //   data and a voice are read from there when they are needed, so they follow;
 // - gives the files, text groups and face sheets of the skins worn. Each is at a place of its own past the game's file's
@@ -48,6 +48,7 @@
 #include "extra_characters.h"
 #include "party_extras.h"
 #include "rom_files.h"
+#include "select_labels.h"
 #ifndef __EMSCRIPTEN__
 #include "../../lib/mario-party-engine/src/netplay/engine_native.h"
 #endif
@@ -105,6 +106,8 @@ namespace {
     std::map<std::pair<int, int>, mp3_extra::Plays> parties;
     std::array<int, 4> look_of{}; // on the character select, which of its characters each extra square is
     int portrait_of = -1; // the extra character whose portrait the character select is reading
+    uint32_t label_place = 0; // the label the character select is reading in place of a picture, 0 for none
+    mp3_character_mods::Looks looks{}; // a program's own, none without one
     Records original; // the game's own bytes, where the skins worn have written
     Records sign_original; // the same, where the extra characters' names have
     // What the skins worn give together, and the places already made of them, by what they were made from.
@@ -522,6 +525,19 @@ namespace {
         return square < 0 || square >= square_count() ? -1 : mp3_extra::squares()[square][look_of[square]];
     }
 
+    // The character's outfits and colours to choose from beside its usual ones. One in a skin wears no outfit over it.
+    int outfits(int chr) {
+        return looks.outfits && skin_of[chr] < 0 ? looks.outfits(chr) : 0;
+    }
+    int colours(int chr) {
+        return looks.colours ? looks.colours(chr) : 0;
+    }
+
+    // The outfits to choose from for the whole party.
+    int party_outfits() {
+        return looks.party_outfits ? looks.party_outfits() : 0;
+    }
+
     // text into the game's memory at to, at most room bytes with the zero that ends it.
     void put_text(uint8_t* rdram, gpr to, const std::string& s, size_t room) {
         size_t n = std::min(s.size(), room - 1);
@@ -544,6 +560,7 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     extra_of = NO_EXTRAS;
     look_of = {};
     portrait_of = -1;
+    label_place = 0;
     active = false;
     frames = 0;
     if (started || !mp3_party_extras::characters()) return;
@@ -553,7 +570,7 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     for (const auto& entry : std::filesystem::directory_iterator(recomp::get_config_path() / "character_mods", ec)) {
         if (entry.is_directory(ec)) folders.push_back(entry.path());
     }
-    std::sort(folders.begin(), folders.end()); // the order R goes through them
+    std::sort(folders.begin(), folders.end()); // the order Z goes through them
     for (const std::filesystem::path& folder : folders) {
         if (base.empty()) base = read_records(folder / "base.bin"); // the same for each character of a pack
         load(folder);
@@ -581,26 +598,111 @@ mp3_extra::Plays mp3_character_mods::extras() {
     return active ? extra_of : NO_EXTRAS;
 }
 
-// Whether skins can be picked, for us.toml's hooks and patches/skins.c.
-extern "C" int mp3_skins_on() {
-    return active ? 1 : 0;
+void mp3_character_mods::set_looks(const Looks& given) {
+    looks = given;
 }
 
-// s32 mp3_skin_step(s32 chr, s32 step): the character's next skin (step 1) or the one before (-1), after the last the
-// game's own; 1 when it changed.
-extern "C" void mp3_skin_step(uint8_t* rdram, recomp_context* ctx) {
-    int chr = int(ctx->r4) & 7, step = int(ctx->r5) < 0 ? -1 : 1;
-    std::vector<int> choices = {-1};
-    for (size_t s = 0; s < skins.size(); s++) {
-        if (skins[s].chr == chr) choices.push_back(int(s));
+// Whether there is anything to choose on the character select, for us.toml's hooks and patches/skins.c.
+extern "C" int mp3_skins_on() {
+    if (active || party_outfits() > 0) return 1;
+    for (int chr = 0; chr < 8; chr++) {
+        if (outfits(chr) > 0 || colours(chr) > 0) return 1;
     }
-    ctx->r2 = active && choices.size() > 1;
-    if (ctx->r2) {
-        size_t at = std::find(choices.begin(), choices.end(), skin_of[chr]) - choices.begin();
-        skin_of[chr] = choices[(at + choices.size() + step) % choices.size()];
-        wear(rdram);
-        save_worn();
+    return 0;
+}
+
+// s32 mp3_looks(s32 chr, s32 colours): how many outfits the character has beside its usual one, or colours and skins.
+extern "C" void mp3_looks(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    int chr = int(ctx->r4) & 7;
+    if (ctx->r5 == 0) {
+        ctx->r2 = outfits(chr);
+        return;
     }
+    ctx->r2 = colours(chr) +
+        (active ? int(std::count_if(skins.begin(), skins.end(), [&](const Skin& s) { return s.chr == chr; })) : 0);
+}
+
+// s32 mp3_outfit_step(s32 chr, s32 step): the character's next outfit (step 1) or the one before (-1), after the last its
+// usual one; 1 when it changed.
+extern "C" void mp3_outfit_step(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    int chr = int(ctx->r4) & 7, step = int(ctx->r5) < 0 ? -1 : 1, count = outfits(chr) + 1;
+    ctx->r2 = count > 1;
+    if (count > 1) looks.wear(chr, (looks.outfit(chr) + count + step) % count);
+}
+
+// s32 mp3_board_outfit(s32 step): the outfit the whole party wears, after `step` of them further, from 0, -1 for none and
+// -2 when there is none to choose. After the last comes none.
+extern "C" void mp3_board_outfit(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    const int step = int(ctx->r4), count = party_outfits() + 1;
+    ctx->r2 = gpr(int64_t(-2));
+    if (count < 2) return;
+    if (step) looks.party_wear((looks.party_outfit() + step) % count);
+    ctx->r2 = gpr(int64_t(looks.party_outfit() - 1));
+}
+
+// s32 mp3_color_step(s32 chr): the character's next colour, after the last of them its skins, and then its usual one; 1
+// when it changed.
+extern "C" void mp3_color_step(uint8_t* rdram, recomp_context* ctx) {
+    int chr = int(ctx->r4) & 7, count = colours(chr);
+    std::vector<std::pair<int, int>> choices; // colour, skin
+    for (int c = 0; c <= count; c++) choices.emplace_back(c, -1);
+    for (size_t s = 0; active && s < skins.size(); s++) {
+        if (skins[s].chr == chr) choices.emplace_back(0, int(s));
+    }
+    ctx->r2 = choices.size() > 1;
+    if (choices.size() < 2) return;
+    const int before = skin_of[chr];
+    size_t at = std::find(choices.begin(), choices.end(), std::pair(before < 0 && count ? looks.colour(chr) : 0, before)) -
+        choices.begin();
+    const auto [colour, skin] = choices[(at + 1) % choices.size()];
+    if (count) looks.paint(chr, colour);
+    if (skin == before) return;
+    skin_of[chr] = skin;
+    wear(rdram);
+    save_worn();
+}
+
+// s32 mp3_label(s32 kind, s32 chr): the next picture the game reads is one of the character select's labels, until this is
+// told -1. 0 is the arrow with L, 1 with R, 2 the Z button, 3 the character's outfit, 4 only that outfit's name. From 5 on
+// the pieces of the box for the party's outfit, in the order of patches/board_outfits.c; its name's picture is as wide for
+// each of them. Gives how wide it is in its own pixels, 0 when there is none.
+extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    static std::map<std::string, std::pair<uint32_t, int>> labels; // place and width
+    const int kind = int(ctx->r4), chr = int(ctx->r5) & 7;
+    label_place = 0;
+    ctx->r2 = 0;
+    enum { ARROW_L, ARROW_R, Z, OUTFIT, OUTFIT_NAME, LEFT, MIDDLE, RIGHT, START, TITLE, BACK, ON, PARTY_NAME, KINDS };
+    const bool own = kind == OUTFIT || kind == OUTFIT_NAME;
+    if (kind < 0 || kind >= KINDS || (own && outfits(chr) <= 0) || (kind >= LEFT && party_outfits() <= 0)) return;
+    std::string name = own ? looks.outfit_name(chr, looks.outfit(chr)) : "", key = std::to_string(kind);
+    std::vector<std::string> names;
+    if (kind == PARTY_NAME) {
+        name = looks.party_outfit_name(std::max(1, looks.party_outfit()));
+        for (int i = 1; i <= party_outfits(); i++) key += names.emplace_back(looks.party_outfit_name(i)) + "/";
+    }
+    auto [it, isnew] = labels.try_emplace(key + name);
+    if (isnew) {
+        std::span<const uint8_t> rom = recomp::get_rom();
+        mp3::Label l;
+        switch (kind) {
+            case ARROW_L: case ARROW_R: l = mp3::arrow_label(rom, kind == ARROW_R, true); break;
+            case BACK: case ON: l = mp3::arrow_label(rom, kind == ON, false); break;
+            case Z: l = mp3::button_label(rom, mp3::Button::Z); break;
+            case START: l = mp3::button_label(rom, mp3::Button::Start); break;
+            case LEFT: l = mp3::frame_label(rom, mp3::Part::Left); break;
+            case MIDDLE: l = mp3::frame_label(rom, mp3::Part::Middle); break;
+            case RIGHT: l = mp3::frame_label(rom, mp3::Part::Right); break;
+            case TITLE: l = mp3::words_label(rom, "Board Outfits:", ""); break;
+            default: l = mp3::words_label(rom, kind == OUTFIT ? "Outfit: " : "", name, names); break;
+        }
+        if (!l.file.empty()) it->second = {add_piece(std::move(l.file)), l.width};
+    }
+    label_place = it->second.first;
+    ctx->r2 = it->second.second;
 }
 
 // void mp3_skins_reset(void): every character as the game has it, for a new match's character select.
@@ -614,15 +716,16 @@ extern "C" void mp3_skins_reset(uint8_t* rdram, recomp_context* ctx) {
     save_worn();
 }
 
-// s32 mp3_skin_name(s32 chr, char* name, char* description): how many skins the character has. The one it wears, by its
-// name (24 bytes) and description (80), both empty for the game's own.
+// s32 mp3_skin_name(s32 chr, char* name, char* description): whether the character wears a skin, and that one's name (24
+// bytes) and description (80).
 extern "C" void mp3_skin_name(uint8_t* rdram, recomp_context* ctx) {
     int chr = int(ctx->r4) & 7, s = skin_of[chr];
     gpr description = ctx->r6;
     const Skin* k = s < 0 ? nullptr : &skins[s];
-    if (ctx->r5) put_text(rdram, ctx->r5, k ? k->name : "", 24);
-    if (description) put_text(rdram, description, k ? k->description : "", 80);
-    ctx->r2 = !active ? 0 : std::count_if(skins.begin(), skins.end(), [&](const Skin& skin) { return skin.chr == chr; });
+    ctx->r2 = active && k;
+    if (!ctx->r2) return;
+    if (ctx->r5) put_text(rdram, ctx->r5, k->name, 24);
+    if (description) put_text(rdram, description, k->description, 80);
 }
 
 // s32 mp3_extras(void): how many extra squares a party's character select has.
@@ -650,15 +753,14 @@ extern "C" void mp3_extra_name(uint8_t* rdram, recomp_context* ctx) {
     if (description) put_text(rdram, description, mp3_extra::description(extra), 80);
 }
 
-// s32 mp3_extra_step(s32 square, s32 step): the extra square's next character (step 1) or the one before (-1); 1 when it
-// changed.
+// s32 mp3_extra_step(s32 square): the extra square's next character; 1 when it changed.
 extern "C" void mp3_extra_step(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    int square = int(ctx->r4), step = int(ctx->r5) < 0 ? -1 : 1;
+    int square = int(ctx->r4);
     ctx->r2 = 0;
     if (!active || extra_at(square) < 0) return;
     int count = int(mp3_extra::squares()[square].size());
-    look_of[square] = (look_of[square] + count + step) % count;
+    look_of[square] = (look_of[square] + 1) % count;
     ctx->r2 = count > 1;
 }
 
@@ -751,7 +853,9 @@ extern "C" void mp3_mod_file(uint8_t* rdram, recomp_context* ctx) {
     uint32_t dir = uint32_t(ctx->r4), file = uint32_t(ctx->r5) & 0xFFFF;
     auto it = files.find(dir << 16 | file);
     uint32_t place = 0;
-    if (active && portrait_of >= 0) {
+    if (label_place != 0) {
+        place = label_place;
+    } else if (active && portrait_of >= 0) {
         mp3_extra::Plays one = NO_EXTRAS;
         one[0] = portrait_of;
         place = extra_file(one, dir, file);

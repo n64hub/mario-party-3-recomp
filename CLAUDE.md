@@ -139,7 +139,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   game, and `docs/items.md` what each does, where it is found and how to add one. Their pictures are drawn by
   `tools/item_icons.py`. An online match goes by its host's.
 - **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
-  game has of the character, the game's movements turned to its joints (`retarget.cpp`), and its head and name in the
+  game has of the character, the game's movements turned to its joints (`retarget.cpp`;
+  a model file has one of its own too, which a scene goes back to: a player's is it standing, so one made for a story
+  scene, `stands = false`, gets that), and its head and name in the
   pictures (`pictures.cpp`). Each has a square on a party's character select (`patches/extra_squares.c`) and then plays as
   one of the eight that nobody picked, whose files, names and pictures become its own. So do its voice lines, as the game
   starts each sound effect (`patches/frame_facts.c` asks `mp3_extra::voice`): the bank has four calls of Toad's and one
@@ -147,10 +149,13 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - **Character mods.** Characters from ROM-patch packs a player installs by hand with `tools/mods/character_pack.py` into
   `character_mods/` beside the saves. `src/game/character_mods.cpp` writes a worn skin's changes into the runtime's ROM
   and main's memory, `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the
-  choice on the character select. Not `mods/`, the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack
-  is. Neither these nor the extra characters are there in an online match.
-- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos and Mode Rules
-  leave out words and scenes, and none changes how fast the game runs. `us.toml`'s hooks leave out the logos and the
-  rules. An online match goes by its host's (the engine's `options`).
+  choice on the character select. Mario Party Trinity offers its outfits there too (`set_looks`): each character's own
+  on L and R, and those for the whole party on Start, in `patches/board_outfits.c`'s box over the panel. Not `mods/`,
+  the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
+  are there in an online match.
+- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules and
+  Board Introduction leave out words and scenes, and none changes how fast the game runs. `us.toml`'s hooks leave out
+  the logos and the rules, and Board Introduction is `patches/skips.c`. An online match goes by its host's (the engine's
+  `options`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.

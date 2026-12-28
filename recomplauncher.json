@@ -353,7 +353,7 @@
     {
       "id": "party_extras",
       "label": "Party Extras",
-      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, and the skips below and the items on the Items tab can be turned on. An online match has the game's own characters, and its host's skips and items. Off: the party as on the console.",
+      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, and the skips below can be turned on. An online match has the game's own characters, and its host's skips. Off: the party as on the console.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -420,6 +420,30 @@
       ],
       "defaults": {
         "mode_rules": "\"Original\""
+      }
+    },
+    {
+      "id": "board_intro",
+      "label": "Board Introduction",
+      "help": "What comes before the first turn of a Battle Royal board. Original: the board's title, the rules, the dice for the order and the star's place. Skip: only the star's place, then the first turn, the players in a random order with their 10 coins. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "board_intro": "\"Original\""
+          }
+        },
+        {
+          "label": "Skip",
+          "set": {
+            "board_intro": "\"Skip\""
+          }
+        }
+      ],
+      "defaults": {
+        "board_intro": "\"Original\""
       }
     },
     {
