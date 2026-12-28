@@ -49,3 +49,4 @@ mp3_extras_play = 0x8F0000AC;
 mp3_extra_step = 0x8F0000B0;
 mp3_sign_names = 0x8F0000B4;
 mp3_extra_voice = 0x8F0000B8;
+mp3_extra_pick = 0x8F0000BC;

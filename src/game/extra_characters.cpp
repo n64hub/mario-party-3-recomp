@@ -585,7 +585,7 @@ mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
         {0x286, Hurt}, // a cry of pain
         {0x28F, Cheer}, // "I'm the best!"
         {0x2AB, Hurt}, // a cry of pain
-        {0x2B4, Glad}, // a laugh
+        {LAUGH, Glad}, // a laugh
         {0x2BD, Cheer}, // a cheer
         {0x2C6, Cheer}, // Story mode won
     };

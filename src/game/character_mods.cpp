@@ -672,6 +672,15 @@ extern "C" void mp3_extra_voice(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = voice.id;
 }
 
+// s32 mp3_extra_pick(s32 square): the sound effect as the character on the extra square is picked, its own laugh where the
+// eight have theirs.
+extern "C" void mp3_extra_pick(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    mp3_extra::Plays picked = NO_EXTRAS;
+    picked[0] = extra_at(int(ctx->r4));
+    ctx->r2 = mp3_extra::voice(picked, mp3_extra::LAUGH + 1).id;
+}
+
 // void mp3_extras_play(u8* characters, s32 cancelled): the four players' characters as picked. One from 8 on is the
 // extra square's, and becomes that of the eight its character plays as, one that nobody has. Four can always be: there
 // are four players, and at most three have others.

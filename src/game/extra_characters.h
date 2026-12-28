@@ -39,6 +39,7 @@ namespace mp3_extra {
         int id, pitch;
     };
     Voice voice(const Plays& plays, int id);
+    constexpr int LAUGH = 0x2B4; // the line said as a character is picked: silence, then the eight's
 }
 
 #endif
