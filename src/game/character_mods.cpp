@@ -29,6 +29,7 @@
 // which move what the game loads after them, and the PCs' memory has to be the same.
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -60,6 +61,7 @@ namespace {
     constexpr gpr SAVE_PLACE = (gpr)(int32_t)0x800A1E81; // which of the cartridge's saves is played
     constexpr gpr PLAYERS_CHARACTER = (gpr)(int32_t)0x800D110B; // the first player's (GwPlayer's chr)
     constexpr int PLAYER_SIZE = 0x38;
+    constexpr uint32_t SIGN_NAMES = 0xA2010; // the table of the eight's names on the signs, in the game's file
 
     struct Piece {
         uint32_t place;
@@ -104,6 +106,7 @@ namespace {
     std::array<int, 4> look_of{}; // on the character select, which of its characters each extra square is
     int portrait_of = -1; // the extra character whose portrait the character select is reading
     Records original; // the game's own bytes, where the skins worn have written
+    Records sign_original; // the same, where the extra characters' names have
     // What the skins worn give together, and the places already made of them, by what they were made from.
     std::map<uint32_t, uint32_t> files;
     std::map<uint64_t, uint32_t> text;
@@ -532,6 +535,7 @@ namespace {
 // the game has them (a program that takes the game back to its boot for an online match still has the last boot's
 // changes in them), then the character mods read from their folders, once a program.
 extern "C" void mp3_mods_boot(uint8_t* rdram) {
+    undo(rdram, sign_original);
     undo(rdram, original);
     undo(rdram, base_original);
     files.clear();
@@ -565,7 +569,8 @@ void mp3_character_mods::frame(uint8_t* rdram) {
 #endif
     if (!mp3_party_extras::on()) return;
     active = true;
-    undo(rdram, original); // still there after a rewind to before this frame
+    undo(rdram, sign_original); // still there after a rewind to before this frame
+    undo(rdram, original);
     undo(rdram, base_original);
     write_records(rdram, base, &base_original); // none of it shows by itself
     load_worn();
@@ -684,14 +689,34 @@ extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
     save_worn();
 }
 
-// us.toml's hook where a party goes on from its save: the extra characters it was started with.
+// void mp3_sign_names(char (*names)[16]): the signs' names of the extra characters, written there and pointed to from the
+// game's table, in capitals. The game's have a space on both sides; one too long for the screen with them has none.
+extern "C" void mp3_sign_names(uint8_t* rdram, recomp_context* ctx) {
+    undo(rdram, sign_original);
+    if (!active) return;
+    Records changes;
+    for (int c = 0; c < 8; c++) {
+        if (extra_of[c] < 0) continue;
+        std::string name = mp3_extra::name(extra_of[c]);
+        for (char& l : name) l = char(std::toupper(static_cast<unsigned char>(l)));
+        if (name.size() < 10) name = " " + name + " ";
+        const gpr at = ctx->r4 + 16 * c;
+        put_text(rdram, at, name, 16);
+        const uint32_t v = uint32_t(at);
+        changes.emplace_back(SIGN_NAMES + 4 * c,
+            std::vector<uint8_t>{uint8_t(v >> 24), uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)});
+    }
+    write_records(rdram, changes, &sign_original);
+}
+
+// us.toml's hooks where the mode select reads a saved party: the extra characters it was started with.
 extern "C" void mp3_extras_continue(uint8_t* rdram) {
     if (!active) return;
     auto it = parties.find(party(rdram, [&](int i) { return MEM_BU(PLAYER_SIZE * i, PLAYERS_CHARACTER); }));
     extra_of = it == parties.end() ? NO_EXTRAS : it->second;
 }
 
-// us.toml's hook as the mode select opens: nobody plays an extra character outside a party.
+// us.toml's hooks in the mode select: nobody plays an extra character outside a party.
 extern "C" void mp3_extras_leave(uint8_t* rdram) {
     (void)rdram;
     extra_of = NO_EXTRAS;

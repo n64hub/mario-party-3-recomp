@@ -68,6 +68,7 @@ namespace {
         // Pictures of it, none (directory 0) for one made from the model: its face with its eyes shut, its head and all of
         // it, cut out.
         Place shut, head, whole;
+        float size = 1; // times its own, for one much bigger than the players
     };
     constexpr Place NONE = {0, 0};
     // Toad's face with open and shut eyes, and as he talks.
@@ -85,7 +86,7 @@ namespace {
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256},
             {19, 305}, {53, 6}},
         {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
-            GAME_GUY, {}, NONE, NONE, NONE},
+            GAME_GUY, {}, NONE, NONE, NONE, 0.63f},
     };
 
     enum class How {
@@ -152,6 +153,7 @@ namespace {
         Bytes model = mp3::read_file(rom, c.model.dir, c.model.file);
         for (int joint : c.hidden) model = mp3::without(model, joint);
         if (c.hand >= 0) model = mp3::with_hook(model, c.hand, c.hook);
+        if (c.size != 1) model = mp3::scaled(model, c.size);
         return c.dye ? mp3::dyed(model, c.dye) : model;
     }
 

@@ -20,9 +20,12 @@ u32 mp3_mod_file(u32 dir, u32 file); // 0: the game's own
 u32 mp3_mod_text(u32 strings, u32 group);
 s32 mp3_mod_size(u32 place);
 void mp3_mod_copy(u32 place, void* dest, s32 len);
+void mp3_sign_names(char (*names)[16]);
 
 extern u32 D_800B1A40_main; // the text's place in the game's file
 extern u32* D_800B1A48_main; // its groups' places
+
+static char sign_names[8][16]; // the extra characters' names for the game's signs, by the character each one plays as
 
 struct TextGroup {
     u32 bytes;
@@ -117,4 +120,9 @@ RECOMP_PATCH void DecodeData(u32 src, void* dest, s32 len, EDecodeType decodeTyp
         default:
             break;
     }
+}
+
+// us.toml's hook as the game makes a sign, "LUIGI WON!" as well: the names it can have on it.
+void signs_name(void) {
+    mp3_sign_names(sign_names);
 }

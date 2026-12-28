@@ -17,6 +17,9 @@ namespace mp3 {
     // With nothing to see of what hangs on a joint itself.
     std::vector<uint8_t> without(std::span<const uint8_t> model, int joint);
 
+    // As many times as big.
+    std::vector<uint8_t> scaled(std::span<const uint8_t> model, float size);
+
     // Every colour of one of these hues (in degrees, `first` to `last`) turned to `to`, as light and as strong.
     struct Dye {
         int first = 0, last = 0, to = 0;

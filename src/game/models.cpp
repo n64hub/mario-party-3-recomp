@@ -217,6 +217,26 @@ std::vector<uint8_t> mp3::without(View model, int joint) {
     return with_chunks(model, {{"FAC1", changed}});
 }
 
+std::vector<uint8_t> mp3::scaled(View model, float size) {
+    View list = chunk(model, "OBJ1"), points = chunk(model, "VTX1");
+    std::vector<Part> objects = objects_of(list);
+    if (objects.empty() || points.size() < 8) return Bytes(model.begin(), model.end());
+    auto grow = [&](Bytes& b, size_t at) {
+        if (at + 4 > b.size()) return;
+        Bytes f;
+        put_float(f, get_float(b, at) * size);
+        std::copy(f.begin(), f.end(), b.begin() + at);
+    };
+    Bytes corners(points.begin(), points.end()); // all of them by one scale
+    grow(corners, 4);
+    Bytes all(list.begin(), list.begin() + 4);
+    for (Part& o : objects) {
+        for (int k = 0; o.kind == JOINT && k < 3; k++) grow(o.bytes, 7 + 2 * size_t(get16(o.bytes, 5)) + 4 * k); // its place
+        all.insert(all.end(), o.bytes.begin(), o.bytes.end());
+    }
+    return with_chunks(model, {{"OBJ1", all}, {"VTX1", corners}});
+}
+
 std::vector<uint8_t> mp3::dyed(View model, const Dye& dye) {
     Bytes out(model.begin(), model.end());
     auto change = [&](size_t at) {
