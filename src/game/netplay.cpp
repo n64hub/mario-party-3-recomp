@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "recomp.h"
+#include "character_mods.h"
 #include "marioparty3.h"
 #include "party_items.h"
 #include "skips.h"
@@ -544,6 +545,7 @@ void marioparty::init_netplay() {
 extern "C" void mp3_netplay_noise_mask(uint8_t* rdram, recomp_context* ctx) {
     log_overlay(rdram);
     frame_mask = uint32_t(ctx->r4);
+    mp3_character_mods::frame(rdram);
 }
 
 // u32 mp3_netplay_facts_age(void): how many frames back the facts mp_netplay_flush just gave were taken (the engine's

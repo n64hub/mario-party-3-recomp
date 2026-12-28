@@ -309,6 +309,12 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/camera_list.cpp
     ${CMAKE_SOURCE_DIR}/src/game/rules_book.cpp
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/character_mods.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/extra_characters.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/models.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/pictures.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/retarget.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/rom_files.cpp
     ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
     ${CMAKE_SOURCE_DIR}/src/game/online_room.cpp
     ${CMAKE_SOURCE_DIR}/src/game/party_extras.cpp

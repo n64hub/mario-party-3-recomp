@@ -353,7 +353,7 @@
     {
       "id": "party_extras",
       "label": "Party Extras",
-      "help": "What this program adds to the party, in one switch. On: the skips below, and the items on the Items tab, can be turned on. An online match goes by its host's. Off: the party as on the console.",
+      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, and the skips below and the items on the Items tab can be turned on. An online match has the game's own characters, and its host's skips and items. Off: the party as on the console.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -396,6 +396,30 @@
       ],
       "defaults": {
         "startup_logos": "\"Original\""
+      }
+    },
+    {
+      "id": "mode_rules",
+      "label": "Mode Rules",
+      "help": "Whether you are asked to hear the rules on the way into a mode. Original: you are asked first, and the guide introduces the setup. Skip: Battle Royal, Duel and the Mini-Game Room start as soon as you pick them, and Random Battle and Game Guy's Room once you say you want to play. The setup opens with how many will play. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "mode_rules": "\"Original\""
+          }
+        },
+        {
+          "label": "Skip",
+          "set": {
+            "mode_rules": "\"Skip\""
+          }
+        }
+      ],
+      "defaults": {
+        "mode_rules": "\"Original\""
       }
     },
     {

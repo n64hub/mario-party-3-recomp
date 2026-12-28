@@ -1906,6 +1906,8 @@ section minigames3D
 # Recorded by tools/record_shaders.sh --add at main 45e9db7, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
 00553038 00088c3f fc127e24 fffff3f9 0c42cc0e
 00553038 00088c3f fc127e24 fffff3f9 0802cc0e
+# Missed by plays of firefox main a40736f.
+00504240 00000cff fcffffff fffcfa7d 0ccb540a
 section minigames43
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c

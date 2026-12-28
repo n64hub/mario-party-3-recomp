@@ -95,10 +95,11 @@ A gamepad, or the keyboard. The defaults, each of which can be changed in the me
 | Save State    | none                               | F5           |
 | Load State    | none                               | F7           |
 
-Fast-Forward, no button of the N64's, plays the game three times as fast for as long as it is held, its sound too: for
-the computer players' turns, or an event seen many times. Any player can hold it. It does nothing in online play. Two
-options on the General tab change it: Fast-Forward Speed, 2x to 5x, and Fast-Forward Button, whose Toggle turns it on at
-one press and off at the next.
+Fast-Forward, no button of the N64's, plays the game three times as fast for as long as it is held, its music and sounds
+at their normal speed: for the computer players' turns, or an event seen many times. Any player can hold it. It does
+nothing in online play. Three options on the General tab change it: Fast-Forward Speed, 2x to 5x, Fast-Forward Volume,
+how loud it is meanwhile (0% is silent), and Fast-Forward Button, whose Toggle turns it on at one press and off at the
+next.
 
 Rewind, Save State and Load State work once Rewind and Save States is turned on (General tab; off by default, and it
 takes effect the next time the game starts). Hold Rewind to go back through the last minutes. Save State keeps one
@@ -123,15 +124,21 @@ Party recomps. Each is Original by default, which plays as the console does:
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 
+**Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, from the next
+start, a party's character select has a third row: Toad, Baby Bowser and Game Guy, made from what your own copy of the
+game has of them. L and R change Toad to Battle T, and Baby Bowser's green to red or blue. An extra character takes the
+place of one that nobody in the party plays, and speaks with that one's voice. Characters that other people made can be
+added by hand, as skins picked with L and R ([docs/character_mods.md](docs/character_mods.md)); none comes with this
+program. An online match has the game's own characters.
+
+On, it also shows its other options below it, each Original until you turn it on: **Startup Logos** and
+**Mode Rules**. It also opens the **Items** tab, where **Party Items**, Off until you turn it on too, adds five items
+to a Battle Royal's item spaces and Toad's shop: the Dash Mushroom, the Gold Flower, the Warp Pipe, the Super Warp Block
+and the Custom Dice Block ([what each does](docs/items.md)). An online match goes by its host's.
+
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and
 most 3D models, smoothed.
-
-**Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, it shows its
-options, each Original until you turn it on: **Startup Logos**. It also opens the **Items** tab, where **Party Items**,
-Off until you turn it on too, adds five items to a Battle Royal's item spaces and Toad's shop: the Dash Mushroom, the
-Gold Flower, the Warp Pipe, the Super Warp Block and the Custom Dice Block ([what each does](docs/items.md)). An online
-match goes by its host's.
 
 ## Mods
 
