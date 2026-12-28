@@ -626,7 +626,7 @@ std::vector<uint8_t> mp3::scaled(View model, float size) {
         size_t at = c.at + 5;
         for (uint32_t track = get8(out, c.at + 2); track > 0 && at + 12 <= c.at + c.size; track--) {
             const uint32_t kind = get8(out, at + 3);
-            const float by = kind == TRACK_MOVE ? (root ? given : size) : kind == TRACK_SCALE && root ? 1 / own : 1;
+            const float by = kind == MOVE ? (root ? given : size) : kind == SCALE && root ? 1 / own : 1;
             const uint32_t keys = get8(out, at + 11), length = get16(out, at) - 10;
             for (size_t key = at + 12; keys > 0 && key < at + 12 + length; key += length / keys) {
                 for (uint32_t value = 2; value + 4 <= length / keys; value += 4) times(out, key + value, by);
