@@ -28,10 +28,13 @@
 // An online match has the game's own characters. A skin can't be on one PC alone: its files have sizes of their own,
 // which move what the game loads after them, and the PCs' memory has to be the same.
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -39,6 +42,7 @@
 #include "librecomp/game.hpp"
 #include "librecomp/config.hpp"
 #include "recompui/config.h"
+#include "../../lib/mario-party-engine/src/rewind_keep.h"
 #include "character_mods.h"
 #include "party_extras.h"
 #ifndef __EMSCRIPTEN__
@@ -166,9 +170,16 @@ namespace {
         std::vector<std::pair<uint32_t, std::filesystem::path>> out;
         std::error_code ec;
         for (const auto& entry : std::filesystem::directory_iterator(folder, ec)) {
-            std::string name = entry.path().filename().string();
-            if (!name.empty() && name.find_first_not_of("0123456789") == std::string::npos) {
-                out.emplace_back(uint32_t(std::stoul(name)), entry.path());
+            // The name as the system has it: string() throws for one its code page has no letters for.
+            const std::filesystem::path name = entry.path().filename();
+            uint32_t number = 0;
+            bool digits = !name.empty() && name.native().size() <= 9;
+            for (auto c : name.native()) {
+                digits = digits && c >= '0' && c <= '9';
+                number = digits ? number * 10 + uint32_t(c - '0') : 0;
+            }
+            if (digits) {
+                out.emplace_back(number, entry.path());
             }
         }
         return out;
@@ -191,7 +202,7 @@ namespace {
     }
 
     // Writes changes into the game's file as the runtime holds it, which every read is from, and into main's memory.
-    // What was there goes to kept, when there is one.
+    // What was there goes to kept, when there is one. Without rdram, the file only.
     void write_records(uint8_t* rdram, const Records& records, Records* kept) {
         std::span<const uint8_t> game = recomp::get_rom();
         uint8_t* rom = const_cast<uint8_t*>(game.data());
@@ -200,7 +211,7 @@ namespace {
                 kept->emplace_back(offset, std::vector<uint8_t>(rom + offset, rom + offset + data.size()));
             }
             std::memcpy(rom + offset, data.data(), data.size());
-            for (uint32_t i = 0; i < data.size(); i++) {
+            for (uint32_t i = 0; rdram && i < data.size(); i++) {
                 uint32_t o = offset + i;
                 if (o >= MAIN_ROM && o < MAIN_ROM_END) {
                     MEM_B(0, (gpr)(int32_t)(MAIN_VRAM + o - MAIN_ROM)) = data[i];
@@ -229,7 +240,9 @@ namespace {
             for (const auto& [group, path] : numbered(language_path)) {
                 TextGroup& t = skin.text[(uint64_t(TEXT[language]) << 32) | group];
                 t.data = read_all(path);
-                std::vector<uint8_t> changed = read_all(path.string() + ".changed");
+                std::filesystem::path changed_path = path;
+                changed_path += ".changed";
+                std::vector<uint8_t> changed = read_all(changed_path);
                 for (size_t i = 0; i + 1 < changed.size(); i += 2) {
                     t.changed.push_back(uint16_t(changed[i] << 8 | changed[i + 1]));
                 }
@@ -282,7 +295,9 @@ namespace {
         std::vector<uint8_t> out = all[0]->sheet;
         auto be16 = [&](size_t at) { return uint16_t(out[at] << 8 | out[at + 1]); };
         if (out.size() < 0x20 || out[0x19] != 8) return out;
-        uint32_t frames = (be32(&out[4]) - 0x20) / 12, palette = be32(&out[12]);
+        uint32_t frames_end = be32(&out[4]), palette = be32(&out[12]);
+        if (frames_end < 0x20 || frames_end > out.size() || palette + uint64_t(2) > out.size()) return out;
+        uint32_t frames = (frames_end - 0x20) / 12;
         std::vector<uint16_t> colours;
         for (size_t at = palette; at + 1 < out.size() && colours.size() < 256; at += 2) colours.push_back(be16(at));
         std::map<uint32_t, const std::vector<uint8_t>*> faces;
@@ -299,7 +314,7 @@ namespace {
         std::map<uint16_t, uint32_t> wanted;
         for (uint32_t i = 0; i < frames; i++) {
             Frame f = frame_at(i);
-            if (f.at + f.size > out.size()) return out;
+            if (uint64_t(f.at) + f.size > out.size()) return out;
             auto face = faces.find(i);
             if (face == faces.end() || face->second->size() != f.size * 2) {
                 faces.erase(i);
@@ -409,6 +424,40 @@ namespace {
         }
     }
 
+    // The skins worn go back with a rewind and a loaded state (the engine's rewind_keep.h). The game's memory comes back
+    // by itself, main's with the changes the skins had made then, so only what is outside it is made again: the game's
+    // file, the files and text given, and character_skins.txt, as the game's own save goes back.
+    class KeptSkins final : public mp_rewind::Kept {
+    public:
+        std::shared_ptr<const void> copy() const override {
+            if (last == nullptr || *last != now()) last = std::make_shared<const Worn>(now());
+            return last;
+        }
+
+        void put_back(const void* copy) override {
+            const Worn& then = *static_cast<const Worn*>(copy);
+            if (then == now()) return;
+            active = then.active;
+            frames = then.frames;
+            std::copy(then.skins.begin(), then.skins.end(), skin_of);
+            wear(nullptr);
+            if (active) save_worn();
+        }
+
+    private:
+        struct Worn {
+            bool active;
+            int frames;
+            std::array<int, 8> skins;
+            bool operator==(const Worn&) const = default;
+        };
+        static Worn now() {
+            return {active, frames, std::to_array(skin_of)};
+        }
+        mutable std::shared_ptr<const Worn> last;
+    };
+    KeptSkins kept_skins;
+
     // text into the game's memory at to, at most room bytes with the zero that ends it.
     void put_text(uint8_t* rdram, gpr to, const std::string& s, size_t room) {
         size_t n = std::min(s.size(), room - 1);
@@ -423,13 +472,13 @@ namespace {
 }
 
 void mp3_character_mods::add_tab() {
+#ifndef __EMSCRIPTEN__ // the page has no Party Extras (src/game/party_extras.cpp)
     recomp::config::Config& mods = recompui::config::create_config_tab("Additional Mods", tab, false);
     for (const Pack& k : packs) {
         mods.add_enum_option(k.id, k.name,
                              std::string(k.help) +
-                                 "<br/>Install it first with tools/mods/get_mods.py, which downloads it from GameBanana into "
-                                 "the character_mods folder beside your saves. It is its maker's work, and does not come "
-                                 "with this game. Needs Party Extras On, and plays from the next start.<br/><b>On:</b> pick it on the character "
+                                 "<br/>Install it first: docs/character_mods.md on this game's GitHub page says how. It is its "
+                                 "maker's work, and does not come with this game. Needs Party Extras On, and plays from the next start.<br/><b>On:</b> pick it on the character "
                                  "select, with Z or L over its character. <b>Off:</b> it isn't there.",
                              std::vector<recomp::config::ConfigOptionEnumOption>{
                                  {Choice::Off, "Off", "Off"},
@@ -437,6 +486,7 @@ void mp3_character_mods::add_tab() {
                              },
                              Choice::Off);
     }
+#endif
 }
 
 // us.toml's hook in DataInit, which the game calls once a boot: the program's copy of the game's file and main's data as
@@ -473,6 +523,8 @@ void mp3_character_mods::frame(uint8_t* rdram) {
 #endif
     if (skins.empty() || !mp3_party_extras::on()) return;
     active = true;
+    undo(rdram, original); // still there after a rewind to before this frame
+    undo(rdram, base_original);
     write_records(rdram, base, &base_original); // none of it shows by itself
     load_worn();
     wear(rdram);

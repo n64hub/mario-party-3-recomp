@@ -5,6 +5,19 @@ play in this recompilation without a patched ROM: `tools/mods/character_pack.py`
 changes, and the game reads that folder (`src/game/character_mods.cpp`, `patches/character_mods.c`). None of it is in
 this repository: `tools/mods/get_mods.py` downloads the pack for each player and checks it against GameBanana's listing.
 
+## Installing
+
+It takes Python 3 and your own ROM of the USA release (`.z64`). Download this repository's source (Code, Download ZIP),
+unzip it, and in that folder run:
+
+```sh
+python -I tools/mods/get_mods.py --rom path/to/MarioParty3.z64 --out path/to/character_mods
+```
+
+`character_mods` is a folder beside the game's `saves`: `%LOCALAPPDATA%\MarioParty3Recompiled\character_mods` on Windows,
+`~/.config/MarioParty3Recompiled/character_mods` on Linux, or beside the program where there is a `portable.txt`. Then
+turn on Party Extras (General tab) and the characters (Additional Mods tab), and start the game again.
+
 ## What a pack is
 
 - A **base patch** (VCDIFF) of the ROM: the main file system and the text stored uncompressed, laid out anew, and the
