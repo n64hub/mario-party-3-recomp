@@ -27,6 +27,7 @@ enum { SIDE_LEFT, MIDDLE, SIDE_RIGHT, BUTTON, TITLE, ARROW_LEFT, ARROW_RIGHT, NA
 
 #define CENTER_X 160
 #define CENTER_Y 13
+#define ALONE_UP 3 // how much higher the button is without the box, clear of the hands on the panel's top row
 #define SCALE 0.75f // of the frame and the words, as the labels around a portrait
 #define SIDE 12 // a side's width at that
 #define MIDDLE_WIDTH 8.0f // the middle's own, the same all along
@@ -38,12 +39,13 @@ enum { SIDE_LEFT, MIDDLE, SIDE_RIGHT, BUTTON, TITLE, ARROW_LEFT, ARROW_RIGHT, NA
 #define GAP 3.0f // between the words
 #define NAME_GAP 2.0f // between the name and its arrows
 #define FRAME_ALPHA 0xE0 // the guide's window's
-#define STEPS 18 // frames it takes to open
+#define STEPS 20 // frames it takes to open
 
 static s16 pictures[PIECES];
 static s16 widths[PIECES];
 static s16 group;
 static s8 there; // the box is
+static f32 up; // what is put is this much higher
 static s8 step; // 0 closed, STEPS open
 static u8 seen; // the players whose cursors had this frame
 static s16 fade;
@@ -60,7 +62,7 @@ static void read(s32 piece) {
     mp3_label(-1, 0);
 }
 
-static void put(s32 piece, f32 x, f32 across, f32 up, f32 alpha) {
+static void put(s32 piece, f32 x, f32 across, f32 tall, f32 alpha) {
     s16 member = BANNER + piece;
     s16 shown = (s16)(alpha * fade);
 
@@ -68,8 +70,8 @@ static void put(s32 piece, f32 x, f32 across, f32 up, f32 alpha) {
         HuSprAttrSet(group, member, HIDDEN);
         return;
     }
-    HuSprScaleSet(group, member, across, up);
-    func_80054904_main(group, member, (s16)(x + 0.5f), CENTER_Y);
+    HuSprScaleSet(group, member, across, tall);
+    func_80054904_main(group, member, (s16)(x + 0.5f), (s16)(CENTER_Y - up + 0.5f));
     func_80055458_main(group, member, shown);
     HuSprAttrReset(group, member, HIDDEN);
 }
@@ -77,8 +79,8 @@ static void put(s32 piece, f32 x, f32 across, f32 up, f32 alpha) {
 static void draw(void) {
     f32 at = (f32)step / STEPS;
     f32 big = eased(at / 0.4f); // the frame, out of the button
-    f32 open = eased((at - 0.1f) / 0.9f); // to the sides
-    f32 words = eased((at - 0.65f) / 0.35f);
+    f32 open = eased((at - 0.1f) / 0.7f); // to the sides
+    f32 words = eased((at - 0.75f) / 0.25f); // once the button is off their place
     f32 frame = big * FRAME_ALPHA / 256.0f;
     f32 side = SIDE * big;
     s32 half = (s32)(side + (width / 2.0f - SIDE) * open + 0.5f);
@@ -88,11 +90,13 @@ static void draw(void) {
     put(SIDE_LEFT, CENTER_X - half + side / 2.0f, SCALE * big, SCALE * big, frame);
     put(SIDE_RIGHT, CENTER_X + half - side / 2.0f, SCALE * big, SCALE * big, frame);
     // While the frame grows its sides are no whole pixels wide: the middle goes a little under them.
-    x = 2.0f * (half - side) + (step < STEPS ? 1.0f : 0.0f);
+    x = 2.0f * (half - side) + (big < 1.0f ? 1.0f : 0.0f);
     put(MIDDLE, CENTER_X, x / MIDDLE_WIDTH, SCALE * big, half > side ? frame : 0.0f);
 
     x = left + BUTTON_WIDTH / 2.0f;
+    up = ALONE_UP * (1.0f - big);
     put(BUTTON, CENTER_X + (x - CENTER_X) * open, BUTTON_SCALE, BUTTON_SCALE, 1.0f);
+    up = 0.0f;
     x = left + BUTTON_WIDTH + GAP;
     put(TITLE, x + widths[TITLE] * SCALE / 2.0f, SCALE, SCALE, words);
     x += widths[TITLE] * SCALE + GAP;
