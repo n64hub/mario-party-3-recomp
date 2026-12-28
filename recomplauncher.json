@@ -50,6 +50,15 @@
       ]
     },
     {
+      "id": "items",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/items.json"
+        }
+      ]
+    },
+    {
       "id": "graphics",
       "format": "json",
       "file": [
@@ -344,7 +353,7 @@
     {
       "id": "party_extras",
       "label": "Party Extras",
-      "help": "What this program adds to the party, in one switch. On: the skips below can be turned on. An online match goes by its host's. Off: the party as on the console.",
+      "help": "What this program adds to the party, in one switch. On: the skips below, and the items on the Items tab, can be turned on. An online match goes by its host's. Off: the party as on the console.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -387,6 +396,150 @@
       ],
       "defaults": {
         "startup_logos": "\"Original\""
+      }
+    },
+    {
+      "id": "party_items",
+      "label": "Party Items",
+      "help": "Items this program adds to a Battle Royal, found where the game's own are: Toad's item spaces and his shop. On: the ones that are on below. Off: only the game's own items. They count while Party Extras is On, and an online match goes by its host's.",
+      "in": "items",
+      "group": "Items",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "party_items": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "party_items": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "party_items": "\"Off\""
+      }
+    },
+    {
+      "id": "dash_mushroom",
+      "label": "Dash Mushroom",
+      "help": "Common. Adds 5 spaces to your roll this turn. On: it can be found. Off: it can't.",
+      "in": "items",
+      "group": "Items",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "dash_mushroom": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "dash_mushroom": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "dash_mushroom": "\"On\""
+      }
+    },
+    {
+      "id": "gold_flower",
+      "label": "Gold Flower",
+      "help": "Uncommon. Three numbers of 1 to 10 are drawn, and you get as many coins as they make. On: it can be found. Off: it can't.",
+      "in": "items",
+      "group": "Items",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "gold_flower": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "gold_flower": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "gold_flower": "\"On\""
+      }
+    },
+    {
+      "id": "warp_pipe",
+      "label": "Warp Pipe",
+      "help": "Common. Takes you to the space of another player, drawn at random. On: it can be found. Off: it can't.",
+      "in": "items",
+      "group": "Items",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "warp_pipe": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "warp_pipe": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "warp_pipe": "\"On\""
+      }
+    },
+    {
+      "id": "super_warp_block",
+      "label": "Super Warp Block",
+      "help": "Rare. You trade places with a player you pick. On: it can be found. Off: it can't.",
+      "in": "items",
+      "group": "Items",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "super_warp_block": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "super_warp_block": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "super_warp_block": "\"On\""
+      }
+    },
+    {
+      "id": "custom_dice_block",
+      "label": "Custom Dice Block",
+      "help": "Rare. You pick your roll, 1 to 10, before you hit the dice. On: it can be found. Off: it can't.",
+      "in": "items",
+      "group": "Items",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "custom_dice_block": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "custom_dice_block": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "custom_dice_block": "\"On\""
       }
     },
     {

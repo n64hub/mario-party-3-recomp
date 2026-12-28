@@ -1,4 +1,5 @@
-// The settings: RecompFrontend's General, Controls, Graphics, Sound and Mods tabs, with its default bindings. Its own
+// The settings: RecompFrontend's General, Controls, Graphics, Sound and Mods tabs, with its default bindings, and the
+// Items tab (src/game/party_items.cpp). Its own
 // Graphics options carry what a recomp needs: Resolution and MS Anti-Aliasing (high resolution), Framerate
 // (interpolation to the display's rate) and Aspect Ratio and HUD Placement (widescreen). The General tab ends with the
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
@@ -26,6 +27,7 @@
 #include "../../lib/mario-party-engine/src/window_text.h"
 #include "marioparty3.h"
 #include "party_extras.h"
+#include "party_items.h"
 #include "skips.h"
 
 
@@ -66,6 +68,7 @@ void marioparty::init_config() {
     mp_rewind::add(general);
     mp3_party_extras::add(general);
     mp3_skips::add(general);
+    mp3_party_items::add_tab();
     mp_default_controls::set();
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();

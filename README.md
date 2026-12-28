@@ -128,7 +128,10 @@ Its Graphics tab ends with **Texture Filtering**, Nearest by default: every text
 most 3D models, smoothed.
 
 **Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, it shows its
-options, each Original until you turn it on: **Startup Logos**. An online match goes by its host's.
+options, each Original until you turn it on: **Startup Logos**. It also opens the **Items** tab, where **Party Items**,
+Off until you turn it on too, adds five items to a Battle Royal's item spaces and Toad's shop: the Dash Mushroom, the
+Gold Flower, the Warp Pipe, the Super Warp Block and the Custom Dice Block ([what each does](docs/items.md)). An online
+match goes by its host's.
 
 ## Mods
 

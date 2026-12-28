@@ -312,6 +312,7 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
     ${CMAKE_SOURCE_DIR}/src/game/online_room.cpp
     ${CMAKE_SOURCE_DIR}/src/game/party_extras.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/party_items.cpp
     ${CMAKE_SOURCE_DIR}/src/game/skips.cpp
 )
 # Online play (lib/mario-party-engine/docs/netplay.md): the engine's netplay, over UDP on the desktop and WebRTC on the

@@ -35,3 +35,4 @@ mp3_online_sound = 0x8F000074;
 recomp_background_colors = 0x8F000078;
 recomp_background_gray = 0x8F00007C;
 osDestroyThread_recomp = 0x8F000080;
+mp3_party_items_on = 0x8F000084;

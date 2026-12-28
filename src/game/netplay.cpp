@@ -29,6 +29,7 @@
 
 #include "recomp.h"
 #include "marioparty3.h"
+#include "party_items.h"
 #include "skips.h"
 
 namespace mp_display_list {
@@ -518,15 +519,22 @@ void marioparty::init_netplay() {
         }
         return out;
     };
-    // The skips (src/game/skips.cpp) are never a reason to refuse a player: everyone's are the host's.
+    // The skips (src/game/skips.cpp) and the party items (src/game/party_items.cpp) are never a reason to refuse a
+    // player: everyone's are the host's.
     h.options = []() {
         std::vector<mp_netplay::Option> out;
         for (const auto& skip : mp3_skips::values()) {
             out.push_back({skip.key, skip.name, skip.value});
         }
+        for (const auto& item : mp3_party_items::values()) {
+            out.push_back({item.key, item.name, item.value});
+        }
         return out;
     };
-    h.apply_options = mp3_skips::take;
+    h.apply_options = [](const std::vector<std::pair<std::string, std::string>>& given) {
+        mp3_skips::take(given);
+        mp3_party_items::take(given);
+    };
     // The start menu's Online (main.cpp's on_launcher_init) shows for a game that has registered.
     mp_netplay::register_game();
 }
