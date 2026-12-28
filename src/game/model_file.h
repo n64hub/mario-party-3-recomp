@@ -9,7 +9,9 @@
 // What a model file is made of. "FORM", a u32 length and "HBIN", then chunks: four letters, a u32 length and the bytes, up
 // to an even place. MODE, OBJ1 (its joints, meshes and cameras), COL1 (colours), MAT1 (materials), ATR1 (which texture),
 // VTX1 (points), FAC1 (faces), BMP1 (a texture each), PAL1 (a palette each), MTN1 (its own movement, one for a joint that
-// has any) and STRG (names).
+// has any) and STRG (names). A model with no joints has SKL1, its skeleton: a u16, how many parts, and for each of them 56
+// bytes: a 1, its mesh's number, where it is, how it is turned and its scale (floats), 12 bytes, how many parts on the next
+// one is that hangs where it does (u16, 0 for none), whether the part after it hangs on it (u16), and a byte.
 namespace mp3 {
     // Out of range reads as 0, so a file that is cut short gives a wrong picture and never a crash.
     inline uint32_t get8(std::span<const uint8_t> b, size_t at) { return at < b.size() ? b[at] : 0; }

@@ -180,41 +180,245 @@ std::vector<uint8_t> mp3::with_hook(View model, int hand, const std::array<float
     return with_chunks(model, {{"OBJ1", all}, {"STRG", strings}, {"FAC1", more}});
 }
 
-std::vector<uint8_t> mp3::without(View model, int joint) {
-    std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
+std::vector<uint8_t> mp3::hidden(View model, Stretch stretch) {
     View faces = chunk(model, "FAC1"), points = chunk(model, "VTX1");
     std::vector<uint32_t> starts = faces_of(faces);
     Bytes changed(faces.begin(), faces.end());
-    size_t at = find_joint(objects, joint);
-    if (at == objects.size()) return Bytes(model.begin(), model.end());
-    auto away = [&](uint32_t corner) { // from the joint
+    auto away = [&](uint32_t corner) { // from the mesh's middle
         int far = 0;
         for (int k = 0; k < 3; k++) {
             far += std::abs(int(int16_t(get16(points, 8 + 9 * size_t(get16(faces, corner)) + 2 * k))));
         }
         return far;
     };
+    const uint32_t end = std::min<uint32_t>(stretch.first + stretch.count, uint32_t(starts.size()));
+    // Every corner of every face at one point: the nearest to the middle.
+    uint32_t near = 0;
+    for (uint32_t i = stretch.first; i < end; i++) {
+        for (uint32_t k = 0; k < corners_of(get8(faces, starts[i])); k++) {
+            uint32_t corner = starts[i] + 1 + CORNER * k;
+            if (near == 0 || away(corner) < away(near)) near = corner;
+        }
+    }
+    for (uint32_t i = stretch.first; i < end; i++) {
+        for (uint32_t k = 0; k < corners_of(get8(faces, starts[i])); k++) {
+            set16(changed, starts[i] + 1 + CORNER * k, get16(faces, near));
+        }
+    }
+    return with_chunks(model, {{"FAC1", changed}});
+}
+
+std::vector<uint8_t> mp3::without(View model, int joint) {
+    std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
+    Bytes out(model.begin(), model.end());
+    size_t at = find_joint(objects, joint);
+    if (at == objects.size()) return out;
     for (uint32_t child : on(objects[at])) {
         for (const Part& o : objects) {
-            if (o.kind != MESH || o.number != child) continue;
-            uint32_t first = get16(o.bytes, 6);
-            uint32_t end = std::min<uint32_t>(first + get16(o.bytes, 8), uint32_t(starts.size()));
-            // Every corner of every face at one point: the nearest to the joint.
-            uint32_t near = 0;
-            for (uint32_t i = first; i < end; i++) {
-                for (uint32_t k = 0; k < corners_of(get8(faces, starts[i])); k++) {
-                    uint32_t corner = starts[i] + 1 + CORNER * k;
-                    if (near == 0 || away(corner) < away(near)) near = corner;
-                }
-            }
-            for (uint32_t i = first; i < end; i++) {
-                for (uint32_t k = 0; k < corners_of(get8(faces, starts[i])); k++) {
-                    set16(changed, starts[i] + 1 + CORNER * k, get16(faces, near));
+            if (o.kind == MESH && o.number == child) out = hidden(out, {get16(o.bytes, 6), get16(o.bytes, 8)});
+        }
+    }
+    return out;
+}
+
+std::vector<std::array<float, 3>> mp3::points_of(View model, Stretch stretch) {
+    View faces = chunk(model, "FAC1"), points = chunk(model, "VTX1");
+    std::vector<uint32_t> starts = faces_of(faces);
+    const float scale = get_float(points, 4);
+    std::vector<Vec> out;
+    for (uint32_t i = stretch.first; i < stretch.first + stretch.count && i < starts.size(); i++) {
+        for (uint32_t k = 0; k < corners_of(get8(faces, starts[i])); k++) {
+            size_t p = 8 + 9 * size_t(get16(faces, starts[i] + 1 + CORNER * k));
+            Vec& v = out.emplace_back();
+            for (int j = 0; j < 3; j++) v[j] = float(int16_t(get16(points, p + 2 * j))) * scale;
+        }
+    }
+    return out;
+}
+
+mp3::Placed mp3::mesh_at(View model, Stretch stretch) {
+    constexpr size_t PART = 56;
+    View list = chunk(model, "SKL1");
+    const size_t count = list.size() < 3 ? 0 : std::min<size_t>(list[2], (list.size() - 3) / PART);
+    std::vector<Joint> parts(count);
+    std::map<uint32_t, size_t> by_number;
+    for (size_t i = 0; i < count; i++) {
+        const size_t at = 3 + PART * i, next = get16(list, at + 51);
+        for (int k = 0; k < 3; k++) {
+            parts[i].move[k] = get_float(list, at + 3 + 4 * k);
+            parts[i].turn[k] = get_float(list, at + 15 + 4 * k);
+            parts[i].scale[k] = get_float(list, at + 27 + 4 * k);
+        }
+        if (get16(list, at + 53) && i + 1 < count) parts[i + 1].parent = int(i);
+        if (next && i + next < count) parts[i + next].parent = parts[i].parent;
+        by_number.emplace(get16(list, at + 1), i);
+    }
+    for (const Part& o : objects_of(chunk(model, "OBJ1"))) {
+        if (o.kind != MESH || stretch.first < get16(o.bytes, 6)) continue;
+        if (stretch.first >= get16(o.bytes, 6) + get16(o.bytes, 8)) continue;
+        auto it = by_number.find(o.number);
+        if (it != by_number.end()) return place(parts)[it->second];
+    }
+    return Graft().mesh;
+}
+
+std::vector<uint8_t> mp3::grafted(View model, Stretch stretch, const Graft& graft) {
+    const View other = graft.model;
+    View faces = chunk(model, "FAC1"), points = chunk(model, "VTX1"), list = chunk(model, "OBJ1");
+    View more_faces = chunk(other, "FAC1"), more_points = chunk(other, "VTX1");
+    std::vector<Part> objects = objects_of(list), more_objects = objects_of(chunk(other, "OBJ1"));
+    std::vector<uint32_t> starts = faces_of(faces), more_starts = faces_of(more_faces);
+    const float scale = get_float(points, 4), more_scale = get_float(more_points, 4);
+    const uint32_t end = stretch.first + stretch.count;
+    Bytes same(model.begin(), model.end());
+    if (objects.empty() || end > starts.size() || scale <= 0) return same;
+
+    // Its colours, materials and textures go after those there, whose numbers they then follow. A texture's number, and
+    // its palette's, is its name's.
+    struct List {
+        View own, more;
+        Bytes all;
+        uint32_t before;
+    };
+    auto join = [&](const char* kind) {
+        List l{chunk(model, kind), chunk(other, kind), {}, 0};
+        l.before = get16(l.own, 0);
+        l.all.assign(l.own.begin(), l.own.end());
+        if (l.all.empty()) l.all.resize(2, 0);
+        set16(l.all, 0, l.before + get16(l.more, 0));
+        l.all.insert(l.all.end(), l.more.begin() + std::min<size_t>(2, l.more.size()), l.more.end());
+        return l;
+    };
+    List colours = join("COL1"), materials = join("MAT1"), looks = join("ATR1");
+    View names = chunk(model, "STRG"), more_names = chunk(other, "STRG");
+    const uint32_t named = get16(names, 0), more_named = get16(more_names, 0);
+    if (names.size() < 2 + named || more_names.size() < 2 + more_named) return same;
+    Bytes strings;
+    put16(strings, named + more_named);
+    strings.insert(strings.end(), names.begin() + 2, names.begin() + 2 + named);
+    strings.insert(strings.end(), more_names.begin() + 2, more_names.begin() + 2 + more_named);
+    strings.insert(strings.end(), names.begin() + 2 + named, names.end());
+    strings.insert(strings.end(), more_names.begin() + 2 + more_named, more_names.end());
+    for (uint32_t i = 0; i < get16(materials.more, 0); i++) {
+        size_t at = 2 + 12 * size_t(materials.before + i);
+        for (size_t k : {0, 2, 4, 10}) set16(materials.all, at + k, get16(materials.all, at + k) + colours.before);
+    }
+    size_t look = std::max<size_t>(looks.own.size(), 2);
+    for (uint32_t i = 0; i < get16(looks.more, 0) && look + 12 <= looks.all.size(); i++) {
+        if (get16(looks.all, look + 3) != 0xFFFF) {
+            set16(looks.all, look + 3, get16(looks.all, look + 3) + colours.before);
+        }
+        set16(looks.all, look + 10, get16(looks.all, look + 10) + named);
+        look += 2 + get16(looks.all, look);
+    }
+
+    // Its faces, with their points where they go.
+    Bytes new_points(points.begin(), points.end()), new_faces(faces.begin(), faces.begin() + starts[stretch.first]);
+    uint32_t point_count = get16(points, 0), count = 0;
+    std::map<std::pair<int, uint32_t>, uint32_t> point_of; // by its joint and its number there
+    auto turned = [](const Vec& v, const Placed& by, bool back) {
+        Vec r{};
+        for (int j = 0; j < 3; j++) {
+            for (int k = 0; k < 3; k++) r[j] += v[k] * (back ? by.turn[j][k] : by.turn[k][j]);
+        }
+        return r;
+    };
+    int joint = -1;
+    for (const Part& o : more_objects) {
+        if (o.kind != JOINT || ++joint >= int(graft.joints.size()) || !graft.shown[joint]) continue;
+        const Placed& placed = graft.joints[joint];
+        for (uint32_t child : on(o)) {
+            for (const Part& mesh : more_objects) {
+                if (mesh.kind != MESH || mesh.number != child) continue;
+                for (uint32_t i = get16(mesh.bytes, 6), n = get16(mesh.bytes, 8); n && i < more_starts.size(); i++, n--) {
+                    const uint32_t at = more_starts[i], corners = corners_of(get8(more_faces, at));
+                    if (corners == 0) continue;
+                    const uint32_t tail = at + 1 + CORNER * corners;
+                    size_t start = new_faces.size();
+                    new_faces.insert(new_faces.end(), more_faces.begin() + at, more_faces.begin() + tail + 5);
+                    for (uint32_t k = 0; k < corners; k++) {
+                        const size_t corner = start + 1 + CORNER * k;
+                        const uint32_t number = get16(new_faces, corner);
+                        auto [it, first] = point_of.try_emplace({joint, number}, point_count);
+                        if (first) {
+                            const size_t p = 8 + 9 * size_t(number);
+                            Vec v, n;
+                            for (int j = 0; j < 3; j++) {
+                                v[j] = float(int16_t(get16(more_points, p + 2 * j))) * more_scale;
+                                n[j] = float(int8_t(get8(more_points, p + 6 + j)));
+                            }
+                            v = turned(v, placed, false);
+                            n = turned(turned(n, placed, false), graft.mesh, true);
+                            for (int j = 0; j < 3; j++) {
+                                v[j] = (v[j] + placed.at[j] - graft.from[j]) * graft.size + graft.to[j] - graft.mesh.at[j];
+                            }
+                            v = turned(v, graft.mesh, true);
+                            for (float f : v) {
+                                put16(new_points, uint32_t(std::lround(std::clamp(f / scale, -32767.0f, 32767.0f))));
+                            }
+                            const float length = std::max(1.0f, std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]));
+                            for (float f : n) new_points.push_back(uint8_t(int8_t(std::lround(f * 127 / length))));
+                            point_count++;
+                        }
+                        set16(new_faces, corner, it->second);
+                        const uint32_t colour = get16(new_faces, corner + 2);
+                        if ((colour & 0xFF) != 0xFF) set16(new_faces, corner + 2, colour + colours.before);
+                    }
+                    const size_t own = start + 1 + CORNER * corners;
+                    set16(new_faces, own, get16(new_faces, own) + materials.before);
+                    if (get16(new_faces, own + 2) != 0xFFFF) {
+                        set16(new_faces, own + 2, get16(new_faces, own + 2) + looks.before);
+                    }
+                    count++;
                 }
             }
         }
     }
-    return with_chunks(model, {{"FAC1", changed}});
+    if (count == 0) return same;
+    if (end < starts.size()) new_faces.insert(new_faces.end(), faces.begin() + starts[end], faces.end());
+    set16(new_faces, 0, uint32_t(starts.size()) - stretch.count + count);
+    set16(new_points, 0, point_count);
+
+    // The meshes have their own faces still.
+    Bytes all(list.begin(), list.begin() + 4);
+    for (Part& o : objects) {
+        if (o.kind == MESH) {
+            uint32_t first = get16(o.bytes, 6), many = get16(o.bytes, 8);
+            if (first >= end) set16(o.bytes, 6, first - stretch.count + count);
+            else if (first <= stretch.first && first + many >= end) set16(o.bytes, 8, many - stretch.count + count);
+        }
+        all.insert(all.end(), o.bytes.begin(), o.bytes.end());
+    }
+    Bytes changed = with_chunks(model, {{"OBJ1", all}, {"STRG", strings}, {"FAC1", new_faces}, {"VTX1", new_points},
+        {"COL1", colours.all}, {"MAT1", materials.all}, {"ATR1", looks.all}});
+
+    // Its textures after the last there, and its palettes after theirs.
+    std::map<size_t, const char*> after;
+    const size_t last = chunks(changed, "").back().at;
+    for (const char* kind : {"BMP1", "PAL1"}) {
+        std::vector<Chunk> there = chunks(changed, kind);
+        after[there.empty() ? last : there.back().at] = kind;
+    }
+    Bytes out(changed.begin(), changed.begin() + MODEL_HEADER);
+    auto put = [&](View from, Chunk c) {
+        out.insert(out.end(), from.begin() + c.at - 8, from.begin() + c.at + c.size);
+        if (c.size % 2) out.push_back(0);
+        return out.size() - c.size - c.size % 2;
+    };
+    for (Chunk c : chunks(changed, "")) {
+        put(changed, c);
+        auto it = after.find(c.at);
+        if (it == after.end()) continue;
+        for (Chunk m : chunks(other, it->second)) {
+            const size_t at = put(other, m);
+            const bool palette = it->second[0] == 'P';
+            set16(out, at, get16(out, at) + named);
+            if (!palette && get16(out, at + 2) != 0x0127) set16(out, at + 9, get16(out, at + 9) + named);
+        }
+    }
+    set16(out, 4, uint32_t(out.size() - 8) >> 16);
+    set16(out, 6, uint32_t(out.size() - 8));
+    return out;
 }
 
 std::vector<uint8_t> mp3::scaled(View model, float size) {

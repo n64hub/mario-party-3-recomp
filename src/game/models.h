@@ -28,6 +28,29 @@ namespace mp3 {
     std::vector<uint8_t> dyed(std::span<const uint8_t> model, const Dye& dye);
     void dye(Picture& p, const Dye& dye);
 
+    // What a model shows of itself in a stretch of its faces, of one mesh: the points there, as the file has them.
+    struct Stretch {
+        uint32_t first = 0, count = 0;
+    };
+    std::vector<std::array<float, 3>> points_of(std::span<const uint8_t> model, Stretch faces);
+    // The model with nothing to see of them.
+    std::vector<uint8_t> hidden(std::span<const uint8_t> model, Stretch faces);
+    // Where their mesh is and how it is turned, in a model whose parts hang together by a skeleton (SKL1), not by joints.
+    Placed mesh_at(std::span<const uint8_t> model, Stretch faces);
+
+    // A part of another model: these joints of it, as they are placed, and where it goes: a point p there is
+    // (p - from) * size + to, in the space that has the mesh it goes on at `mesh`.
+    struct Graft {
+        std::span<const uint8_t> model;
+        std::vector<Placed> joints;
+        std::vector<bool> shown;
+        std::array<float, 3> from{}, to{};
+        float size = 1;
+        Placed mesh{{}, {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}};
+    };
+    // The model with that in the place of some of its faces, with its colours and textures.
+    std::vector<uint8_t> grafted(std::span<const uint8_t> model, Stretch faces, const Graft& graft);
+
     // The model from the front and a little to the side, on nothing, as big as it can be in a picture of this size: its
     // joints as given (from read_joints), and of those only `top` and what hangs on it, or all for -1.
     Picture draw_model(std::span<const uint8_t> model, const std::vector<Joint>& joints, int top, int w, int h);

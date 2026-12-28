@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <map>
 #include <string>
 
@@ -13,7 +14,8 @@
 // - its own directory (OWN): files 0-159 its movements, 160-162 its model in high, medium and low detail, 163-171 the
 //   pictures of its face, which the game puts on the model by the name of the texture there.
 // - movements of single minigames and scenes, in three directories all characters share (SHARED_MOVES).
-// - pictures and textures of its head and its name (PICTURES), one file a character, by its number, or one sheet.
+// - pictures and textures of its head and its name (HEADS), one file a character, by its number, or one sheet.
+// - models of single minigames that its head is a part of, or all of it (PIECES), one file a character.
 //
 // An extra character has a model and a few movements. The others are those of the game's players made over for its build
 // (retarget.h). The rest of what it lacks is made too: a hand to carry things with, shut eyes, a picture of it (models.h).
@@ -128,6 +130,32 @@ namespace {
         {23, 46, true, 1, 0, 1, 0, How::Head, {}},
         {60, 18, true, 1, 0, 1, 0, How::Badge, {2, 2, 28, 28}},
     };
+
+    using mp3::Stretch;
+    // A model of a minigame's with a character's head in it, or with one who rides: which of its faces those are. For the
+    // characters an extra one can play as; the others' files are not here.
+    struct Piece {
+        int chr;
+        uint32_t dir, file;
+        float size; // of a head there, to a player's own
+        Stretch head;
+        Stretch body = {}, limbs = {}; // of one who rides
+    };
+    const Piece PIECES[] = {
+        {0, 34, 12, 1, {54, 78}}, {1, 34, 13, 1, {54, 79}}, {4, 34, 16, 1, {54, 125}}, {6, 34, 18, 1, {54, 146}}, // on a fish
+        {0, 37, 4, 1, {30, 139}}, {1, 37, 5, 1, {30, 138}}, {4, 37, 8, 1, {0, 161}}, {6, 37, 10, 1, {0, 178}}, // on a box
+        {0, 56, 12, 1, {0, 66}}, {1, 56, 13, 1, {0, 60}}, {4, 56, 16, 1, {0, 66}}, {6, 56, 18, 1, {0, 69}}, // in a plane
+        {0, 68, 9, 2, {39, 66}}, {1, 68, 10, 2, {39, 60}}, {4, 68, 13, 2, {39, 66}}, {6, 68, 15, 2, {39, 90}}, // in a boat
+        {0, 77, 1, 0.6f, {42, 66}, {24, 18}, {108, 56}}, {1, 77, 2, 0.6f, {44, 60}, {24, 20}, {104, 46}}, // on a rocking horse
+        {4, 77, 5, 0.6f, {46, 66}, {24, 22}, {112, 58}}, {6, 77, 12, 0.6f, {20, 69}, {0, 20}, {128, 52}},
+    };
+
+    const Piece* piece_of(int chr, uint32_t dir, uint32_t file) {
+        for (const Piece& p : PIECES) {
+            if (p.chr == chr && p.dir == dir && p.file == file) return &p;
+        }
+        return nullptr;
+    }
 
     const Head* head_of(int chr, uint32_t dir, uint32_t file) {
         for (const Head& h : HEADS) {
@@ -312,6 +340,122 @@ namespace {
                              mp3::read_joints(model), c.build);
     }
 
+    using Vec = std::array<float, 3>;
+    struct Room {
+        Vec low{1e9f, 1e9f, 1e9f}, high{-1e9f, -1e9f, -1e9f};
+        void add(const Vec& p, const mp3::Placed& at) {
+            for (int j = 0; j < 3; j++) {
+                float v = at.at[j] + p[0] * at.turn[0][j] + p[1] * at.turn[1][j] + p[2] * at.turn[2][j];
+                low[j] = std::min(low[j], v), high[j] = std::max(high[j], v);
+            }
+        }
+        float middle(int axis) const { return (low[axis] + high[axis]) / 2; }
+    };
+
+    // A model as it stands still.
+    struct Standing {
+        std::vector<Joint> joints;
+        std::vector<mp3::Placed> placed;
+        explicit Standing(std::span<const uint8_t> model) : joints(mp3::read_joints(model)), placed(mp3::place(joints)) {}
+
+        // That joint and all that hangs on it.
+        std::vector<bool> from(int top) const {
+            std::vector<bool> out(joints.size());
+            for (size_t i = 0; i < joints.size(); i++) {
+                out[i] = int(i) == top || (joints[i].parent >= 0 && out[joints[i].parent]);
+            }
+            return out;
+        }
+        Room room(const std::vector<bool>& of) const {
+            Room r;
+            for (size_t i = 0; i < joints.size(); i++) {
+                for (const Vec& p : joints[i].points) {
+                    if (of[i]) r.add(p, placed[i]);
+                }
+            }
+            return r;
+        }
+        // Turns an arm or a leg to point there, out to its own side for x: at its first joint, or for a hand that floats
+        // beside the body around that.
+        void point(int limb, bool floats, Vec to) {
+            const std::vector<bool> all = from(limb);
+            Vec around = placed[limb].at, is;
+            const Room r = room(all);
+            if (floats) around = {placed[0].at[0], around[1], placed[0].at[2]};
+            float a = 0, b = 0, along = 0;
+            for (int j = 0; j < 3; j++) is[j] = r.middle(j) - around[j];
+            if (is[0] < 0) to[0] = -to[0];
+            for (int j = 0; j < 3; j++) a += is[j] * is[j], b += to[j] * to[j];
+            if (a <= 0) return;
+            for (int j = 0; j < 3; j++) is[j] /= std::sqrt(a), to[j] /= std::sqrt(b), along += is[j] * to[j];
+            if (along < -0.99f) return;
+            // The shortest turn from one to the other.
+            const Vec x{is[1] * to[2] - is[2] * to[1], is[2] * to[0] - is[0] * to[2], is[0] * to[1] - is[1] * to[0]};
+            auto turned = [&](const Vec& v) {
+                const Vec c{x[1] * v[2] - x[2] * v[1], x[2] * v[0] - x[0] * v[2], x[0] * v[1] - x[1] * v[0]};
+                const float d = (x[0] * v[0] + x[1] * v[1] + x[2] * v[2]) / (1 + along);
+                return Vec{v[0] * along + c[0] + x[0] * d, v[1] * along + c[1] + x[1] * d, v[2] * along + c[2] + x[2] * d};
+            };
+            for (size_t i = 0; i < joints.size(); i++) {
+                if (!all[i]) continue;
+                mp3::Placed& p = placed[i];
+                const Vec at = turned({p.at[0] - around[0], p.at[1] - around[1], p.at[2] - around[2]});
+                for (int j = 0; j < 3; j++) p.at[j] = around[j] + at[j];
+                for (auto& row : p.turn) {
+                    const Vec v = turned({row[0], row[1], row[2]});
+                    std::copy(v.begin(), v.end(), row);
+                }
+            }
+        }
+    };
+
+    // A minigame's model with the character's head for the one there, or with it for the one who rides there.
+    Bytes piece_file(Rom rom, const Character& c, const Piece& piece, int chr, const Bytes& theirs) {
+        const Bytes model = model_of(rom, c);
+        const Standing player(mp3::read_file(rom, OWN[chr], MODEL_HIGH));
+        Standing extra(model);
+        if (player.joints.empty() || extra.joints.empty()) return theirs;
+        const std::vector<bool> head = extra.from(c.build.head);
+        mp3::Graft graft{model, extra.placed, head};
+        graft.size = piece.size;
+
+        const bool rides = piece.body.count != 0;
+        auto placed = [&](Stretch s) { return rides ? mp3::mesh_at(theirs, s) : graft.mesh; };
+        auto room = [&](Stretch s) {
+            Room r;
+            for (const Vec& p : mp3::points_of(theirs, s)) r.add(p, placed(s));
+            return r;
+        };
+        if (!rides) {
+            // It rests where the other's does, its neck over the other's.
+            const Room was = room(piece.head), own = extra.room(head), other = player.room(player.from(build_of(chr).head));
+            const Vec& neck = player.placed[build_of(chr).head].at;
+            graft.from = extra.placed[c.build.head].at;
+            graft.from[1] = own.low[1];
+            graft.to = {was.middle(0), was.low[1], was.middle(2) + (neck[2] - other.middle(2)) * graft.size};
+            return mp3::grafted(theirs, piece.head, graft);
+        }
+        // It sits where the other does, its arms to the front and its legs to the sides.
+        std::vector<bool> trunk(extra.joints.size());
+        trunk[c.build.body] = true;
+        const Room seat = room(piece.body), own = extra.room(trunk);
+        graft.from = {own.middle(0), own.low[1], own.middle(2)};
+        graft.to = {seat.middle(0), seat.low[1], seat.middle(2)};
+        for (const std::vector<int>* arm : {&c.build.right_arm, &c.build.left_arm}) {
+            extra.point(arm->front(), !c.build.arms_joined, {0.35f, -0.2f, 1});
+        }
+        for (const std::vector<int>* leg : {&c.build.right_leg, &c.build.left_leg}) {
+            extra.point(leg->front(), false, {0.7f, -0.7f, 0.5f});
+        }
+        graft.joints = extra.placed;
+        Bytes out = mp3::hidden(theirs, piece.limbs);
+        graft.mesh = placed(piece.head);
+        out = mp3::grafted(out, piece.head, graft);
+        graft.shown.flip();
+        graft.mesh = placed(piece.body);
+        return mp3::grafted(out, piece.body, graft);
+    }
+
     // `theirs` with the pictures of chr's head those of the character.
     Bytes head_file(Rom rom, const Character& c, const Head& h, int chr, const Bytes& theirs) {
         if (h.texture) {
@@ -347,7 +491,8 @@ const char* mp3_extra::description(int extra) {
 }
 
 bool mp3_extra::shows(int chr, uint32_t dir, uint32_t file) {
-    return (dir == OWN[chr] && file <= FACES) || moves_of(chr, dir, file) || head_of(chr, dir, file);
+    return (dir == OWN[chr] && file <= FACES) || moves_of(chr, dir, file) || head_of(chr, dir, file) ||
+        piece_of(chr, dir, file);
 }
 
 std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, uint32_t file) {
@@ -355,6 +500,9 @@ std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, 
     for (int chr = 0; chr < CHARACTERS; chr++) {
         if (plays[chr] < 0 || !shows(chr, dir, file)) continue;
         const Character& c = CHARACTER[plays[chr]];
+        if (const Piece* piece = piece_of(chr, dir, file)) {
+            return piece_file(rom, c, *piece, chr, mp3::read_file(rom, dir, file));
+        }
         const Head* h = head_of(chr, dir, file);
         if (!h) return body_file(rom, c, chr, dir, file);
         if (out.empty()) out = mp3::read_file(rom, dir, file);
