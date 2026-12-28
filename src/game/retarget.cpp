@@ -143,9 +143,18 @@ namespace {
             if (track.axis < 0 || track.axis > 2 || keys == 0) {
                 continue;
             }
+            // A key is its value and its slopes, or in a track of straight lines (none in this game, a few in the two before
+            // it) its value alone.
+            const bool lines = get16(b, at + 2) == 0x4954;
             for (uint32_t k = 0; k < keys; k++) {
-                size_t v = values + 4 * (size_t(value) + 3 * size_t(k));
-                track.keys.push_back({ float(get16(b, times + 2 * (first + k))), f32(b, v), f32(b, v + 4), f32(b, v + 8) });
+                size_t v = values + 4 * (size_t(value) + (lines ? 1 : 3) * size_t(k));
+                track.keys.push_back({ float(get16(b, times + 2 * (first + k))), f32(b, v), lines ? 0 : f32(b, v + 4),
+                    lines ? 0 : f32(b, v + 8) });
+            }
+            for (uint32_t k = 0; lines && k + 1 < keys; k++) {
+                Key& one = track.keys[k];
+                const Key& next = track.keys[k + 1];
+                one.out = one.in = next.at > one.at ? (next.value - one.value) / (next.at - one.at) : 0;
             }
             motion.tracks.push_back(std::move(track));
         }
