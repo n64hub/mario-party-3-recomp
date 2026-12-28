@@ -28,6 +28,7 @@ void mp3_extra_name(s32 extra, char* name, char* description);
 
 // The game's text codes: an empty window, and the letters' colours.
 #define TEXT_CLEAR "\x0B"
+#define TEXT_RED "\x03\x0F"
 #define TEXT_YELLOW "\x07\x0F"
 #define TEXT_PLAIN "\x16\x19"
 
@@ -45,7 +46,10 @@ typedef struct {
 extern s16 D_8011A890_msetup;
 extern u8 D_80119C68_msetup[TILES]; // the character of each tile
 extern s32 D_80119C70_msetup[TILES]; // its dim portrait's file
+extern s32 D_80119CC0_msetup[TILES]; // what the guide tells of it
 extern s32 D_80119D88_msetup[TILES]; // its portrait's file
+
+void func_8010B82C_msetup(s32 message); // the guide tells one of the game's texts
 
 static const char* const names[] = {
     "Mario", "Luigi", "Peach", "Yoshi", "Wario", "Donkey Kong", "Waluigi", "Daisy",
@@ -110,14 +114,17 @@ static u8* words_put(u8* to, const char* text) {
     return to;
 }
 
-static void guide_tell(s32 chr) {
+static void guide_tell(s32 at) {
+    s32 chr = D_80119C68_msetup[at];
     char name[24];
     char description[80];
     u8* to = text_put(guide_text, TEXT_CLEAR TEXT_YELLOW);
 
     if (mp3_skin_name(chr, name, description) == 0) {
-        text_put(to, names[chr]); // no skins: the name alone
-    } else if (name[0] == 0) {
+        func_8010B82C_msetup(D_80119CC0_msetup[at]); // no skins: the game's own words
+        return;
+    }
+    if (name[0] == 0) {
         words_put(text_put(text_put(to, names[chr]), TEXT_PLAIN "\n"), "Z or L for another look");
     } else {
         words_put(text_put(text_put(to, name), TEXT_PLAIN "\n"), description);
@@ -130,7 +137,8 @@ static void guide_tell_extra(s32 extra) {
     char description[80];
 
     mp3_extra_name(extra, name, description);
-    words_put(text_put(text_put(text_put(guide_text, TEXT_CLEAR TEXT_YELLOW), name), TEXT_PLAIN "\n"), description);
+    // As the game tells of its own.
+    words_put(text_put(text_put(text_put(guide_text, TEXT_CLEAR TEXT_RED), name), " == " TEXT_PLAIN), description);
     func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
 }
 
@@ -149,7 +157,7 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
         return;
     }
     tile = &cursor->tiles[at];
-    if (at >= TILES) { // the game has no words for these
+    if (at >= TILES) {
         if (shown[pad] != at) {
             shown[pad] = at;
             arrows_hide(tile->group, pad);
@@ -169,7 +177,7 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
     if ((buttons & (Z_BUTTON | L_BUTTON)) && (tile->taken == 0 || tile->taken == UNDER_CURSOR) &&
         mp3_skin_step(chr, (buttons & L_BUTTON) ? -1 : 1)) {
         portraits_change(tile, at);
-        guide_tell(chr);
+        guide_tell(at);
     }
     if (shown[pad] != at) {
         shown[pad] = at;
@@ -181,6 +189,6 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
                 return; // a computer player's: the game tells of the character itself
             }
         }
-        guide_tell(chr);
+        guide_tell(at);
     }
 }

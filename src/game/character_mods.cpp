@@ -47,6 +47,7 @@
 #include "character_mods.h"
 #include "extra_characters.h"
 #include "party_extras.h"
+#include "rom_files.h"
 #ifndef __EMSCRIPTEN__
 #include "../../lib/mario-party-engine/src/netplay/engine_native.h"
 #endif
@@ -435,6 +436,22 @@ namespace {
         return it->second;
     }
 
+    // The same for a group of text, by its language's place, with their names.
+    uint32_t extra_text(uint32_t strings, uint32_t group) {
+        if (extra_of == NO_EXTRAS) return 0;
+        const uint64_t id = (uint64_t(strings) << 32) | group;
+        auto given = text.find(id); // by the skins worn
+        std::string key = "names " + std::to_string(id) + " " + std::to_string(given == text.end() ? 0 : given->second);
+        for (int e : extra_of) key += " " + std::to_string(e);
+        auto [it, isnew] = made.try_emplace(key, 0);
+        if (isnew) {
+            const Piece* p = given == text.end() ? nullptr : piece_at(given->second);
+            std::vector<uint8_t> data = mp3_extra::with_names(p ? p->data : mp3::read_text(recomp::get_rom(), strings, group), extra_of);
+            if (!data.empty()) it->second = add_piece(std::move(data));
+        }
+        return it->second;
+    }
+
     // The party's place in parties: its save's place on the cartridge, and its four characters.
     template <typename Character>
     std::pair<int, int> party(uint8_t* rdram, Character character) {
@@ -717,8 +734,11 @@ extern "C" void mp3_mod_file(uint8_t* rdram, recomp_context* ctx) {
 // u32 mp3_mod_text(u32 strings, u32 group): the same for a group of text, by its language's place.
 extern "C" void mp3_mod_text(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    auto it = text.find((uint64_t(uint32_t(ctx->r4)) << 32) | uint32_t(ctx->r5));
-    ctx->r2 = it == text.end() ? 0 : (gpr)(int32_t)it->second;
+    uint32_t strings = uint32_t(ctx->r4), group = uint32_t(ctx->r5);
+    uint32_t place = active ? extra_text(strings, group) : 0;
+    auto it = text.find((uint64_t(strings) << 32) | group);
+    if (place == 0 && it != text.end()) place = it->second;
+    ctx->r2 = (gpr)(int32_t)place;
 }
 
 // s32 mp3_mod_size(u32 place): how big the file or group at place is.

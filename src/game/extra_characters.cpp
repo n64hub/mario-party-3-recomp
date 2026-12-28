@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <string>
 
@@ -58,21 +59,22 @@ namespace {
         Place blinks, faces; // the pictures of it: open and shut, and those of a talking face
         Build build;
         Place head; // its head, cut out
-        Place bust; // the same with its shoulders, on black
         Place whole; // all of it, cut out
     };
     const Character CHARACTER[mp3_extra::Count] = {
-        {"Toad", "A cheerful party mushroom", {10, 0}, "c160n_2_DEF", {10, 42}, {10, 43}, {0, 6, {1}, {4}, {3}, {5}, 2, true}, {19, 296}, {20, 56}, {53, 3}},
+        {"Toad", "A cheerful friend who\nnever says no to a party!", {10, 0}, "c160n_2_DEF", {10, 42}, {10, 43}, {0, 6, {1}, {4}, {3}, {5}, 2, true}, {19, 296}, {53, 3}},
     };
 
     enum class How {
         Head, // the head alone, on nothing
-        Bust, // the head and shoulders, on black
+        Black, // the head on black
         Badge, // the head on the colour that is around the one there
         Whole, // all of it, on nothing
-        Ring, // the head and shoulders in front of a red ring
+        Ring, // the head in front of a red ring
+        Name, // the name, on nothing
+        Start, // the name over the word START
     };
-    // Pictures of a character's head. `each` is how far the next character's is: files, or in a sheet pictures.
+    // Pictures of a character's head or its name. `each` is how far the next character's is: files, or in a sheet pictures.
     struct Head {
         uint32_t dir, file;
         bool texture;
@@ -81,19 +83,22 @@ namespace {
         Box box; // where in the picture, all of it for none
     };
     const Head HEADS[] = {
-        {18, 45, false, 1, 0, 1, 0, How::Bust, {}},
-        {19, 54, false, 1, 0, 1, 0, How::Bust, {}},
+        {18, 45, false, 1, 0, 1, 0, How::Black, {}},
+        {19, 54, false, 1, 0, 1, 0, How::Black, {}},
         {19, 216, false, 1, 0, 1, 0, How::Head, {}},
         {19, 263, false, 1, 0, 1, 0, How::Badge, {14, 4, 28, 28}},
-        {20, 20, false, 1, 0, 1, 0, How::Bust, {}},
-        {21, 4, false, 1, 0, 1, 0, How::Bust, {}},
+        {20, 20, false, 1, 0, 1, 0, How::Black, {}},
+        {21, 4, false, 1, 0, 1, 0, How::Black, {}},
         {33, 0, false, 1, 0, 1, 0, How::Head, {}},
         {33, 8, false, 1, 0, 1, 0, How::Head, {}},
         {64, 5, false, 1, 0, 1, 0, How::Ring, {}},
-        {24, 8, false, 0, 0, 3, 3, How::Bust, {3, 3, 26, 26}},
+        {19, 238, false, 1, 0, 1, 0, How::Start, {}},
+        {19, 469, false, 1, 0, 1, 0, How::Name, {}},
+        {29, 31, false, 1, 0, 1, 0, How::Name, {}},
+        {24, 8, false, 0, 0, 3, 3, How::Black, {3, 3, 26, 26}},
         {28, 2, false, 0, 0, 1, 1, How::Badge, {}},
         {31, 4, false, 0, 0, 1, 1, How::Badge, {1, 1, 16, 16}},
-        {77, 16, false, 0, 0, 1, 1, How::Bust, {}},
+        {77, 16, false, 0, 0, 1, 1, How::Black, {}},
         {19, 179, true, 1, 0, 1, 0, How::Whole, {}},
         {19, 199, true, 1, 0, 1, 0, How::Head, {}},
         {23, 46, true, 1, 0, 1, 0, How::Head, {}},
@@ -127,6 +132,42 @@ namespace {
         return std::max_element(seen.begin(), seen.end(), [](auto& a, auto& b) { return a.second < b.second; })->first;
     }
 
+    // Words in the letters the game writes START with (one picture each, from A), as big as fits in the middle of the box.
+    void write(Rom rom, Picture& p, Box box, const std::string& words) {
+        struct Letter {
+            Picture picture;
+            Box ink;
+        };
+        constexpr int HEIGHT = 24, SPACE = 10;
+        std::vector<Letter> letters;
+        int width = 0;
+        for (char c : words) {
+            Letter l;
+            if (c >= 'A' && c <= 'Z') {
+                l.picture = picture(rom, {12, uint32_t(63 + c - 'A')});
+                l.ink = mp3::ink(l.picture);
+                l.ink.y = 0;
+                l.ink.h = l.picture.h;
+            }
+            width += l.ink.w ? l.ink.w : SPACE;
+            letters.push_back(std::move(l));
+        }
+        if (width == 0) return;
+        double scale = std::min(double(box.w) / width, double(box.h) / HEIGHT);
+        double x = box.x + (box.w - width * scale) / 2;
+        int h = int(HEIGHT * scale), y = box.y + (box.h - h) / 2;
+        for (const Letter& l : letters) {
+            double w = (l.ink.w ? l.ink.w : SPACE) * scale;
+            if (l.ink.w) mp3::draw(p, {int(x), y, std::max(1, int(x + w) - int(x)), h}, l.picture, l.ink);
+            x += w;
+        }
+    }
+
+    std::string upper(std::string s) {
+        for (char& c : s) c = char(std::toupper(static_cast<unsigned char>(c)));
+        return s;
+    }
+
     void draw_head(Rom rom, const Character& c, const Head& h, Picture& p) {
         Box box = h.box.w ? h.box : Box{0, 0, p.w, p.h};
         Picture head = picture(rom, c.head);
@@ -142,24 +183,26 @@ namespace {
         } else if (h.how == How::Badge) {
             mp3::fill(p, box, around(p, box));
             mp3::draw(p, {box.x + 1, box.y + 1, box.w - 2, box.h - 2}, head, all);
-        } else {
-            // The picture in the game has a frame's corners, 4 wide.
-            Picture bust = picture(rom, c.bust);
-            Box inside = {4, 4, bust.w - 8, bust.h - 8};
-            if (h.how == How::Ring) {
-                double middle = box.w / 2.0, r = middle - 1;
-                mp3::fill(p, box, 0);
-                for (int y = 0; y < box.h; y++) {
-                    for (int x = 0; x < box.w; x++) {
-                        double dx = x + 0.5 - middle, dy = y + 0.5 - middle, d = dx * dx + dy * dy;
-                        if (d <= r * r) p.set(box.x + x, box.y + y, d >= (r - 6) * (r - 6) ? 0xE80000FF : 0);
-                    }
+        } else if (h.how == How::Name) {
+            mp3::fill(p, box, 0);
+            write(rom, p, box, upper(c.name));
+        } else if (h.how == How::Start) {
+            mp3::fill(p, box, 0);
+            write(rom, p, {box.x, box.y, box.w, box.h / 2}, upper(c.name));
+            write(rom, p, {box.x, box.y + box.h / 2, box.w, box.h / 2}, "START");
+        } else if (h.how == How::Ring) {
+            double middle = box.w / 2.0, r = middle - 1;
+            mp3::fill(p, box, 0);
+            for (int y = 0; y < box.h; y++) {
+                for (int x = 0; x < box.w; x++) {
+                    double dx = x + 0.5 - middle, dy = y + 0.5 - middle, d = dx * dx + dy * dy;
+                    if (d <= r * r) p.set(box.x + x, box.y + y, d >= (r - 6) * (r - 6) ? 0xE80000FF : 0);
                 }
-                mp3::draw(p, {box.x + 5, box.y + 5, box.w - 10, box.h - 10}, head, all);
-            } else {
-                mp3::fill(p, box, 0x000000FF);
-                mp3::draw(p, box, bust, inside);
             }
+            mp3::draw(p, {box.x + 5, box.y + 5, box.w - 10, box.h - 10}, head, all);
+        } else {
+            mp3::fill(p, box, 0x000000FF);
+            mp3::draw(p, {box.x + 1, box.y + 1, box.w - 2, box.h - 2}, head, all);
         }
     }
 
@@ -226,4 +269,55 @@ std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, 
         out = head_file(rom, c, *h, chr, out);
     }
     return out;
+}
+
+// A group is a count, its strings' places, and the strings: a length (the letters with the 0 that ends them, and one more),
+// the letters, and zeros to an even size. Letters under 0x20 are colours and other codes. A character's name is a string of
+// its own, in capitals or not, which the game puts into its sentences.
+std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const Plays& plays) {
+    static constexpr const char* NAMES[CHARACTERS] = {"Mario", "Luigi", "Peach", "Yoshi", "Wario", "DK", "Waluigi", "Daisy"};
+    auto be32 = [&](size_t at) {
+        return uint32_t(group[at]) << 24 | uint32_t(group[at + 1]) << 16 | uint32_t(group[at + 2]) << 8 | group[at + 3];
+    };
+    if (group.size() < 4) return {};
+    const uint32_t count = be32(0);
+    if (count > (group.size() - 4) / 4) return {};
+    Bytes places, body;
+    bool changed = false;
+    auto put = [](Bytes& to, uint32_t v, int bytes) {
+        while (bytes-- > 0) to.push_back(uint8_t(v >> (8 * bytes)));
+    };
+    put(places, count, 4);
+    for (uint32_t i = 0; i < count; i++) {
+        size_t from = be32(4 + 4 * i), to = i + 1 < count ? be32(8 + 4 * i) : group.size();
+        if (from + 2 > to || to > group.size()) return {};
+        Bytes text(group.begin() + from + 2, std::find(group.begin() + from + 2, group.begin() + to, 0));
+        put(places, 4 + 4 * count + uint32_t(body.size()), 4);
+        std::string word;
+        for (uint8_t b : text) {
+            if (b >= 0x20) word += char(b);
+        }
+        std::string name;
+        for (int chr = 0; chr < CHARACTERS && !word.empty(); chr++) {
+            if (plays[chr] < 0) continue;
+            if (word == NAMES[chr]) name = CHARACTER[plays[chr]].name;
+            if (word == upper(NAMES[chr])) name = upper(CHARACTER[plays[chr]].name);
+        }
+        if (name.empty()) {
+            body.insert(body.end(), group.begin() + from, group.begin() + to);
+        } else {
+            changed = true;
+            auto at = std::search(text.begin(), text.end(), word.begin(), word.end());
+            if (at == text.end()) return {};
+            at = text.erase(at, at + word.size());
+            text.insert(at, name.begin(), name.end());
+            put(body, uint32_t(text.size()) + 2, 2);
+            body.insert(body.end(), text.begin(), text.end());
+            body.push_back(0);
+        }
+        while (body.size() % 2) body.push_back(0);
+    }
+    if (!changed) return {};
+    places.insert(places.end(), body.begin(), body.end());
+    return places;
 }

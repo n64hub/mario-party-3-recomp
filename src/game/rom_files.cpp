@@ -87,6 +87,14 @@ namespace {
         }
         return out;
     }
+
+    // What is at a place: its size, how it is packed, and it.
+    std::vector<uint8_t> unpack(std::span<const uint8_t> rom, size_t at) {
+        Reader in{rom, at};
+        uint32_t size = in.word(), type = in.word();
+        if (in.at >= rom.size() || size > 0x400000) return {};
+        return decode(in, size, type);
+    }
 }
 
 std::vector<uint8_t> mp3::read_file(std::span<const uint8_t> rom, uint32_t dir, uint32_t file) {
@@ -95,7 +103,11 @@ std::vector<uint8_t> mp3::read_file(std::span<const uint8_t> rom, uint32_t dir, 
     size_t files = FILES + size_t(word(FILES + 4 + 4 * size_t(dir)));
     if (file >= word(files)) return {};
     size_t at = files + word(files + 4 + 4 * size_t(file));
-    uint32_t size = word(at), type = word(at + 4);
-    if (at + 8 >= rom.size() || size > 0x400000) return {};
-    return decode(Reader{rom, at + 8}, size, type);
+    return unpack(rom, at);
+}
+
+std::vector<uint8_t> mp3::read_text(std::span<const uint8_t> rom, uint32_t strings, uint32_t group) {
+    auto word = [&](size_t at) { return Reader{rom, at}.word(); };
+    if (group >= word(strings)) return {};
+    return unpack(rom, strings + size_t(word(strings + 4 + 4 * size_t(group))));
 }

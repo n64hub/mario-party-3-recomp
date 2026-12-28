@@ -13,7 +13,7 @@ namespace mp3_extra {
     enum Extra { Toad, Count };
 
     const char* name(int extra);
-    const char* description(int extra); // the character select's: one line of up to 26 letters
+    const char* description(int extra); // the character select's, after its name: two lines of up to 30 letters
 
     // The characters an extra one can play as, the first that nobody in the party is: those whose build its movements can
     // be made from (extra_characters.cpp's BUILD).
@@ -25,6 +25,8 @@ namespace mp3_extra {
     using Plays = std::array<int, 8>; // the extra character in each one's place, -1 for none
     // That file with the extra characters. Empty for the game's own.
     std::vector<uint8_t> make(std::span<const uint8_t> rom, const Plays& plays, uint32_t dir, uint32_t file);
+    // A group of the game's text, uncompressed, with the extra characters' names. Empty when it has none to change.
+    std::vector<uint8_t> with_names(std::span<const uint8_t> group, const Plays& plays);
 }
 
 #endif
