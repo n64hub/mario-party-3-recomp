@@ -134,7 +134,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - **Party Extras.** One switch over what this program adds to the party, Off by default (`src/game/party_extras.cpp`):
   what is added next asks its `on()`.
 - **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
-  game has of the character, the game's movements turned to its joints (`retarget.cpp`), and its head and name in the
+  game has of the character, the game's movements turned to its joints (`retarget.cpp`;
+  a model file has one of its own too, which a scene goes back to: a player's is it standing, so one made for a story
+  scene, `stands = false`, gets that), and its head and name in the
   pictures (`pictures.cpp`). Each has a square on a party's character select (`patches/extra_squares.c`) and then plays as
   one of the eight that nobody picked, whose files, names and pictures become its own. So do its voice lines, as the game
   starts each sound effect (`patches/frame_facts.c` asks `mp3_extra::voice`): the bank has four calls of Toad's and one
