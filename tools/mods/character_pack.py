@@ -294,6 +294,22 @@ def find(root, pattern, folders=False):
     return None
 
 
+# What a character's patch calls it in the game, where that is not the name its skin has here.
+NAMED = {"Red Baby Bowser over Luigi": "B Bowser R"}
+
+
+def renamed(made, old, new):
+    """The ROM with the character called NEW in the name table and the text, in the room OLD has there."""
+    if len(new) > len(old):
+        sys.exit("%s is longer than %s, the name it takes the place of" % (new, old))
+    for was, now in ((old, new), (old.upper(), new.upper())):
+        was, now = was.encode("ascii"), now.encode("ascii")
+        spare = len(was) - len(now)
+        # A name that ends its string is filled up with zeros as the game's are, one inside a sentence with spaces.
+        made = made.replace(was + b"\0", now + b"\0" * (spare + 1)).replace(was, now + b" " * spare)
+    return made
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--rom", required=True)
@@ -328,6 +344,8 @@ def main():
             base = vcdiff.decode(rom, f.read())
         with open(own_patch, "rb") as f:
             made = vcdiff.decode(base, f.read())
+        if a.character in NAMED:
+            made = renamed(bytes(made), NAMED[a.character], name)
 
         out = os.path.join(a.out, ident)
         if os.path.isdir(out):

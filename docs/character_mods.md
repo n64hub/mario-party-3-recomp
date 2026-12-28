@@ -41,7 +41,8 @@ sections and the sound bank, by the original ROM's offsets), `files/` (the mainf
 changes, 61/7), `text/LANGUAGE/GROUP` with the strings it changes, `faces/` (the hires_texture faces of the minigame
 results 24/8, the battle 28/2, 31/4 and 77/16, at the game's size and colours) and `character.json`. The portraits
 the pack drew closer than the game's (`PORTRAITS`: 18, 19, 20 and 21) are made from its own round picture of the whole
-character (64), without the ring and scaled down to the size of the game's own.
+character (64), without the ring and scaled down to the size of the game's own. The red Koopa Kid's patch
+calls it "B Bowser R"; the installer writes Koopa Kid there instead (`NAMED`), the name its skin has.
 
 ## How the game reads it
 
