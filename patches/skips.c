@@ -28,7 +28,7 @@ static void random_order(void) {
         GwPlayer[other] = player;
     }
     for (i = 0; i < MB_MAX_PLAYERS; i++) {
-        GwPlayer[i].coin = 10;
+        MBPlayerCoinAdd(i, 10);
     }
 }
 
