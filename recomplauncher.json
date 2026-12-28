@@ -342,6 +342,54 @@
       }
     },
     {
+      "id": "party_extras",
+      "label": "Party Extras",
+      "help": "What this program adds to the party, in one switch. On: the skips below can be turned on. An online match goes by its host's. Off: the party as on the console.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "party_extras": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "party_extras": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "party_extras": "\"Off\""
+      }
+    },
+    {
+      "id": "startup_logos",
+      "label": "Startup Logos",
+      "help": "What comes before the title screen. Original: the logos and the opening movie, as on the console. Skip: the game starts at the title screen. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "startup_logos": "\"Original\""
+          }
+        },
+        {
+          "label": "Skip",
+          "set": {
+            "startup_logos": "\"Skip\""
+          }
+        }
+      ],
+      "defaults": {
+        "startup_logos": "\"Original\""
+      }
+    },
+    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",

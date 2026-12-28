@@ -1,0 +1,80 @@
+// The skips of Party Extras, on the General tab: words and scenes left out, each an option that is Original until it is
+// turned on, and hidden while Party Extras is Off (src/game/party_extras.cpp). None changes how fast the game runs.
+//
+// - Startup Logos: the boot overlay's process goes straight to its wait, and the opening starts at the title screen
+//   (us.toml).
+//
+// An online match goes by its host's, for every copy (src/game/netplay.cpp hands them to the engine): `match` keeps
+// them from when the players connect, so a setting changed during the match waits for its end.
+#include <algorithm>
+#include <iterator>
+
+#include "recomp.h"
+#include "party_extras.h"
+#include "skips.h"
+#include "../../lib/mario-party-engine/src/netplay/engine_native.h"
+
+namespace {
+    enum class Choice : uint32_t { Original, Skip, OptionCount };
+
+    struct Skip {
+        const char* key;
+        const char* name;
+        const char* description;
+        const char* on; // the choice that isn't Original
+        bool match;     // in the match being played
+    };
+
+    enum { StartupLogos };
+
+    Skip skips[] = {
+        {"startup_logos", "Startup Logos",
+         "What comes before the title screen.<br/>"
+         "<b>Original:</b> the logos and the opening movie, as on the console. "
+         "<b>Skip:</b> the game starts at the title screen.",
+         "Skip", false},
+    };
+
+    bool set(const Skip& skip) {
+        auto value = recompui::config::get_general_config().get_option_value(skip.key);
+        return mp3_party_extras::on() && static_cast<Choice>(std::get<uint32_t>(value)) == Choice::Skip;
+    }
+
+    bool on(int which) {
+        if (mp_netplay::session() != nullptr) return skips[which].match;
+        return set(skips[which]);
+    }
+}
+
+void mp3_skips::add(recomp::config::Config& general) {
+    for (const Skip& skip : skips) {
+        general.add_enum_option(skip.key, skip.name, skip.description,
+                                std::vector<recomp::config::ConfigOptionEnumOption>{
+                                    {Choice::Original, "Original", "Original"},
+                                    {Choice::Skip, skip.on, skip.on},
+                                },
+                                Choice::Original);
+        mp3_party_extras::hide_when_off(general, skip.key);
+    }
+}
+
+std::vector<mp3_skips::Value> mp3_skips::values() {
+    std::vector<Value> out;
+    for (Skip& skip : skips) {
+        if (!mp_netplay::match_on_now()) skip.match = set(skip);
+        out.push_back({skip.key, skip.name, skip.match ? "1" : "0"});
+    }
+    return out;
+}
+
+void mp3_skips::take(const std::vector<std::pair<std::string, std::string>>& given) {
+    for (const auto& [key, value] : given) {
+        auto skip = std::find_if(std::begin(skips), std::end(skips), [&](const Skip& s) { return key == s.key; });
+        if (skip != std::end(skips) && (value == "0" || value == "1")) skip->match = value == "1";
+    }
+}
+
+// For us.toml's hooks.
+extern "C" int mp3_skip_logos(void) {
+    return on(StartupLogos);
+}

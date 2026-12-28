@@ -127,6 +127,9 @@ Its Graphics tab ends with **Texture Filtering**, Nearest by default: every text
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and
 most 3D models, smoothed.
 
+**Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, it shows its
+options, each Original until you turn it on: **Startup Logos**. An online match goes by its host's.
+
 ## Mods
 
 The desktop build loads N64Recomp mods (`.nrm`) made for it (`game_id = "marioparty3"`): in the launcher, before Start
