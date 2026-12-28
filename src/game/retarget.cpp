@@ -562,6 +562,83 @@ std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, c
     return write_motion(made);
 }
 
+// MTN1, one for a joint: its number (u16), how many tracks, the frames (u16), then the tracks: a u16 size, 0x0D, the kind,
+// the frames (u32), the axis, 0x2354 for curves, how many keys, and each key's time (u16), value and two slopes.
+std::vector<uint8_t> mp3::with_own_movement(Bytes model, Bytes file) {
+    const Motion motion = read_motion(file);
+    const Bytes objects = chunk(model, "OBJ1");
+    if (motion.tracks.empty() || objects.empty()) {
+        return { model.begin(), model.end() };
+    }
+    auto put = [](std::vector<uint8_t>& to, uint32_t v, int bytes) {
+        while (bytes-- > 0) {
+            to.push_back(uint8_t(v >> (8 * bytes)));
+        }
+    };
+    std::vector<uint8_t> movement;
+    int joint = 0;
+    for (uint32_t i = 0, at = 4; i < get16(objects, 0) && at < objects.size(); i++, at += 2 + get16(objects, at)) {
+        if (get8(objects, at + 2) != JOINT) {
+            continue;
+        }
+        std::vector<uint8_t> tracks;
+        uint32_t count = 0;
+        for (const Track& t : motion.tracks) {
+            if (t.joint != joint) {
+                continue;
+            }
+            count++;
+            put(tracks, uint32_t(10 + 14 * t.keys.size()), 2);
+            put(tracks, 0x0D00 | t.kind, 2);
+            put(tracks, motion.frames, 4);
+            put(tracks, uint32_t('E' + t.axis), 1);
+            put(tracks, 0x2354, 2);
+            put(tracks, uint32_t(t.keys.size()), 1);
+            for (const Key& k : t.keys) {
+                put(tracks, uint32_t(std::lround(k.at)), 2);
+                for (float f : { k.value, k.out, k.in }) {
+                    uint32_t v;
+                    std::memcpy(&v, &f, 4);
+                    put(tracks, v, 4);
+                }
+            }
+        }
+        joint++;
+        if (count == 0) {
+            continue;
+        }
+        movement.insert(movement.end(), { 'M', 'T', 'N', '1' });
+        put(movement, uint32_t(5 + tracks.size()), 4);
+        put(movement, get16(objects, at + 3), 2);
+        put(movement, count, 1);
+        put(movement, motion.frames, 2);
+        movement.insert(movement.end(), tracks.begin(), tracks.end());
+        if (movement.size() % 2) {
+            movement.push_back(0);
+        }
+    }
+
+    // In the place of the one there, which is before the names.
+    std::vector<uint8_t> out(model.begin(), model.begin() + MODEL_HEADER);
+    for (const Chunk& c : chunks(model, "")) {
+        const char* kind = reinterpret_cast<const char*>(&model[c.at - 8]);
+        if (std::memcmp(kind, "MTN1", 4) == 0) {
+            continue;
+        }
+        if (std::memcmp(kind, "STRG", 4) == 0) {
+            out.insert(out.end(), movement.begin(), movement.end());
+        }
+        out.insert(out.end(), model.begin() + c.at - 8, model.begin() + c.at + c.size);
+        if (out.size() % 2) {
+            out.push_back(0);
+        }
+    }
+    for (int i = 0; i < 4; i++) {
+        out[4 + i] = uint8_t(uint32_t(out.size() - 8) >> (24 - 8 * i));
+    }
+    return out;
+}
+
 std::vector<Joint> mp3::moved(Bytes file, std::vector<Joint> joints, float at) {
     for (const Track& t : read_motion(file).tracks) {
         if (size_t(t.joint) < joints.size() && t.kind != SCALE) {
