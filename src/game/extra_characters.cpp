@@ -5,6 +5,7 @@
 #include <string>
 
 #include "extra_characters.h"
+#include "extra_parts.h"
 #include "models.h"
 #include "pictures.h"
 #include "retarget.h"
@@ -491,6 +492,26 @@ const char* mp3_extra::name(int extra) {
 
 const char* mp3_extra::description(int extra) {
     return CHARACTER[extra].description;
+}
+
+mp3_extra::Body mp3_extra::body(Rom rom, int extra) {
+    return {model_of(rom, CHARACTER[extra]), CHARACTER[extra].build};
+}
+
+const Build& mp3_extra::mario_build() {
+    return HUMAN;
+}
+
+std::vector<uint8_t> mp3_extra::face(Rom rom, int extra, bool talks) {
+    return face_file(rom, CHARACTER[extra], talks);
+}
+
+Picture mp3_extra::portrait(Rom rom, int extra, bool head) {
+    return cut_out(rom, CHARACTER[extra], head);
+}
+
+void mp3_extra::write(Rom rom, Picture& p, Box box, const std::string& words) {
+    ::write(rom, p, box, upper(words));
 }
 
 bool mp3_extra::shows(int chr, uint32_t dir, uint32_t file) {
