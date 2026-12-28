@@ -80,7 +80,7 @@ namespace {
     constexpr uint32_t FACES_DIR = 10, BLINKS = 42, TALKS = 43;
     const Build TOAD = {0, 6, {1}, {4}, {3}, {5}, 2, true, false};
     const Build BABY_BOWSER = {0, 6, {1, 2}, {4, 5}, {7}, {8}, 3, true, true};
-    const Build GAME_GUY = {0, 3, {7}, {11}, {1}, {2}, 10, true, true};
+    const Build BELLTOP = {0, 3, {7}, {11}, {1}, {2}, 10, true, true};
     constexpr const char* BABY_BOWSER_IS = "Little rascal!";
     const Character CHARACTER[mp3_extra::Count] = {
         {"Toad", "Always up for a party!", {10, 0}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
@@ -90,8 +90,8 @@ namespace {
             {19, 305}, {53, 6}},
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256},
             {19, 305}, {53, 6}},
-        {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
-            GAME_GUY, {}, NONE, NONE, NONE, 0.63f, false},
+        {"Belltop", "Starts every duel!\nHe pays the winner in coins.", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
+            BELLTOP, {}, NONE, NONE, NONE, 0.63f, false},
     };
 
     enum class How {
@@ -487,7 +487,7 @@ namespace {
 
 const std::vector<std::vector<int>>& mp3_extra::squares() {
     static const std::vector<std::vector<int>> all = {
-        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}};
+        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {Belltop}};
     return all;
 }
 
@@ -596,8 +596,9 @@ std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const
 // their order. What else a character sounds like (its steps, its jumps) is the same recording for all of them.
 //
 // What the extra ones say is as the game has it from them elsewhere: Toad four calls, of which these are his three
-// clearest, Baby Bowser one laugh and Game Guy one. One laugh for every line would have them laugh as they lose, so it
-// is lower there, and higher where they are hurt.
+// clearest, and Baby Bowser one laugh. It has none of Belltop, the bell that starts the duels, who says Game Guy's
+// laugh. One laugh for every line would have them laugh as they lose, so it is lower there, and higher where they are
+// hurt.
 mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
     enum Mood { Glad, Cheer, Lost, Hurt };
     static constexpr struct {
@@ -617,14 +618,14 @@ mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
     };
     static constexpr Voice TOAD[] = {{0x298, 0}, {0x299, 0}, {0x29A, 0}, {0x29A, 300}}; // "Yes!", "Yahoo!", "Ohh"
     static constexpr Voice BABY_BOWSER[] = {{0x2A0, 0}, {0x2A0, 0}, {0x2A0, -400}, {0x2A0, 300}};
-    static constexpr Voice GAME_GUY[] = {{0x2A1, 0}, {0x2A1, 0}, {0x2A1, -400}, {0x2A1, 300}};
+    static constexpr Voice BELLTOP[] = {{0x2A1, 0}, {0x2A1, 0}, {0x2A1, -400}, {0x2A1, 300}};
     for (const auto& line : LINES) {
         int chr = id - line.first - 1;
         if (chr < 0 || chr >= CHARACTERS || plays[chr] < 0) continue;
         switch (plays[chr]) {
             case Toad:
             case BattleT: return TOAD[line.mood];
-            case GameGuy: return GAME_GUY[line.mood];
+            case Belltop: return BELLTOP[line.mood];
             default: return BABY_BOWSER[line.mood];
         }
     }
