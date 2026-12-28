@@ -53,3 +53,4 @@ mp3_extra_pick = 0x8F0000BC;
 mp3_looks = 0x8F0000C0;
 mp3_outfit_step = 0x8F0000C4;
 mp3_label = 0x8F0000C8;
+mp3_board_outfit = 0x8F0000CC;

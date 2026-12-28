@@ -533,6 +533,11 @@ namespace {
         return looks.colours ? looks.colours(chr) : 0;
     }
 
+    // The outfits to choose from for the whole party.
+    int party_outfits() {
+        return looks.party_outfits ? looks.party_outfits() : 0;
+    }
+
     // text into the game's memory at to, at most room bytes with the zero that ends it.
     void put_text(uint8_t* rdram, gpr to, const std::string& s, size_t room) {
         size_t n = std::min(s.size(), room - 1);
@@ -599,7 +604,7 @@ void mp3_character_mods::set_looks(const Looks& given) {
 
 // Whether there is anything to choose on the character select, for us.toml's hooks and patches/skins.c.
 extern "C" int mp3_skins_on() {
-    if (active) return 1;
+    if (active || party_outfits() > 0) return 1;
     for (int chr = 0; chr < 8; chr++) {
         if (outfits(chr) > 0 || colours(chr) > 0) return 1;
     }
@@ -627,6 +632,17 @@ extern "C" void mp3_outfit_step(uint8_t* rdram, recomp_context* ctx) {
     if (count > 1) looks.wear(chr, (looks.outfit(chr) + count + step) % count);
 }
 
+// s32 mp3_board_outfit(s32 step): the outfit the whole party wears, after `step` of them further, from 0, -1 for none and
+// -2 when there is none to choose. After the last comes none.
+extern "C" void mp3_board_outfit(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    const int step = int(ctx->r4), count = party_outfits() + 1;
+    ctx->r2 = gpr(int64_t(-2));
+    if (count < 2) return;
+    if (step) looks.party_wear((looks.party_outfit() + step) % count);
+    ctx->r2 = gpr(int64_t(looks.party_outfit() - 1));
+}
+
 // s32 mp3_color_step(s32 chr): the character's next colour, after the last of them its skins, and then its usual one; 1
 // when it changed.
 extern "C" void mp3_color_step(uint8_t* rdram, recomp_context* ctx) {
@@ -650,21 +666,39 @@ extern "C" void mp3_color_step(uint8_t* rdram, recomp_context* ctx) {
 }
 
 // s32 mp3_label(s32 kind, s32 chr): the next picture the game reads is one of the character select's labels, until this is
-// told -1. 0 is the arrow with L, 1 with R, 2 the Z button, 3 the character's outfit, 4 only that outfit's name. Gives how
-// wide it is in its own pixels, 0 when there is none.
+// told -1. 0 is the arrow with L, 1 with R, 2 the Z button, 3 the character's outfit, 4 only that outfit's name. From 5 on
+// the pieces of the box for the party's outfit, in the order of patches/board_outfits.c; its name's picture is as wide for
+// each of them. Gives how wide it is in its own pixels, 0 when there is none.
 extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     static std::map<std::string, std::pair<uint32_t, int>> labels; // place and width
     const int kind = int(ctx->r4), chr = int(ctx->r5) & 7;
     label_place = 0;
     ctx->r2 = 0;
-    if (kind < 0 || kind > 4 || (kind > 2 && outfits(chr) <= 0)) return;
-    const std::string name = kind > 2 ? looks.outfit_name(chr, looks.outfit(chr)) : "";
-    auto [it, isnew] = labels.try_emplace(std::to_string(kind) + name);
+    enum { ARROW_L, ARROW_R, Z, OUTFIT, OUTFIT_NAME, LEFT, MIDDLE, RIGHT, START, TITLE, BACK, ON, PARTY_NAME, KINDS };
+    const bool own = kind == OUTFIT || kind == OUTFIT_NAME;
+    if (kind < 0 || kind >= KINDS || (own && outfits(chr) <= 0) || (kind >= LEFT && party_outfits() <= 0)) return;
+    std::string name = own ? looks.outfit_name(chr, looks.outfit(chr)) : "", key = std::to_string(kind);
+    std::vector<std::string> names;
+    if (kind == PARTY_NAME) {
+        name = looks.party_outfit_name(std::max(1, looks.party_outfit()));
+        for (int i = 1; i <= party_outfits(); i++) key += names.emplace_back(looks.party_outfit_name(i)) + "/";
+    }
+    auto [it, isnew] = labels.try_emplace(key + name);
     if (isnew) {
         std::span<const uint8_t> rom = recomp::get_rom();
-        mp3::Label l = kind < 2 ? mp3::arrow_label(rom, kind == 1) : kind == 2 ? mp3::button_label(rom)
-            : mp3::words_label(rom, kind == 3 ? "Outfit: " : "", name);
+        mp3::Label l;
+        switch (kind) {
+            case ARROW_L: case ARROW_R: l = mp3::arrow_label(rom, kind == ARROW_R, true); break;
+            case BACK: case ON: l = mp3::arrow_label(rom, kind == ON, false); break;
+            case Z: l = mp3::button_label(rom, mp3::Button::Z); break;
+            case START: l = mp3::button_label(rom, mp3::Button::Start); break;
+            case LEFT: l = mp3::frame_label(rom, mp3::Part::Left); break;
+            case MIDDLE: l = mp3::frame_label(rom, mp3::Part::Middle); break;
+            case RIGHT: l = mp3::frame_label(rom, mp3::Part::Right); break;
+            case TITLE: l = mp3::words_label(rom, "Board Outfits:", ""); break;
+            default: l = mp3::words_label(rom, kind == OUTFIT ? "Outfit: " : "", name, names); break;
+        }
         if (!l.file.empty()) it->second = {add_piece(std::move(l.file)), l.width};
     }
     label_place = it->second.first;
