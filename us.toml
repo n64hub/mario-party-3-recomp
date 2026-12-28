@@ -1971,7 +1971,7 @@ func = "func_80109F04_msetup"
 before_vram = 0x80109F38
 text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r2 = ctx->r16 + 1; goto L_80109F64; } }"
 
-# Quick Bank and Quick Shop (patches/skips.c). Each of the six Battle Royal boards has its own copy of the
+# Quick Bank, Quick Shop and Quick Boo (patches/skips.c). Each of the six Battle Royal boards has its own copy of the
 # events, hooked where it starts.
 # - The bank passed: paid without its event, whose last call, for the way on where it parts, is still made, after the
 #   heap of coins on the board is drawn anew.

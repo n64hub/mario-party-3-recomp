@@ -6,9 +6,11 @@
 // - Quick Shop: no stop at all when nothing can be bought (the last turn, no room, fewer than 5 coins), and otherwise
 //   straight to the items. Leaving those leaves the shop. A computer player still answers the question in its box, which
 //   is where it decides.
+// - Quick Boo: what Boo says besides the two questions is left out. The box that tells a player being robbed how to
+//   chase Boo away stays.
 //
-// The six Battle Royal boards have their own copies of the two events, with the same messages.
-// None of it changes how fast the game runs. In an online match every copy goes by the host's options.
+// The six Battle Royal boards have their own copies of the three events, with the same messages. None of it changes how
+// fast the game runs. In an online match every copy goes by the host's options.
 
 #include "patches.h"
 #include "overlays/ovl_80_shared_board/105D50.h"
@@ -21,6 +23,7 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define SKIP_BOARD_INTRO 1
 #define QUICK_BANK 2
 #define QUICK_SHOP 4
+#define QUICK_BOO 8
 
 #define BANK_COINS 5
 #define BANK_TOTAL_FRAMES 45
@@ -32,6 +35,12 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define SHOP_BABY_BOWSER 0x3D00
 #define SHOP_ENTER 0
 #define SHOP_GOODBYE 4
+#define BOO_FIRST 0x6200
+#define BOO_NO_COINS 0x6201
+#define BOO_FROM_WHOM 0x6204
+#define BOO_COINS_FROM_LAST 0x620D
+#define BOO_RESULT_FIRST 0x6210
+#define BOO_RESULT_LAST 0x6214
 
 // The game's text codes.
 #define TEXT_CLEAR "\x0B"
@@ -173,6 +182,9 @@ s32 quick_message(s32 message) {
         s32 com = GwPlayer[GwSystem.current_player_index].stat & 1;
 
         out = (message & 0xFF) == SHOP_GOODBYE || ((message & 0xFF) == SHOP_ENTER && !com);
+    } else if ((skips & QUICK_BOO) && group == BOO_FIRST) {
+        out = (message >= BOO_NO_COINS && message <= BOO_COINS_FROM_LAST && message != BOO_FROM_WHOM) ||
+              (message >= BOO_RESULT_FIRST && message <= BOO_RESULT_LAST);
     }
     if (out) {
         mbDlgWinId = WINDOW_LEFT_OUT;
