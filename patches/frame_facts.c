@@ -359,8 +359,27 @@ extern u32 prc_zero_dead_stack;
 CLEAR_STACK_BELOW(clear_below_start, 0xE0)
 CLEAR_STACK_BELOW(clear_below_message, 0x28)
 
-static s32 voice_start(s32 id, void* options) {
-    s32 v = voice_new(func_80007080_main(id, options), id);
+// How a sound effect starts, the decomp's UnkAudStruct (src/audio.c): flags say which of the others hold.
+typedef struct {
+    u32 flags;
+    s32 unk4;
+    s32 player;
+    s32 volume;
+    s32 pitch;
+} StartOptions;
+#define START_PITCH 4
+#define START_PLAYER 0x200
+
+// @recomp An extra character (Party Extras) speaks with its own voice and not with that of the one it plays as.
+extern s32 mp3_extra_voice(s32 id, s32* pitch);
+
+static s32 voice_start(s32 id, StartOptions* options) {
+    s32 v;
+    id = mp3_extra_voice(id, &options->pitch);
+    if (options->pitch != 0) {
+        options->flags |= START_PITCH;
+    }
+    v = voice_new(func_80007080_main(id, options->flags != 0 ? options : NULL), id);
     if (prc_zero_dead_stack) {
         clear_below_start();
     }
@@ -377,17 +396,15 @@ static void message_done(void) {
 
 // @recomp The stand-in for the voice it got.
 RECOMP_PATCH s32 func_80007064_main(s32 id) {
-    return voice_start(id, NULL);
+    StartOptions options;
+    options.flags = 0;
+    return voice_start(id, &options);
 }
 
-// @recomp The stand-in for the voice it got. The options are the decomp's UnkAudStruct (src/audio.c).
+// @recomp The stand-in for the voice it got.
 RECOMP_PATCH s32 func_8004AC5C_main(s16 id, s16 player) {
-    struct {
-        u32 flags;
-        s32 unk4;
-        s32 player;
-    } options;
-    options.flags = 0x200;
+    StartOptions options;
+    options.flags = START_PLAYER;
     options.player = player + 1;
     return voice_start(id, &options);
 }
@@ -479,7 +496,8 @@ RECOMP_PATCH void func_80007DD8_main(s32 v) {
 // than through a stand-in. Its two callers don't use what it gives.
 RECOMP_PATCH s32 func_8004AD8C_main(s16 id) {
     u8* m = func_8000704C_main();
-    s32 r = func_8000793C_main(id);
+    s32 pitch;
+    s32 r = func_8000793C_main(mp3_extra_voice(id, &pitch));
     if (r != -1 && m != NULL) {
         voice_stop_real(m, r);
     }

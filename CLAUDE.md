@@ -136,7 +136,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
   game has of the character, the game's movements turned to its joints (`retarget.cpp`), and its head and name in the
   pictures (`pictures.cpp`). Each has a square on a party's character select (`patches/extra_squares.c`) and then plays as
-  one of the eight that nobody picked, whose files, names and pictures become its own.
+  one of the eight that nobody picked, whose files, names and pictures become its own. So do its voice lines, as the game
+  starts each sound effect (`patches/frame_facts.c` asks `mp3_extra::voice`): the bank has four calls of Toad's and one
+  laugh each of Baby Bowser's and Game Guy's, so a loss or a hurt is theirs at another pitch.
 - **Character mods.** Characters from ROM-patch packs a player installs by hand with `tools/mods/character_pack.py` into
   `character_mods/` beside the saves. `src/game/character_mods.cpp` writes a worn skin's changes into the runtime's ROM
   and main's memory, `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the
