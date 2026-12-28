@@ -8,9 +8,11 @@
 #define TILES 8
 #define EXTRAS_MAX 4
 #define EXTRA_CODE 8 // the extra characters' numbers follow the game's
-// The members of the screen's sprite group: 8 portraits, their 8 dim ones, the arrows of four cursors, and the extra ones.
+// The members of the screen's sprite group: 8 portraits, their 8 dim ones, the arrows of four cursors, the extra ones, and
+// the cursors' other labels: 40, which us.toml has too.
 #define ARROWS 16
 #define PORTRAITS_EXTRA 24
+#define LABELS 32
 
 typedef struct {
     s16 group;
@@ -20,10 +22,13 @@ typedef struct {
 } SkinTile;
 
 s32 squares_count(void);
+// Whether the select is a party's.
+s32 squares_party(void);
 // The extra square's portraits, as its character is now.
 void squares_look(s32 extra);
 // Another picture for a sprite of the group that has `*mine` (-1 for one of the game's), which is let go.
 void picture_change(s16 group, s16 member, s16* mine, s32 file);
+void skins_hide(s16 group);
 void skins_close(void);
 
 #endif

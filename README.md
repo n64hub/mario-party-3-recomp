@@ -126,9 +126,9 @@ Party recomps. Each is Original by default, which plays as the console does:
 
 **Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, from the next
 start, a party's character select has a third row: Toad, Baby Bowser and Game Guy, made from what your own copy of the
-game has of them. L and R change Toad to Battle T, and Baby Bowser's green to red or blue. An extra character takes the
+game has of them. Z changes Toad to Battle T, and Baby Bowser's green to red or blue. An extra character takes the
 place of one that nobody in the party plays, and speaks with its own voice: the few calls and laughs the game has of it.
-Characters that other people made can be added by hand, as skins picked with L and R
+Characters that other people made can be added by hand, as skins picked with Z
 ([docs/character_mods.md](docs/character_mods.md)); none comes with this program. An online match has the game's own
 characters.
 

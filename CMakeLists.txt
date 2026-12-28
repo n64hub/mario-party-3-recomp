@@ -311,6 +311,7 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/character_mods.cpp
     ${CMAKE_SOURCE_DIR}/src/game/extra_characters.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/select_labels.cpp
     ${CMAKE_SOURCE_DIR}/src/game/models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/pictures.cpp
     ${CMAKE_SOURCE_DIR}/src/game/retarget.cpp
