@@ -1463,6 +1463,13 @@ func = "func_80008750_main"
 before_vram = 0x800087B0
 text = "{ int mp_fast_forward_sound_due(void); if ((int32_t)ctx->r3 == 1 && !mp_fast_forward_sound_due()) ctx->r3 = 0; }"
 
+# A song's fade (the same): func_800039A4_main fades a song player's song out over a number of the sound's retraces (a1), and a scene change waits
+# for it. Faster, the number is the part of it the faster game expects, or each change waited up to a second and more.
+[[patches.hook]]
+func = "func_800039A4_main"
+before_vram = 0x800039A4
+text = "{ int mp_fast_forward_fade_frames(int); ctx->r5 = (gpr)(int32_t)mp_fast_forward_fade_frames((int16_t)ctx->r5); }"
+
 # A song's start (patches/frame_facts.c, "Has the song stopped?"): func_8000332C_main(song, options) picks the song
 # player (s0) from the song's table or the options, and has just set its state to 3 here. frame_facts_song_started
 # notes the frame, the patch itself, recompiled (RecompiledPatches): after this the function only clears the busy
