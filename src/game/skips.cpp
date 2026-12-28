@@ -38,8 +38,8 @@ namespace {
         {"mode_rules", "Mode Rules",
          "Whether you are asked to hear the rules on the way into a mode.<br/>"
          "<b>Original:</b> you are asked first, and the guide introduces the setup. "
-         "<b>Skip:</b> Battle Royal, Duel and the Mini-Game Room start as soon as you pick them, and so do Random Battle "
-         "and Game Guy's Room. The setup opens with how many will play.",
+         "<b>Skip:</b> Battle Royal, Duel and the Mini-Game Room start as soon as you pick them, and Random Battle and "
+         "Game Guy's Room once you say you want to play. The setup opens with how many will play.",
          "Skip", false},
     };
 
