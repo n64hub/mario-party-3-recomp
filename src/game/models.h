@@ -25,7 +25,7 @@ namespace mp3 {
     std::string mesh_name(std::span<const uint8_t> model, int joint);
     std::vector<uint8_t> with_mesh_name(std::span<const uint8_t> model, int joint, std::string_view name);
 
-    // As many times as big.
+    // As many times as big. What its first joint has for a size goes into its points: nothing else here reads a joint's.
     std::vector<uint8_t> scaled(std::span<const uint8_t> model, float size);
 
     // Every colour of one of these hues (in degrees, `first` to `last`) turned to `to`, as light and as strong.

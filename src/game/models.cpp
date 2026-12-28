@@ -65,7 +65,7 @@ namespace {
         std::vector<Part> out;
         for (size_t i = 0, at = 4; i < get16(list, 0); i++) {
             size_t size = 2 + get16(list, at);
-            if (size < 7 || at + size > list.size()) return {};
+            if (size < 5 || at + size > list.size()) return {};
             out.push_back({get8(list, at + 2), get16(list, at + 3), Bytes(list.begin() + at, list.begin() + at + size)});
             at += size;
         }
@@ -599,13 +599,23 @@ std::vector<uint8_t> mp3::scaled(View model, float size) {
         put_float(f, get_float(b, at) * size);
         std::copy(f.begin(), f.end(), b.begin() + at);
     };
-    Bytes corners(points.begin(), points.end()); // all of them by one scale
-    grow(corners, 4);
+    auto numbers = [](const Part& o) { return 7 + 2 * size_t(get16(o.bytes, 5)); }; // a joint's place, turn and size
+    const size_t first = find_joint(objects, 0);
     Bytes all(list.begin(), list.begin() + 4);
-    for (Part& o : objects) {
-        for (int k = 0; o.kind == JOINT && k < 3; k++) grow(o.bytes, 7 + 2 * size_t(get16(o.bytes, 5)) + 4 * k); // its place
+    for (size_t i = 0; i < objects.size(); i++) {
+        Part& o = objects[i];
+        for (int k = 0; o.kind == JOINT && k < 3; k++) grow(o.bytes, numbers(o) + 4 * k);
+        if (i == first && numbers(o) + 36 <= o.bytes.size()) {
+            const size_t at = numbers(o) + 24;
+            size *= get_float(o.bytes, at);
+            Bytes one;
+            for (int k = 0; k < 3; k++) put_float(one, 1.0f);
+            std::copy(one.begin(), one.end(), o.bytes.begin() + at);
+        }
         all.insert(all.end(), o.bytes.begin(), o.bytes.end());
     }
+    Bytes corners(points.begin(), points.end()); // all of them by one scale
+    grow(corners, 4);
     return with_chunks(model, {{"OBJ1", all}, {"VTX1", corners}});
 }
 
