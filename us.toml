@@ -1896,3 +1896,63 @@ text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) ctx->r5 = 0; }"
 func = "func_80105BA4_ovl_boot"
 before_vram = 0x80105C00
 text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) ctx->r6 = 0; }"
+
+# Mode Rules (src/game/skips.cpp). The castle's lifts (func_8010CD00_modesel) ask "Want to hear the rules?" (0x3109 for
+# Battle Royal, 0x310A for Duel) with the answer in v1: a hook before each question goes where "No" does, so a game that
+# was left still brings its own questions. The Mini-Game Room's lift asks whether to go (0x3133) and a "Yes" goes to
+# L_8010D188 with 0xD in s4. There all three say "All right! Let's go!" and wait for A: the window is emptied right away
+# instead, as the game does after it, and the lift leaves. The rooms of the Mini-Game mode ask too: Random Battle's
+# question (0x5605) and Game Guy's (0x5805), the answer in s0.
+[[patches.hook]]
+func = "func_8010CD00_modesel"
+before_vram = 0x8010D228
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) goto L_8010D26C; }"
+
+[[patches.hook]]
+func = "func_8010CD00_modesel"
+before_vram = 0x8010CFCC
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) goto L_8010D010; }"
+
+[[patches.hook]]
+func = "func_8010CD00_modesel"
+before_vram = 0x8010D48C
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r20 = 0xD; goto L_8010D188; } }"
+
+[[patches.hook]]
+func = "func_8010CD00_modesel"
+before_vram = 0x8010D18C
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r4 = 0; ctx->r5 = (gpr)(int32_t)0x8010F454; func_80107730_modesel(rdram, ctx); ctx->r2 = 2; goto L_8010D89C; } }"
+
+[[patches.hook]]
+func = "func_8010BEC0_mgmode"
+before_vram = 0x8010C5A8
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r16 = 1; goto L_8010C650; } }"
+
+[[patches.hook]]
+func = "func_80112200_mgmode"
+before_vram = 0x80112798
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r16 = 1; goto L_80112840; } }"
+
+# Mode Rules, on the star the lift leads to: the guide's introduction and "It's time to set up the game" (0x1500 and
+# 0x1502 for Battle Royal, 0x2400 and 0x2402 for Duel) are left out, and the setup's first step (s0, a0; its table in s1)
+# opens with "How many will play this time?". The Mini-Game Room's two (0x4900 and 0x4902, or 0x4A00 and 0x4A02) are a
+# step of their own, which answers with the next.
+[[patches.hook]]
+func = "func_80107FB4_msetup"
+before_vram = 0x8010810C
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r16 = 0; ctx->r17 = (gpr)(int32_t)0x80119434; ctx->r4 = 0; goto L_80108150; } }"
+
+[[patches.hook]]
+func = "func_80108AB8_msetup"
+before_vram = 0x80108C4C
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r16 = 0; ctx->r17 = (gpr)(int32_t)0x80119458; ctx->r4 = 0; goto L_80108C90; } }"
+
+[[patches.hook]]
+func = "func_80109EA0_msetup"
+before_vram = 0x80109EC0
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r2 = ctx->r16 + 1; goto L_80109EEC; } }"
+
+[[patches.hook]]
+func = "func_80109F04_msetup"
+before_vram = 0x80109F38
+text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r2 = ctx->r16 + 1; goto L_80109F64; } }"
