@@ -565,3 +565,42 @@ std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const
     places.insert(places.end(), body.begin(), body.end());
     return places;
 }
+
+// The game's voices are ten lines, each a run of nine sound effects: one of silence and the eight characters' own, in
+// their order. What else a character sounds like (its steps, its jumps) is the same recording for all of them.
+//
+// What the extra ones say is as the game has it from them elsewhere: Toad four calls, of which these are his three
+// clearest, Baby Bowser one laugh and Game Guy one. One laugh for every line would have them laugh as they lose, so it
+// is lower there, and higher where they are hurt.
+mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
+    enum Mood { Glad, Cheer, Lost, Hurt };
+    static constexpr struct {
+        int first;
+        Mood mood;
+    } LINES[] = {
+        {0x262, Glad}, // "I got it!"
+        {0x26B, Lost}, // "I lost!"
+        {0x274, Cheer}, // "<name>'s the winner!"
+        {0x27D, Cheer}, // the same
+        {0x286, Hurt}, // a cry of pain
+        {0x28F, Cheer}, // "I'm the best!"
+        {0x2AB, Hurt}, // a cry of pain
+        {LAUGH, Glad}, // a laugh
+        {0x2BD, Cheer}, // a cheer
+        {0x2C6, Cheer}, // Story mode won
+    };
+    static constexpr Voice TOAD[] = {{0x298, 0}, {0x299, 0}, {0x29A, 0}, {0x29A, 300}}; // "Yes!", "Yahoo!", "Ohh"
+    static constexpr Voice BABY_BOWSER[] = {{0x2A0, 0}, {0x2A0, 0}, {0x2A0, -400}, {0x2A0, 300}};
+    static constexpr Voice GAME_GUY[] = {{0x2A1, 0}, {0x2A1, 0}, {0x2A1, -400}, {0x2A1, 300}};
+    for (const auto& line : LINES) {
+        int chr = id - line.first - 1;
+        if (chr < 0 || chr >= CHARACTERS || plays[chr] < 0) continue;
+        switch (plays[chr]) {
+            case Toad:
+            case BattleT: return TOAD[line.mood];
+            case GameGuy: return GAME_GUY[line.mood];
+            default: return BABY_BOWSER[line.mood];
+        }
+    }
+    return {id, 0};
+}
