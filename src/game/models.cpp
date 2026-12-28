@@ -593,21 +593,24 @@ std::vector<uint8_t> mp3::scaled(View model, float size) {
     View list = chunk(model, "OBJ1"), points = chunk(model, "VTX1");
     std::vector<Part> objects = objects_of(list);
     if (objects.empty() || points.size() < 8) return Bytes(model.begin(), model.end());
-    auto grow = [&](Bytes& b, size_t at) {
+    auto times = [](Bytes& b, size_t at, float by) {
         if (at + 4 > b.size()) return;
         Bytes f;
-        put_float(f, get_float(b, at) * size);
+        put_float(f, get_float(b, at) * by);
         std::copy(f.begin(), f.end(), b.begin() + at);
     };
     auto numbers = [](const Part& o) { return 7 + 2 * size_t(get16(o.bytes, 5)); }; // a joint's place, turn and size
     const size_t first = find_joint(objects, 0);
+    const float given = size; // what the first joint is moved by; the others by its own size too
+    float own = 1;
     Bytes all(list.begin(), list.begin() + 4);
     for (size_t i = 0; i < objects.size(); i++) {
         Part& o = objects[i];
-        for (int k = 0; o.kind == JOINT && k < 3; k++) grow(o.bytes, numbers(o) + 4 * k);
+        for (int k = 0; o.kind == JOINT && k < 3; k++) times(o.bytes, numbers(o) + 4 * k, size);
         if (i == first && numbers(o) + 36 <= o.bytes.size()) {
             const size_t at = numbers(o) + 24;
-            size *= get_float(o.bytes, at);
+            own = get_float(o.bytes, at);
+            size *= own;
             Bytes one;
             for (int k = 0; k < 3; k++) put_float(one, 1.0f);
             std::copy(one.begin(), one.end(), o.bytes.begin() + at);
@@ -615,8 +618,23 @@ std::vector<uint8_t> mp3::scaled(View model, float size) {
         all.insert(all.end(), o.bytes.begin(), o.bytes.end());
     }
     Bytes corners(points.begin(), points.end()); // all of them by one scale
-    grow(corners, 4);
-    return with_chunks(model, {{"OBJ1", all}, {"VTX1", corners}});
+    times(corners, 4, size);
+    Bytes out = with_chunks(model, {{"OBJ1", all}, {"VTX1", corners}});
+    // Its own movement, which it stands with on a board: where each joint is, and the first one's size.
+    for (Chunk c : chunks(out, "MTN1")) {
+        const bool root = get16(out, c.at) == objects[first].number;
+        size_t at = c.at + 5;
+        for (uint32_t track = get8(out, c.at + 2); track > 0 && at + 12 <= c.at + c.size; track--) {
+            const uint32_t kind = get8(out, at + 3);
+            const float by = kind == TRACK_MOVE ? (root ? given : size) : kind == TRACK_SCALE && root ? 1 / own : 1;
+            const uint32_t keys = get8(out, at + 11), length = get16(out, at) - 10;
+            for (size_t key = at + 12; keys > 0 && key < at + 12 + length; key += length / keys) {
+                for (uint32_t value = 2; value + 4 <= length / keys; value += 4) times(out, key + value, by);
+            }
+            at += 2 + get16(out, at);
+        }
+    }
+    return out;
 }
 
 std::vector<uint8_t> mp3::dyed(View model, const Dye& dye) {
