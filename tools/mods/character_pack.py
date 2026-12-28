@@ -1,8 +1,7 @@
-"""Install a character from a Mario Party 3 character pack made for a patched ROM (such as WolfGC64's Character
-Modpack) as a character mod the recompilation loads (src/game/character_mods.cpp), without patching the game's file.
+"""Install a character from a Mario Party 3 character pack made for a patched ROM as a character mod the recompilation loads (src/game/character_mods.cpp), without patching the game's file.
 
-Usage: python -I tools/mods/character_pack.py --rom MP3.z64 --pack PACK --character "Rosalina over Peach"
-           --out MODS [--id rosalina] [--name Rosalina]
+Usage: python -I tools/mods/character_pack.py --rom MP3.z64 --pack PACK --character "NAME over CHARACTER"
+           --out MODS [--id ID] [--name NAME] [--description "ONE LINE"]
 
 PACK is the pack's archive (.rar or .zip, opened with the system's tar) or the folder it was extracted to. MODS is the
 character_mods folder beside the recompilation's saves. The pack's files are read, never run.
@@ -63,17 +62,6 @@ FACES = {
     (31, 4): {0: ["B815AD43"], 1: ["C6B2099B"], 2: ["C189DE43"], 6: ["92265C86"]},
     (28, 2): {0: ["C26C9A16"], 1: ["752B90FD"], 2: ["1F940EF7"], 6: ["0B9C1A49"]},
 }
-# Portraits a pack drew closer than the game's own: the pack's round picture of the whole character to make them from, and
-# how wide, of 32 pixels, the character is to be in the character select's portrait and in the one it changes to when
-# picked. The smaller and the larger portrait (18 and 21) follow the first. None is one the pack already drew to size.
-PORTRAITS = {
-    "Toad over Mario": ((64, 5), 27, 28),
-    "Game Guy over Mario": ((64, 5), 31, 32),
-    "Red Baby Bowser over Luigi": ((64, 6), 30, 32),
-    "Baby Bowser over Luigi": ((64, 6), 30, 32),
-    "Battle T over Luigi": ((64, 6), 27, 28),
-    "Rosalina over Peach": ((64, 7), None, 28),
-}
 SAME_GAP = 0  # only bytes that change: another character's changes may sit between
 
 
@@ -126,103 +114,6 @@ def changed_strings(old, new):
     if len(a) != len(b):
         raise ValueError("a text group's strings are not as many as the game's")
     return [i for i in range(len(a)) if a[i].rstrip(b"\0") != b[i].rstrip(b"\0")]
-
-
-def portrait_files(character):
-    """The portraits to make for a character of PORTRAITS: {(dir, file): (width, height, how wide the character is)}."""
-    whole, wide, picked = PORTRAITS[character]
-    n = whole[1] - 5
-    files = {(20, 20 + n): (32, 32, picked)}
-    if wide:
-        files.update({(19, 54 + n): (32, 32, wide), (18, 45 + n): (20, 22, round(wide * 19 / 32)),
-                      (21, 4 + n): (40, 40, round(wide * 40 / 32))})
-    return files
-
-
-def without_ring(source, w, h):
-    """Take the one-coloured ring behind the character out of source, from its outer edge in."""
-    def near(x, y):
-        return [(x + i, y + j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + i < w and 0 <= y + j < h]
-
-    edge = [(x, y) for y in range(h) for x in range(w) if source[y][x]
-            and (len(near(x, y)) < 4 or any(not source[b][a] for a, b in near(x, y)))]
-    counts = {}
-    for x, y in edge:
-        counts[source[y][x]] = counts.get(source[y][x], 0) + 1
-    ring = max(counts, key=counts.get)
-
-    def is_ring(x, y):
-        return source[y][x] and max(abs(a - b) for a, b in zip(source[y][x], ring)) == 0
-
-    reach = [at for at in edge if is_ring(*at)]
-    while reach:
-        x, y = reach.pop()
-        if source[y][x]:
-            source[y][x] = None
-            reach += [at for at in near(x, y) if is_ring(*at)]
-    # What was blended into the ring stays behind as specks: only the largest piece is the character.
-    left, pieces = {(x, y) for y in range(h) for x in range(w) if source[y][x]}, []
-    while left:
-        piece, reach = set(), [left.pop()]
-        while reach:
-            at = reach.pop()
-            piece.add(at)
-            for other in near(*at):
-                if other in left:
-                    left.remove(other)
-                    reach.append(other)
-        pieces.append(piece)
-    for piece in sorted(pieces, key=len)[:-1]:
-        for x, y in piece:
-            source[y][x] = None
-
-
-def fitted_portrait(picture, width, height, wide):
-    """A width by height picture file with picture's character, wide pixels across, on black and standing on the lower
-    edge. The ring behind the character is left out."""
-    pixels_at, palette_at = u32(picture, 0x20), u32(picture, 12)
-    w, h = struct.unpack(">2H", picture[0x24:0x28])
-
-    def colour(x, y):
-        c = struct.unpack(">H", picture[palette_at + 2 * picture[pixels_at + y * w + x]:][:2])[0]
-        return (c >> 11, c >> 6 & 31, c >> 1 & 31) if c & 1 else None
-
-    source = [[colour(x, y) for x in range(w)] for y in range(h)]
-    without_ring(source, w, h)
-    columns = [x for x in range(w) if any(row[x] for row in source)]
-    rows = [y for y in range(h) if any(source[y])]
-    left, across = columns[0], columns[-1] + 1 - columns[0]
-    top, down = rows[0], rows[-1] + 1 - rows[0]
-    scale = max(across / wide, down / (height - 1))
-    side, above = (width - across / scale) / 2, height - down / scale
-    fine = 4  # samples each way for each pixel
-    out = []
-    for y in range(height):
-        for x in range(width):
-            total, n = [0, 0, 0], fine * fine
-            for j in range(fine):
-                for i in range(fine):
-                    sx = left + (x - side + (i + 0.5) / fine) * scale
-                    sy = top + (y - above + (j + 0.5) / fine) * scale
-                    if left <= sx < left + across and top <= sy < top + down:
-                        c = source[int(sy)][int(sx)]
-                        if c:
-                            total = [a + b for a, b in zip(total, c)]
-            out.append(tuple(round(t / n) for t in total))
-    # The palette's size is a byte: the rarest colours become the nearest of the others.
-    counts = {}
-    for c in out:
-        counts[c] = counts.get(c, 0) + 1
-    ranked = sorted(counts, key=lambda c: (-counts[c], c))
-    colours = sorted(ranked[:255])
-    for c in ranked[255:]:
-        nearest = min(colours, key=lambda k: sum((a - b) ** 2 for a, b in zip(k, c)))
-        out = [nearest if o == c else o for o in out]
-    index = {c: i for i, c in enumerate(colours)}
-    data = bytes(index[c] for c in out)
-    palette = b"".join(struct.pack(">H", r << 11 | g << 6 | b << 1 | 1) for r, g, b in colours)
-    head = struct.pack(">4I4HBBH", 0x20, 0x2C, 0x2C, 0x2C + len(data), 1, 0, width, height, 0, 8, len(colours) << 8)
-    return (head + b"\0" * 4 + struct.pack(">I4H", 0x2C, width, height, width // 2, height // 2) + data + palette)
 
 
 def write_faces(folder, plays_as, sheets, out):
@@ -295,29 +186,15 @@ def find(root, pattern, folders=False):
 
 
 # What a character's patch calls it in the game, where that is not the name its skin has here.
-NAMED = {"Red Baby Bowser over Luigi": "B Bowser R"}
-
-
-def renamed(made, old, new):
-    """The ROM with the character called NEW in the name table and the text, in the room OLD has there."""
-    if len(new) > len(old):
-        sys.exit("%s is longer than %s, the name it takes the place of" % (new, old))
-    for was, now in ((old, new), (old.upper(), new.upper())):
-        was, now = was.encode("ascii"), now.encode("ascii")
-        spare = len(was) - len(now)
-        # A name that ends its string is filled up with zeros as the game's are, one inside a sentence with spaces.
-        made = made.replace(was + b"\0", now + b"\0" * (spare + 1)).replace(was, now + b" " * spare)
-    return made
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--rom", required=True)
     p.add_argument("--pack", required=True)
-    p.add_argument("--character", required=True, help='the pack\'s folder for it, such as "Rosalina over Peach"')
+    p.add_argument("--character", required=True, help='the pack\'s folder for it, "NAME over CHARACTER"')
     p.add_argument("--out", required=True)
     p.add_argument("--id")
     p.add_argument("--name")
+    p.add_argument("--description", default="", help="the character select's: one line of up to 26 letters")
     p.add_argument("--source", default="", help="where the pack came from, kept in character.json")
     a = p.parse_args()
 
@@ -344,8 +221,6 @@ def main():
             base = vcdiff.decode(rom, f.read())
         with open(own_patch, "rb") as f:
             made = vcdiff.decode(base, f.read())
-        if a.character in NAMED:
-            made = renamed(bytes(made), NAMED[a.character], name)
 
         out = os.path.join(a.out, ident)
         if os.path.isdir(out):
@@ -395,10 +270,6 @@ def main():
                     continue
                 with open(os.path.join(mainfs, d, name_), "rb") as f:
                     written[key] = f.read()
-        if a.character in PORTRAITS:
-            whole = written[PORTRAITS[a.character][0]]
-            for key, size in portrait_files(a.character).items():
-                written[key] = fitted_portrait(whole, *size)
         for (d, f_), data in written.items():
             os.makedirs(os.path.join(out, "files", str(d)), exist_ok=True)
             with open(os.path.join(out, "files", str(d), str(f_)), "wb") as f:
@@ -424,7 +295,7 @@ def main():
             at += 8
 
         with open(os.path.join(out, "character.json"), "w", encoding="utf-8") as f:
-            json.dump({"name": name, "plays_as": plays_as, "from": a.character, "source": a.source}, f, indent=2)
+            json.dump({"name": name, "plays_as": plays_as, "description": a.description, "from": a.character, "source": a.source}, f, indent=2)
 
     print("%s: %d files, %d faces, %d text groups, %d changes to the game's file (%d bytes) in %s" % (
         name, len(written), faces, text_written, len(records), sum(len(d) for _, d in records), out))

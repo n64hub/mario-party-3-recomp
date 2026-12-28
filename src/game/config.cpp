@@ -4,8 +4,7 @@
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
 // us.toml hooks, then Character Models (src/character_models.cpp in the engine;
 // src/game/character_models.cpp swaps the models) and Message Box Text (src/window_text.cpp in the engine;
-// patches/window_text.c hides the text) and Party Extras (src/game/party_extras.cpp), whose character mods have the
-// Additional Mods tab (src/game/character_mods.cpp). The Graphics tab ends with Input Lag
+// patches/window_text.c hides the text) and Party Extras (src/game/party_extras.cpp). The Graphics tab ends with Input Lag
 // (src/input_lag.cpp in the engine), Console Grain (src/console_grain.cpp in the engine: the console's dither noise,
 // off by default), Background Colors (src/background_colors.cpp in the engine) and 2D Backgrounds.
 
@@ -24,7 +23,6 @@
 #include "../../lib/mario-party-engine/src/background_colors.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "../../lib/mario-party-engine/src/window_text.h"
-#include "character_mods.h"
 #include "marioparty3.h"
 #include "party_extras.h"
 
@@ -83,6 +81,5 @@ void marioparty::init_config() {
     );
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
-    mp3_character_mods::add_tab();
     recompui::config::finalize();
 }

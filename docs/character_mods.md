@@ -1,23 +1,28 @@
 # Character mods
 
-Characters made by other people for Mario Party 3 as patches of the ROM (WolfGC64's Character Modpack, on GameBanana)
-play in this recompilation without a patched ROM: `tools/mods/character_pack.py` turns one into a folder of what it
-changes, and the game reads that folder (`src/game/character_mods.cpp`, `patches/character_mods.c`). None of it is in
-this repository: `tools/mods/get_mods.py` downloads the pack for each player and checks it against GameBanana's listing.
+Characters that other people make for Mario Party 3 as patches of the ROM can play in this recompilation without a
+patched ROM, as skins of the characters they stand in for. `tools/mods/character_pack.py` turns one into a folder of what
+it changes, and the game reads that folder (`src/game/character_mods.cpp`, `patches/character_mods.c`). This repository
+has no such character and downloads none: a player finds a pack, and installs it, by hand.
+
+The extra characters on the character select are something else: they are made from the player's own ROM, and need nothing
+installed (`src/game/extra_characters.cpp`).
 
 ## Installing
 
-It takes Python 3 and your own ROM of the USA release (`.z64`). Download this repository's source (Code, Download ZIP),
-unzip it, and in that folder run:
+It takes Python 3, your own ROM of the USA release (`.z64`) and the pack, as an archive or a folder. Download this
+repository's source (Code, Download ZIP), unzip it, and in that folder run, with the name of the character's folder in
+the pack:
 
 ```sh
-python -I tools/mods/get_mods.py --rom path/to/MarioParty3.z64 --out path/to/character_mods
+python -I tools/mods/character_pack.py --rom path/to/MarioParty3.z64 --pack path/to/pack.zip \
+    --character "NAME over CHARACTER" --out path/to/character_mods
 ```
 
-It downloads 16 MB and takes a few minutes. `character_mods` is a folder beside the game's `saves`:
-`%LOCALAPPDATA%\MarioParty3Recompiled\character_mods` on Windows, `~/.config/MarioParty3Recompiled/character_mods` on
-Linux, or beside the program where there is a `portable.txt`. Then turn on Party Extras (General tab) and the
-characters (Additional Mods tab), and start the game again.
+`character_mods` is a folder beside the game's `saves`: `%LOCALAPPDATA%\MarioParty3Recompiled\character_mods` on
+Windows, `~/.config/MarioParty3Recompiled/character_mods` on Linux, or beside the program where there is a
+`portable.txt`. Then turn on Party Extras (General tab) and start the game again. Every character in the folder is there
+to pick: take one out of the folder to be rid of it.
 
 ## What a pack is
 
@@ -39,15 +44,12 @@ characters (Additional Mods tab), and start the game again.
 xdelta3) and compares: `base.bin` (original → base, the code's sections), `rom.bin` (base → character, the code's
 sections and the sound bank, by the original ROM's offsets), `files/` (the mainfs folder and the one file the patch
 changes, 61/7), `text/LANGUAGE/GROUP` with the strings it changes, `faces/` (the hires_texture faces of the minigame
-results 24/8, the battle 28/2, 31/4 and 77/16, at the game's size and colours) and `character.json`. The portraits
-the pack drew closer than the game's (`PORTRAITS`: 18, 19, 20 and 21) are made from its own round picture of the whole
-character (64), without the ring and scaled down to the size of the game's own. The red Koopa Kid's patch
-calls it "B Bowser R"; the installer writes Koopa Kid there instead (`NAMED`), the name its skin has.
+results 24/8, the battle 28/2, 31/4 and 77/16, at the game's size and colours) and `character.json`.
 
 ## How the game reads it
 
-With Party Extras On (the General tab, Off by default), every skin that is on in the Additional Mods tab is read at the
-game's boot (`mp3_mods_boot`) and ready from its second frame (`frame`), and none is worn. On the character select
+With Party Extras On (the General tab, Off by default), every folder is read at the game's boot (`mp3_mods_boot`) and
+ready from its second frame (`frame`), and none is worn. On the character select
 (`patches/skins.c`) Z and L change the skin of the character under the cursor, and `wear` in `character_mods.cpp` puts
 back the bytes the last ones changed and writes the new ones' `rom.bin`s into the runtime's copy of the ROM and, where
 they fall in main (ROM 0x1060 to 0xA96F0), into memory. The sound bank is read from there as each voice plays, so a voice

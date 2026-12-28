@@ -1,21 +1,21 @@
-// Character mods: characters other people made for Mario Party 3, which a player installs into the character_mods folder beside
-// the saves (one folder each, by its id) with tools/mods/get_mods.py (which downloads and installs) or tools/mods/character_pack.py, and turns on in the Additional Mods tab. Their files
-// stay where the player put them; none comes with this program.
+// Character mods: characters other people made for Mario Party 3, which a player puts into the character_mods folder
+// beside the saves, one folder each. None comes with this program. The extra characters' files (extra_characters.h) are
+// given to the game here too.
 //
-// An installed character (character_pack.py's header says how one is made from a pack) is a folder of:
-// - character.json: its name and plays_as, the character (0 Mario to 7 Daisy) it is a skin of.
+// Such a folder (tools/mods/character_pack.py makes one from a pack, and its header says how) has:
+// - character.json: its name and plays_as, the character (0 Mario to 7 Daisy) it is a skin of, and a description if it has
+//   one, the character select's: one line of up to 26 letters.
 // - files/DIR/FILE: files of the game's main file system, uncompressed, which it gives in place of the game's.
 // - text/LANGUAGE/GROUP: groups of the game's text, uncompressed, the same way.
 // - base.bin and rom.bin: changes to the game's own file, records of a big-endian offset and length and then the bytes:
 //   base.bin the pack's base patch's, the same for each of its characters, rom.bin the character's own.
-//
 // - text/LANGUAGE/GROUP.changed: which strings of the group are the character's, big-endian u16s.
 // - faces/DIR/FILE/FRAME: its face in a sheet of every character's faces, RGBA5551, and .../sheet, the game's own sheet.
 //
-// With Party Extras On (src/game/party_extras.cpp), every character that is on is read when the game starts
-// (mp3_mods_boot) and ready from its second frame (mp3_character_mods::frame), and none plays until a
-// player picks it: on the character select, Z changes the character under the cursor to its next skin and L back
-// (patches/skins.c). skin_of has the one each character wears, -1 for the game's own. Changing it:
+// With Party Extras On (src/game/party_extras.cpp), every folder is read when the game starts (mp3_mods_boot) and ready
+// from its second frame (mp3_character_mods::frame), and none plays until a player picks it: on the character select, Z
+// changes the character under the cursor to its next skin and L back (patches/skins.c). skin_of has the one each character
+// wears, -1 for the game's own. Changing it:
 // - puts the game's file and main's memory back as they were, then writes the changes of the skins worn. An overlay's
 //   data and a voice are read from there when they are needed, so they follow;
 // - gives the files, text groups and face sheets of the skins worn. Each is at a place of its own past the game's file's
@@ -42,7 +42,6 @@
 #include "recomp.h"
 #include "librecomp/game.hpp"
 #include "librecomp/config.hpp"
-#include "recompui/config.h"
 #include "../../lib/mario-party-engine/src/rewind_keep.h"
 #include "character_mods.h"
 #include "extra_characters.h"
@@ -62,38 +61,6 @@ namespace {
     constexpr gpr PLAYERS_CHARACTER = (gpr)(int32_t)0x800D110B; // the first player's (GwPlayer's chr)
     constexpr int PLAYER_SIZE = 0x38;
 
-    const std::string tab = "character_mods";
-
-    struct Known {
-        const char* id;
-        const char* name;
-        const char* description;
-    };
-    // The characters the tab offers: those character_pack.py installs from WolfGC64's Character Modpack
-    // (gamebanana.com/mods/491140). The description is the character select's: one line of up to 26 letters.
-    struct Pack {
-        const char* id;
-        const char* name;
-        const char* help;
-        std::vector<Known> skins;
-    };
-    const Pack packs[] = {
-        {"toad", "Toad", "Toad from WolfGC64's Character Modpack, a skin for Mario.",
-         {{"toad", "Toad", "A cheerful party mushroom"}}},
-        {"rosalina", "Rosalina", "Rosalina from WolfGC64's Character Modpack, a skin for Peach with her own voice.",
-         {{"rosalina", "Rosalina", "Guardian of the cosmos"}}},
-        {"koopa_kid", "Koopa Kid", "The red Koopa Kid from WolfGC64's Character Modpack, a skin for Luigi.",
-         {{"koopa_kid", "Koopa Kid", "A mischievous item thief"}}},
-        {"baby_bowser", "Baby Bowser", "Baby Bowser from WolfGC64's Character Modpack, a skin for Luigi.",
-         {{"baby_bowser", "Baby Bowser", "Small, sneaky and wicked"}}},
-        {"battle_t", "Battle T", "Battle T, a brave Toad from WolfGC64's Character Modpack, a skin for Luigi.",
-         {{"battle_t", "Battle T", "A Toad who lives for duels"}}},
-        {"game_guy", "Game Guy", "Game Guy from WolfGC64's Character Modpack, a skin for Mario.",
-         {{"game_guy", "Game Guy", "A gambler who bets it all"}}},
-    };
-
-    enum class Choice : uint32_t { Off, On, OptionCount };
-
     struct Piece {
         uint32_t place;
         std::vector<uint8_t> data;
@@ -112,7 +79,9 @@ namespace {
     };
 
     struct Skin {
-        const Known* known;
+        std::string id; // its folder
+        std::string name;
+        std::string description;
         int chr;
         Records records;
         std::map<uint32_t, uint32_t> files; // dir << 16 | file -> place
@@ -149,15 +118,18 @@ namespace {
         return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
     }
 
-    // character.json's plays_as, -1 when it has none.
-    int plays_as(const std::filesystem::path& folder) {
-        std::vector<uint8_t> bytes = read_all(folder / "character.json");
-        std::string json(bytes.begin(), bytes.end());
-        size_t at = json.find("\"plays_as\"");
-        if (at == std::string::npos || (at = json.find(':', at)) == std::string::npos) {
-            return -1;
-        }
-        return std::atoi(json.c_str() + at + 1);
+    // What follows a name in character.json, up to the value's end. Its letters past ASCII are left out, as the game's text
+    // has none of them.
+    std::string json_value(const std::string& json, const std::string& name) {
+        size_t at = json.find('"' + name + '"');
+        if (at == std::string::npos || (at = json.find(':', at)) == std::string::npos) return "";
+        at = json.find_first_not_of(" \t\r\n", at + 1);
+        if (at == std::string::npos) return "";
+        const bool quoted = json[at] == '"';
+        size_t end = quoted ? json.find('"', ++at) : json.find_first_of(",}\r\n", at);
+        std::string value = json.substr(at, end == std::string::npos ? end : end - at);
+        std::erase_if(value, [](char c) { return c < ' ' || c > '~' || c == '\\'; });
+        return value;
     }
 
     uint32_t add_piece(std::vector<uint8_t>&& data) {
@@ -240,8 +212,13 @@ namespace {
         kept.clear();
     }
 
-    void load(const Known& k, int chr, const std::filesystem::path& folder) {
-        Skin skin{&k, chr};
+    void load(const std::filesystem::path& folder) {
+        std::vector<uint8_t> bytes = read_all(folder / "character.json");
+        const std::string json(bytes.begin(), bytes.end()), plays_as = json_value(json, "plays_as");
+        if (plays_as.size() != 1 || plays_as[0] < '0' || plays_as[0] > '7') return;
+        std::u8string id = folder.filename().u8string();
+        Skin skin{std::string(id.begin(), id.end()), json_value(json, "name"), json_value(json, "description"), plays_as[0] - '0'};
+        if (skin.name.empty()) return;
         skin.records = read_records(folder / "rom.bin");
         for (const auto& [dir, dir_path] : numbered(folder / "files")) {
             for (const auto& [file, path] : numbered(dir_path)) {
@@ -463,7 +440,7 @@ namespace {
     void save_worn() {
         std::ofstream f(worn_path());
         for (int s : skin_of) {
-            if (s >= 0) f << skins[s].known->id << "\n";
+            if (s >= 0) f << skins[s].id << "\n";
         }
         for (const auto& [party, plays] : parties) {
             f << "party " << party.first << " " << party.second;
@@ -487,7 +464,7 @@ namespace {
                 continue;
             }
             for (size_t s = 0; s < skins.size(); s++) {
-                if (skins[s].known->id == id) skin_of[skins[s].chr] = int(s);
+                if (skins[s].id == id) skin_of[skins[s].chr] = int(s);
             }
         }
     }
@@ -535,33 +512,11 @@ namespace {
         MEM_B(n, to) = 0;
     }
 
-    bool on(const std::string& id) {
-        auto value = recompui::config::get_config(tab).get_option_value(id);
-        return static_cast<Choice>(std::get<uint32_t>(value)) == Choice::On;
-    }
-}
-
-void mp3_character_mods::add_tab() {
-#ifndef __EMSCRIPTEN__ // the page has no Party Extras (src/game/party_extras.cpp)
-    recomp::config::Config& mods = recompui::config::create_config_tab("Additional Mods", tab, false);
-    for (const Pack& k : packs) {
-        mods.add_enum_option(k.id, k.name,
-                             std::string(k.help) +
-                                 "<br/>Install it first: docs/character_mods.md on this game's GitHub page says how. It is its "
-                                 "maker's work, and does not come with this game. Needs Party Extras On, and plays from the next start.<br/><b>On:</b> pick it on the character "
-                                 "select, with Z or L over its character. <b>Off:</b> it isn't there.",
-                             std::vector<recomp::config::ConfigOptionEnumOption>{
-                                 {Choice::Off, "Off", "Off"},
-                                 {Choice::On, "On", "On"},
-                             },
-                             Choice::Off);
-    }
-#endif
 }
 
 // us.toml's hook in DataInit, which the game calls once a boot: the program's copy of the game's file and main's data as
 // the game has them (a program that takes the game back to its boot for an online match still has the last boot's
-// changes in them), then the characters that are on read from their folders, once a program.
+// changes in them), then the character mods read from their folders, once a program.
 extern "C" void mp3_mods_boot(uint8_t* rdram) {
     undo(rdram, original);
     undo(rdram, base_original);
@@ -574,15 +529,15 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     frames = 0;
     if (started || !mp3_party_extras::on()) return;
     started = true;
-    for (const Pack& pack : packs) {
-        if (!on(pack.id)) continue;
-        for (const Known& k : pack.skins) {
-            std::filesystem::path folder = recomp::get_config_path() / "character_mods" / k.id;
-            int chr = plays_as(folder);
-            if (chr < 0 || chr >= 8) continue;
-            if (base.empty()) base = read_records(folder / "base.bin"); // the same for each character of its pack
-            load(k, chr, folder);
-        }
+    std::vector<std::filesystem::path> folders;
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator(recomp::get_config_path() / "character_mods", ec)) {
+        if (entry.is_directory(ec)) folders.push_back(entry.path());
+    }
+    std::sort(folders.begin(), folders.end()); // the order Z goes through them
+    for (const std::filesystem::path& folder : folders) {
+        if (base.empty()) base = read_records(folder / "base.bin"); // the same for each character of a pack
+        load(folder);
     }
 }
 
@@ -639,7 +594,7 @@ extern "C" void mp3_skins_reset(uint8_t* rdram, recomp_context* ctx) {
 extern "C" void mp3_skin_name(uint8_t* rdram, recomp_context* ctx) {
     int chr = int(ctx->r4) & 7, s = skin_of[chr];
     gpr description = ctx->r6;
-    const Known* k = s < 0 ? nullptr : skins[s].known;
+    const Skin* k = s < 0 ? nullptr : &skins[s];
     if (ctx->r5) put_text(rdram, ctx->r5, k ? k->name : "", 24);
     if (description) put_text(rdram, description, k ? k->description : "", 80);
     ctx->r2 = !active ? 0 : std::count_if(skins.begin(), skins.end(), [&](const Skin& skin) { return skin.chr == chr; });
