@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <string_view>
 
@@ -104,61 +106,111 @@ namespace {
         }
         return out;
     }
+
+    // Where a joint is on the one it hangs on.
+    size_t place_at(const Part& joint) {
+        return 7 + 2 * size_t(get16(joint.bytes, 5));
+    }
+    // And how it is turned there.
+    void set_place(Part& joint, const Vec& at, const Vec& turn) {
+        Bytes b;
+        for (const Vec& v : {at, turn}) {
+            for (float f : v) put_float(b, f);
+        }
+        std::copy(b.begin(), b.end(), joint.bytes.begin() + place_at(joint));
+    }
+
+    Part joint_of(uint32_t number, const std::vector<uint32_t>& on_it, const Vec& at) {
+        const uint32_t size = 0x36 + 2 * uint32_t(on_it.size());
+        Part p{JOINT, number, {}};
+        put16(p.bytes, size);
+        p.bytes.push_back(JOINT);
+        put16(p.bytes, number);
+        put16(p.bytes, uint32_t(on_it.size()));
+        for (uint32_t child : on_it) put16(p.bytes, child);
+        for (float f : {at[0], at[1], at[2], 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f}) put_float(p.bytes, f);
+        p.bytes.resize(2 + size, 0);
+        return p;
+    }
+
+    // The points with one more, where the joint is whose mesh has it.
+    Bytes with_middle(View points) {
+        Bytes out(points.begin(), points.end());
+        const uint32_t count = get16(points, 0);
+        out.resize(8 + 9 * size_t(count));
+        set16(out, 0, count + 1);
+        out.insert(out.end(), {0, 0, 0, 0, 0, 0, 0, 0, 127});
+        return out;
+    }
+
+    // One joint more for a model and one mesh, two triangles with their corners in its middle: nothing to see.
+    struct Added {
+        uint32_t joint, mesh; // their numbers
+        Bytes names, faces, points;
+        Part shape;
+    };
+
+    std::optional<Added> added(View model, const std::vector<Part>& objects, std::string_view joint_name,
+        std::string_view mesh_name) {
+        View names = chunk(model, "STRG"), faces = chunk(model, "FAC1"), points = chunk(model, "VTX1");
+        auto first_mesh = std::find_if(objects.begin(), objects.end(), [](const Part& o) { return o.kind == MESH; });
+        const std::vector<uint32_t> starts = faces_of(faces);
+        if (first_mesh == objects.end() || starts.empty() || names.size() < 2) return {};
+
+        const uint32_t joint = get16(names, 0), mesh = joint + 1; // an object's number is its name's
+        Added a{joint, mesh, {}, Bytes(faces.begin(), faces.end()), with_middle(points), {MESH, mesh, first_mesh->bytes}};
+        put16(a.names, joint + 2);
+        a.names.insert(a.names.end(), names.begin() + 2, names.begin() + std::min<size_t>(names.size(), 2 + joint));
+        a.names.push_back(uint8_t(joint_name.size()));
+        a.names.push_back(uint8_t(mesh_name.size()));
+        a.names.insert(a.names.end(), names.begin() + std::min<size_t>(names.size(), 2 + joint), names.end());
+        a.names.insert(a.names.end(), joint_name.begin(), joint_name.end());
+        a.names.insert(a.names.end(), mesh_name.begin(), mesh_name.end());
+
+        set16(a.faces, 0, uint32_t(starts.size() + 2));
+        uint32_t like = starts[0];
+        for (uint32_t s : starts) {
+            uint32_t corners = corners_of(get8(faces, s));
+            if (corners && get16(faces, s + 1 + CORNER * corners + 2) == 0xFFFF) { // no texture
+                like = s;
+                break;
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            a.faces.push_back(TRIANGLE);
+            for (int k = 0; k < 3; k++) {
+                a.faces.insert(a.faces.end(), faces.begin() + like + 1, faces.begin() + like + 1 + CORNER);
+                set16(a.faces, a.faces.size() - CORNER, get16(points, 0));
+            }
+            size_t end = like + 1 + CORNER * corners_of(get8(faces, like));
+            a.faces.insert(a.faces.end(), faces.begin() + end, faces.begin() + end + 5);
+        }
+        set16(a.shape.bytes, 3, mesh);
+        set16(a.shape.bytes, 6, uint32_t(starts.size()));
+        set16(a.shape.bytes, 8, 2);
+        return a;
+    }
+
+    // The model with that, and these for its objects but the mesh.
+    Bytes with_added(View model, std::vector<Part> objects, const Added& more) {
+        View list = chunk(model, "OBJ1");
+        auto camera = std::find_if(objects.begin(), objects.end(), [](const Part& o) { return o.kind == CAMERA; });
+        objects.insert(camera, more.shape);
+        Bytes all(list.begin(), list.begin() + 4);
+        set16(all, 0, uint32_t(objects.size()));
+        for (const Part& o : objects) all.insert(all.end(), o.bytes.begin(), o.bytes.end());
+        return with_chunks(model, {{"OBJ1", all}, {"STRG", more.names}, {"FAC1", more.faces}, {"VTX1", more.points}});
+    }
 }
 
 std::vector<uint8_t> mp3::with_hook(View model, int hand, const std::array<float, 3>& at) {
     std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
-    View names = chunk(model, "STRG"), faces = chunk(model, "FAC1"), list = chunk(model, "OBJ1");
     size_t parent = find_joint(objects, hand);
-    auto first_mesh = std::find_if(objects.begin(), objects.end(), [](const Part& o) { return o.kind == MESH; });
-    std::vector<uint32_t> starts = faces_of(faces);
-    if (parent == objects.size() || first_mesh == objects.end() || starts.empty() || names.size() < 2) {
-        return Bytes(model.begin(), model.end());
-    }
-
-    const uint32_t joint = get16(names, 0), mesh = joint + 1; // an object's number is its name's
-    static constexpr std::string_view JOINT_NAME = "item_hook_group", MESH_NAME = "item_hook";
-    Bytes strings;
-    put16(strings, joint + 2);
-    strings.insert(strings.end(), names.begin() + 2, names.begin() + std::min<size_t>(names.size(), 2 + joint));
-    strings.push_back(uint8_t(JOINT_NAME.size()));
-    strings.push_back(uint8_t(MESH_NAME.size()));
-    strings.insert(strings.end(), names.begin() + std::min<size_t>(names.size(), 2 + joint), names.end());
-    strings.insert(strings.end(), JOINT_NAME.begin(), JOINT_NAME.end());
-    strings.insert(strings.end(), MESH_NAME.begin(), MESH_NAME.end());
-
-    // Its mesh is two triangles with their corners at one point: nothing to see.
-    Bytes more(faces.begin(), faces.end());
-    set16(more, 0, uint32_t(starts.size() + 2));
-    uint32_t like = starts[0];
-    for (uint32_t s : starts) {
-        uint32_t corners = corners_of(get8(faces, s));
-        if (corners && get16(faces, s + 1 + CORNER * corners + 2) == 0xFFFF) { // no texture
-            like = s;
-            break;
-        }
-    }
-    for (int i = 0; i < 2; i++) {
-        more.push_back(TRIANGLE);
-        for (int k = 0; k < 3; k++) more.insert(more.end(), faces.begin() + like + 1, faces.begin() + like + 1 + CORNER);
-        size_t end = like + 1 + CORNER * corners_of(get8(faces, like));
-        more.insert(more.end(), faces.begin() + end, faces.begin() + end + 5);
-    }
-
-    Part hook{JOINT, joint, {}};
-    put16(hook.bytes, 0x38);
-    hook.bytes.push_back(JOINT);
-    put16(hook.bytes, joint);
-    put16(hook.bytes, 1);
-    put16(hook.bytes, mesh);
-    for (float f : {at[0], at[1], at[2], 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f}) put_float(hook.bytes, f);
-    hook.bytes.resize(2 + 0x38, 0);
-    Part shape{MESH, mesh, first_mesh->bytes};
-    set16(shape.bytes, 3, mesh);
-    set16(shape.bytes, 6, uint32_t(starts.size()));
-    set16(shape.bytes, 8, 2);
+    std::optional<Added> more = added(model, objects, "item_hook_group", "item_hook");
+    if (parent == objects.size() || !more) return Bytes(model.begin(), model.end());
 
     // The first of what hangs on the hand, which the file has last.
+    const uint32_t joint = more->joint;
     Bytes& own = objects[parent].bytes;
     set16(own, 0, get16(own, 0) + 2);
     set16(own, 5, get16(own, 5) + 1);
@@ -170,14 +222,59 @@ std::vector<uint8_t> mp3::with_hook(View model, int hand, const std::array<float
         last = i;
         for (uint32_t child : on(objects[i])) below.insert(child);
     }
-    objects.insert(objects.begin() + last + 1, std::move(hook));
-    auto camera = std::find_if(objects.begin(), objects.end(), [](const Part& o) { return o.kind == CAMERA; });
-    objects.insert(camera, std::move(shape));
+    objects.insert(objects.begin() + last + 1, joint_of(joint, {more->mesh}, at));
+    return with_added(model, std::move(objects), *more);
+}
 
-    Bytes all(list.begin(), list.begin() + 4);
-    set16(all, 0, uint32_t(objects.size()));
-    for (const Part& o : objects) all.insert(all.end(), o.bytes.begin(), o.bytes.end());
-    return with_chunks(model, {{"OBJ1", all}, {"STRG", strings}, {"FAC1", more}});
+std::vector<uint8_t> mp3::with_body(View given, const std::vector<int>& with, const std::array<float, 3>& body) {
+    const std::vector<Joint> joints = read_joints(given);
+    Bytes same(given.begin(), given.end()), model = same;
+    if (joints.empty()) return same;
+    // What hangs on the body, turned as the first joint is and no other way: that is the turn it has on a body that isn't.
+    std::vector<int> limbs;
+    for (int i = 1; i < int(joints.size()); i++) {
+        if (joints[i].parent != 0 || std::find(with.begin(), with.end(), i) != with.end()) continue;
+        limbs.push_back(i);
+        model = joined(model, i);
+    }
+    const std::vector<Placed> placed = place(joints);
+    std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
+    std::optional<Added> more = added(model, objects, "atama_group", "karada");
+    if (!more || objects[0].kind != JOINT) return same;
+
+    std::set<uint32_t> of_head;
+    for (const Part& o : objects) {
+        if (o.kind == MESH) of_head.insert(o.number);
+    }
+    for (int joint : with) {
+        const size_t at = find_joint(objects, joint);
+        if (at < objects.size()) of_head.insert(objects[at].number);
+    }
+    std::map<uint32_t, Vec> goes; // by its number, where on the body
+    auto from_body = [&](int joint) {
+        Vec at = placed[joint].at;
+        for (int k = 0; k < 3; k++) at[k] -= body[k];
+        return at;
+    };
+    for (int joint : limbs) goes[objects[find_joint(objects, joint)].number] = from_body(joint);
+    std::vector<uint32_t> heads, rest;
+    for (uint32_t child : on(objects[0])) (of_head.count(child) ? heads : rest).push_back(child);
+    // The head is the last on the body, so it is the first after it in the file.
+    rest.push_back(more->joint);
+    rest.push_back(more->mesh);
+
+    std::vector<Part> ordered{joint_of(objects[0].number, rest, body), joint_of(more->joint, heads, {})}, others;
+    set_place(ordered[1], from_body(0), joints[0].turn);
+    for (size_t i = 1; i < objects.size(); i++) {
+        Part& o = objects[i];
+        const bool on_head = std::find(heads.begin(), heads.end(), o.number) != heads.end();
+        if (o.kind == JOINT && goes.count(o.number)) set_place(o, goes[o.number], joints[0].turn);
+        (o.kind == JOINT && on_head ? ordered : others).push_back(std::move(o));
+    }
+    std::move(others.begin(), others.end(), std::back_inserter(ordered));
+    Bytes out = with_added(model, std::move(ordered), *more);
+    for (size_t i = 2 + with.size(); i < joints.size() + 1; i++) out = joined(out, int(i));
+    return out;
 }
 
 std::vector<uint8_t> mp3::hidden(View model, Stretch stretch) {
@@ -463,7 +560,7 @@ std::vector<uint8_t> mp3::joined(View model, int joint) {
         return r;
     };
 
-    // The others' faces, then its, then two with their corners at one point for the meshes that are empty now.
+    // The others' faces, then its, then two with their corners in the middle for the meshes that are empty now.
     Bytes new_faces(faces.begin(), faces.begin() + starts[0]), new_points(points.begin(), points.end());
     uint32_t count = 0, point_count = get16(points, 0);
     auto put_face = [&](uint32_t i) {
@@ -519,16 +616,18 @@ std::vector<uint8_t> mp3::joined(View model, int joint) {
         }
     }
     const uint32_t nothing = count;
+    set16(new_points, 0, point_count);
     if (its == nothing) return same;
     if (on_joint.size() > 1) {
         const uint32_t corners = corners_of(new_faces[first_of_its]);
         Bytes like(new_faces.begin() + first_of_its, new_faces.begin() + first_of_its + (corners ? 6 + CORNER * corners : 12));
-        for (uint32_t k = 1; k < corners; k++) set16(like, 1 + CORNER * k, get16(like, 1));
+        for (uint32_t k = 0; k < corners; k++) set16(like, 1 + CORNER * k, point_count);
+        new_points = with_middle(new_points);
+        point_count++;
         for (int twice = 0; twice < 2; twice++) new_faces.insert(new_faces.end(), like.begin(), like.end());
         count += 2;
     }
     set16(new_faces, 0, count);
-    set16(new_points, 0, point_count);
 
     for (Part& o : objects) {
         if (o.kind != MESH || !on_joint.count(o.number)) continue;
