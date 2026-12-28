@@ -1,40 +1,61 @@
-// Skins on the character select (src/game/character_mods.cpp holds them; us.toml hooks this in while there are any).
+// Outfits, colours and skins on the character select (src/game/character_mods.cpp holds them; us.toml hooks this in while
+// there are any).
 //
-// A character with skins has the game's own yellow arrows beside its portrait while a cursor is on it. R gives it the
-// next skin and L the one before: its two portraits change, and the guide's window tells its name and who it is. The extra
-// characters' squares (patches/extra_squares.c) that can be more than one of them do the same. For a character without any
-// the guide keeps to the game's own words as a computer player is chosen. A character another player has already taken
-// keeps the skin it was taken with.
+// What there is to choose for the character under a cursor shows around its portrait, for each cursor by itself:
+// - with outfits, the game's own yellow arrows beside it, with L and R in them, and the name of the one it wears under
+//   it. R gives it the next one and L the one before. Only a party's select has them.
+// - with colours or skins, the Z button above it. Z gives it the next one, and its two portraits change. The extra
+//   characters' squares (patches/extra_squares.c) that can be more than one of them do the same.
+// The guide's window has the game's own words, and for a skin or an extra character its name and who it is. A character
+// another player has already taken stays as it was taken.
 //
-// - skins_select_start: the screen opens, with every character as the game has it.
+// - skins_select_start: the screen opens, with every character without a skin.
 // - skins_buttons: a cursor's pressed buttons, each frame it takes them.
+// - skins_hide: the screen closes.
 // - skins_close: the screen's sprites are gone.
 
 #include "patches.h"
 #include "extra_squares.h"
 
-s32 mp3_skin_step(s32 chr, s32 step);
+s32 mp3_looks(s32 chr, s32 colors);
+s32 mp3_outfit_step(s32 chr, s32 step);
+s32 mp3_color_step(s32 chr);
+s32 mp3_label(s32 kind, s32 chr);
 void mp3_skins_reset(void);
 s32 mp3_skin_name(s32 chr, char* name, char* description);
 s32 mp3_extra_name(s32 square, char* name, char* description);
-s32 mp3_extra_step(s32 square, s32 step);
+s32 mp3_extra_step(s32 square);
 
 #undef A_BUTTON
 #define A_BUTTON 0x8000
 #define L_BUTTON 0x0020
 #define R_BUTTON 0x0010
+#define Z_BUTTON 0x2000
 #define UNDER_CURSOR 0x10
-#define ARROW_LEFT 0x140012
-#define ARROW_RIGHT 0x140013
-#define ARROW_AWAY 25 // from the portrait's middle
 #define HIDDEN 0x8000
+#define PICTURE 0x140012 // the game's file that a label (mp3_label) is read in place of
+
+// The labels of a cursor, in the order of mp3_label's kinds.
+#define LEFT 0
+#define RIGHT 1
+#define COLOR 2
+#define OUTFIT 3
+#define LABELS_EACH 4
+#define OUTFIT_SHORT 4 // the kind of an outfit's name alone, where two would meet
+#define ARROW_AWAY 20 // from the portrait's middle
+#define LABEL_AWAY 21.5f // up or down from it
+#define ARROW_SCALE 0.2f
+#define COLOR_SCALE 0.72f
+#define OUTFIT_SCALE 0.75f
+#define PANEL_LEFT 69.0f // what the labels keep within, inside the panel's edge
+#define PANEL_RIGHT 252.0f
+#define LABEL_GAP 1.0f
 
 // The game's text codes: an empty window, and the letters' colours.
 #define TEXT_CLEAR "\x0B"
 #define TEXT_RED "\x03\x0F"
 #define TEXT_YELLOW "\x07\x0F"
 #define TEXT_PLAIN "\x16\x19"
-#define ANOTHER_LOOK "L or R for another look"
 
 typedef struct {
     SkinTile* tiles;
@@ -55,25 +76,41 @@ extern s32 D_80119D88_msetup[TILES]; // its portrait's file
 
 void func_8010B82C_msetup(s32 message); // the guide tells one of the game's texts
 
-static const char* const names[] = {
-    "Mario", "Luigi", "Peach", "Yoshi", "Wario", "Donkey Kong", "Waluigi", "Daisy",
-};
+typedef struct {
+    s16 picture; // its sprite's, -1 before it has one
+    s16 width; // in its own pixels
+    s16 full; // an outfit's with "Outfit:" too
+    s8 kind; // what the picture is, -1 for one to read again
+    u8 on;
+    f32 x, y;
+} Label;
 
-static s8 shown[4]; // the tile each pad's arrows are at, -1 for none
-static u8 made[4];
-static s16 arrow_pictures[4][2];
+static s8 shown[4]; // the tile each pad's labels are at, -1 for none
+static Label labels[4][LABELS_EACH];
+static u8 label_chr[4]; // the character they are for
 static s16 portraits[TILES][2]; // the pictures of skins there, -1 for the game's own
-static s16 replaced[4]; // the last pictures taken away, which a frame may still be drawn with
+#define REPLACED 24
+static s16 replaced[REPLACED]; // the last pictures taken away, which a frame may still be drawn with
 static s32 replaced_at;
 static u8 guide_text[160];
 
+static s16 label_member(s32 pad, s32 kind) {
+    return kind < COLOR ? ARROWS + 2 * pad + kind : LABELS + 2 * pad + kind - COLOR;
+}
+
 void skins_select_start(void) {
-    s32 i;
+    s32 i, kind;
 
     mp3_skins_reset();
     for (i = 0; i < 4; i++) {
         shown[i] = -1;
-        made[i] = 0;
+        for (kind = 0; kind < LABELS_EACH; kind++) {
+            labels[i][kind].picture = -1;
+            labels[i][kind].kind = -1;
+            labels[i][kind].on = 0;
+        }
+    }
+    for (i = 0; i < REPLACED; i++) {
         replaced[i] = -1;
     }
     for (i = 0; i < TILES; i++) {
@@ -96,18 +133,19 @@ void picture_change(s16 group, s16 member, s16* mine, s32 file) {
     func_80055024_main(group, member, *mine, 0);
     picture_free(&replaced[replaced_at]);
     replaced[replaced_at] = before;
-    replaced_at = (replaced_at + 1) & 3;
+    replaced_at = (replaced_at + 1) % REPLACED;
 }
 
 void skins_close(void) {
-    s32 i;
+    s32 i, kind;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < REPLACED; i++) {
         picture_free(&replaced[i]);
-        if (made[i]) {
-            picture_free(&arrow_pictures[i][0]);
-            picture_free(&arrow_pictures[i][1]);
-            made[i] = 0;
+    }
+    for (i = 0; i < 4; i++) {
+        for (kind = 0; kind < LABELS_EACH; kind++) {
+            picture_free(&labels[i][kind].picture);
+            labels[i][kind].on = 0;
         }
     }
     for (i = 0; i < TILES; i++) {
@@ -116,33 +154,194 @@ void skins_close(void) {
     }
 }
 
-static void arrows_hide(s16 group, s32 pad) {
-    if (made[pad]) {
-        HuSprAttrSet(group, ARROWS + 2 * pad, HIDDEN);
-        HuSprAttrSet(group, ARROWS + 2 * pad + 1, HIDDEN);
+// Has the label's sprite show what it says now.
+static void label_read(s16 group, s32 pad, s32 at, s32 kind) {
+    Label* label = &labels[pad][at];
+    s16 member = label_member(pad, at);
+    s32 first = label->picture < 0;
+
+    label->width = mp3_label(kind, label_chr[pad]);
+    label->kind = kind;
+    picture_change(group, member, &label->picture, PICTURE);
+    mp3_label(-1, 0);
+    if (first) {
+        HuSprPriSet(group, member, 500);
+        HuSprAttrSet(group, member, 0x1000);
+        func_80055458_main(group, member, 0x100);
     }
 }
 
-static void arrows_show(SkinCursor* cursor, s32 pad) {
-    s16 group = cursor->tiles[cursor->cursor].group;
-    s32 i;
+// The labels in a gap between two rows of portraits, the outfits' names of those over it and the buttons of those under
+// it, moved apart where they would meet, and narrower where there is no room for them all.
+static void gap_lay_out(s16 group, Label** gap, s32* members, s32 count) {
+    f32 half[4 * LABELS_EACH];
+    f32 all = LABEL_GAP * (count - 1);
+    f32 narrow = 1.0f, edge;
+    s32 i, k;
 
-    for (i = 0; i < 2; i++) {
-        s16 member = ARROWS + 2 * pad + i;
+    for (i = 1; i < count; i++) { // by their places, from the left
+        Label* label = gap[i];
+        s32 member = members[i];
 
-        if (!made[pad]) {
-            arrow_pictures[pad][i] = func_8000B838_main(i == 0 ? ARROW_LEFT : ARROW_RIGHT);
-            func_80055024_main(group, member, arrow_pictures[pad][i], 0);
-            HuSprScaleSet(group, member, 0.6f, 0.6f);
-            HuSprPriSet(group, member, 500);
-            HuSprAttrSet(group, member, 0x1000);
-            func_80055458_main(group, member, 0x100);
+        for (k = i; k > 0 && gap[k - 1]->x > label->x; k--) {
+            gap[k] = gap[k - 1];
+            members[k] = members[k - 1];
         }
-        func_80054904_main(group, member, cursor->places[cursor->cursor][0] - 6 + (i == 0 ? -ARROW_AWAY : ARROW_AWAY),
-                           cursor->places[cursor->cursor][1] + 2);
-        HuSprAttrReset(group, member, HIDDEN);
+        gap[k] = label;
+        members[k] = member;
     }
-    made[pad] = 1;
+    for (i = 0; i < count; i++) {
+        half[i] = gap[i]->width * (gap[i]->kind == COLOR ? COLOR_SCALE : OUTFIT_SCALE) / 2;
+        all += 2 * half[i];
+    }
+    if (all > PANEL_RIGHT - PANEL_LEFT) {
+        narrow = (PANEL_RIGHT - PANEL_LEFT) / all;
+    }
+    edge = PANEL_LEFT;
+    for (i = 0; i < count; i++) {
+        half[i] *= narrow;
+        if (gap[i]->x < edge + half[i]) {
+            gap[i]->x = edge + half[i];
+        }
+        edge = gap[i]->x + half[i] + LABEL_GAP * narrow;
+    }
+    edge = PANEL_RIGHT;
+    for (i = count - 1; i >= 0; i--) {
+        f32 scale = gap[i]->kind == COLOR ? COLOR_SCALE : OUTFIT_SCALE;
+
+        if (gap[i]->x > edge - half[i]) {
+            gap[i]->x = edge - half[i];
+        }
+        edge = gap[i]->x - half[i] - LABEL_GAP * narrow;
+        HuSprScaleSet(group, members[i], scale * narrow, scale);
+        func_80054904_main(group, members[i], (s16)(gap[i]->x + 0.5f), (s16)gap[i]->y);
+    }
+}
+
+static s32 names_meet(s32 a, s32 b) {
+    Label* one = &labels[a][OUTFIT];
+    Label* other = &labels[b][OUTFIT];
+    f32 x = one->x - other->x;
+
+    return a != b && one->on && other->on && one->y == other->y &&
+           (x < 0 ? -x : x) < (one->full + other->full) * OUTFIT_SCALE / 2 + LABEL_GAP;
+}
+
+// Every cursor's labels where they go: those of one move for another's.
+static void labels_place(s16 group, s16 (*places)[2]) {
+    Label* gap[4 * LABELS_EACH];
+    s32 members[4 * LABELS_EACH];
+    u8 done[4][LABELS_EACH];
+    s32 pad, i, kind, count;
+
+    for (pad = 0; pad < 4; pad++) {
+        for (kind = 0; kind < LABELS_EACH; kind++) {
+            Label* label = &labels[pad][kind];
+
+            done[pad][kind] = !label->on;
+            if (!label->on) {
+                if (label->picture >= 0) {
+                    HuSprAttrSet(group, label_member(pad, kind), HIDDEN);
+                }
+                continue;
+            }
+            label->x = places[shown[pad]][0] - 6;
+            label->y = places[shown[pad]][1] + 2;
+            if (kind < COLOR) {
+                label->x += kind == LEFT ? -ARROW_AWAY : ARROW_AWAY;
+                HuSprScaleSet(group, label_member(pad, kind), ARROW_SCALE, ARROW_SCALE);
+                func_80054904_main(group, label_member(pad, kind), (s16)label->x, (s16)label->y);
+                done[pad][kind] = 1;
+            } else {
+                label->y += kind == COLOR ? -LABEL_AWAY : LABEL_AWAY;
+            }
+            HuSprAttrReset(group, label_member(pad, kind), HIDDEN);
+        }
+    }
+    for (pad = 0; pad < 4; pad++) {
+        kind = OUTFIT;
+        for (i = 0; i < 4; i++) {
+            if (names_meet(pad, i)) {
+                kind = OUTFIT_SHORT;
+            }
+        }
+        if (labels[pad][OUTFIT].on && labels[pad][OUTFIT].kind != kind) {
+            label_read(group, pad, OUTFIT, kind);
+        }
+    }
+    for (i = 0; i < 4 * LABELS_EACH; i++) {
+        Label* first = &labels[i / LABELS_EACH][i % LABELS_EACH];
+
+        if (done[i / LABELS_EACH][i % LABELS_EACH]) {
+            continue;
+        }
+        count = 0;
+        for (pad = 0; pad < 4; pad++) {
+            for (kind = COLOR; kind < LABELS_EACH; kind++) {
+                Label* label = &labels[pad][kind];
+                f32 y = label->y - first->y;
+
+                if (!done[pad][kind] && y > -4.0f && y < 4.0f) {
+                    done[pad][kind] = 1;
+                    gap[count] = label;
+                    members[count++] = label_member(pad, kind);
+                }
+            }
+        }
+        gap_lay_out(group, gap, members, count);
+    }
+}
+
+static void labels_hide(s16 group, s32 pad, s16 (*places)[2]) {
+    s32 kind, any = 0;
+
+    for (kind = 0; kind < LABELS_EACH; kind++) {
+        any |= labels[pad][kind].on;
+        labels[pad][kind].on = 0;
+    }
+    if (any) {
+        labels_place(group, places);
+    }
+}
+
+void skins_hide(s16 group) {
+    s32 pad, kind;
+
+    for (pad = 0; pad < 4; pad++) {
+        for (kind = 0; kind < LABELS_EACH; kind++) {
+            if (labels[pad][kind].picture >= 0) {
+                HuSprAttrSet(group, label_member(pad, kind), HIDDEN);
+            }
+        }
+    }
+}
+
+// The labels of the pad's cursor, at the tile it is on.
+static void labels_show(SkinCursor* cursor, s32 pad) {
+    s32 at = cursor->cursor;
+    s16 group = cursor->tiles[at].group;
+    s32 outfits = 0, colors, kind;
+
+    if (at >= TILES) {
+        colors = mp3_extra_name(at - TILES, 0, 0) - 1;
+    } else {
+        label_chr[pad] = D_80119C68_msetup[at];
+        colors = mp3_looks(label_chr[pad], 1);
+        outfits = squares_party() ? mp3_looks(label_chr[pad], 0) : 0;
+    }
+    for (kind = 0; kind < LABELS_EACH; kind++) {
+        Label* label = &labels[pad][kind];
+
+        label->on = (kind == COLOR ? colors : outfits) > 0;
+        if (label->on && kind == OUTFIT) {
+            label->full = mp3_label(OUTFIT, label_chr[pad]);
+            mp3_label(-1, 0);
+            label->kind = -1; // labels_place reads it
+        } else if (label->on && label->picture < 0) {
+            label_read(group, pad, kind, kind);
+        }
+    }
+    labels_place(group, cursor->places);
 }
 
 static u8* text_put(u8* to, const char* text) {
@@ -169,14 +368,10 @@ static void guide_tell(s32 at) {
     u8* to = text_put(guide_text, TEXT_CLEAR TEXT_YELLOW);
 
     if (mp3_skin_name(chr, name, description) == 0) {
-        func_8010B82C_msetup(D_80119CC0_msetup[at]); // no skins: the game's own words
+        func_8010B82C_msetup(D_80119CC0_msetup[at]); // no skin: the game's own words
         return;
     }
-    if (name[0] == 0) {
-        words_put(text_put(text_put(to, names[chr]), TEXT_PLAIN "\n"), ANOTHER_LOOK);
-    } else {
-        words_put(text_put(text_put(to, name), TEXT_PLAIN "\n"), description);
-    }
+    words_put(text_put(text_put(to, name), TEXT_PLAIN "\n"), description);
     func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
 }
 
@@ -184,13 +379,10 @@ static void guide_tell_extra(s32 extra) {
     char name[24];
     char description[80];
 
-    s32 looks = mp3_extra_name(extra, name, description);
+    mp3_extra_name(extra, name, description);
     // As the game tells of its own.
-    u8* to = words_put(text_put(text_put(text_put(guide_text, TEXT_CLEAR TEXT_RED), name), " == " TEXT_PLAIN), description);
+    words_put(text_put(text_put(text_put(guide_text, TEXT_CLEAR TEXT_RED), name), " == " TEXT_PLAIN), description);
 
-    if (looks > 1) {
-        text_put(to, "\n" ANOTHER_LOOK);
-    }
     func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
 }
 
@@ -217,33 +409,32 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
     }
     tile = &cursor->tiles[at];
     if (buttons & A_BUTTON) {
-        arrows_hide(tile->group, pad);
+        labels_hide(tile->group, pad, cursor->places);
         shown[pad] = -1;
         return;
     }
-    if ((buttons & (L_BUTTON | R_BUTTON)) && (tile->taken == 0 || tile->taken == UNDER_CURSOR)) {
-        s32 step = (buttons & L_BUTTON) ? -1 : 1;
-
-        if (at >= TILES ? mp3_extra_step(at - TILES, step) : mp3_skin_step(D_80119C68_msetup[at], step)) {
+    if (tile->taken == 0 || tile->taken == UNDER_CURSOR) {
+        if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_party() &&
+            mp3_outfit_step(D_80119C68_msetup[at], (buttons & L_BUTTON) ? -1 : 1)) {
+            shown[pad] = at;
+            labels_show(cursor, pad);
+        }
+        if ((buttons & Z_BUTTON) && (at >= TILES ? mp3_extra_step(at - TILES) : mp3_color_step(D_80119C68_msetup[at]))) {
             if (at >= TILES) {
                 squares_look(at - TILES);
             } else {
                 portraits_change(tile, at);
             }
+            shown[pad] = at;
+            labels_show(cursor, pad); // a skin has no outfits
             tell(at);
         }
     }
     if (shown[pad] != at) {
-        s32 looks = at >= TILES ? mp3_extra_name(at - TILES, 0, 0) - 1 : mp3_skin_name(D_80119C68_msetup[at], 0, 0);
-
         shown[pad] = at;
-        if (looks > 0) {
-            arrows_show(cursor, pad);
-        } else {
-            arrows_hide(tile->group, pad);
-            if (at < TILES && cursor->player != pad) {
-                return; // a computer player's: the game tells of the character itself
-            }
+        labels_show(cursor, pad);
+        if (at < TILES && cursor->player != pad && !mp3_skin_name(D_80119C68_msetup[at], 0, 0)) {
+            return; // a computer player's: the game tells of the character itself
         }
         tell(at);
     }
