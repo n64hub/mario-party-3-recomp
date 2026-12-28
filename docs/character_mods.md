@@ -14,7 +14,7 @@ unzip it, and in that folder run:
 python -I tools/mods/get_mods.py --rom path/to/MarioParty3.z64 --out path/to/character_mods
 ```
 
-`character_mods` is a folder beside the game's `saves`: `%LOCALAPPDATA%\MarioParty3Recompiled\character_mods` on Windows,
+It downloads 16 MB and takes a few minutes. `character_mods` is a folder beside the game's `saves`: `%LOCALAPPDATA%\MarioParty3Recompiled\character_mods` on Windows,
 `~/.config/MarioParty3Recompiled/character_mods` on Linux, or beside the program where there is a `portable.txt`. Then
 turn on Party Extras (General tab) and the characters (Additional Mods tab), and start the game again.
 
