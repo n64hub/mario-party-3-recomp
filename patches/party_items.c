@@ -31,6 +31,8 @@
 #include "party_items.h"
 #include "party_item_icons.h"
 #include "game/audio.h"
+#include "game/board.h"
+#include "game/window.h"
 #include "game/wipe.h"
 #include "overlays/ovl_80_shared_board/10C230.h"
 #include "overlays/ovl_80_shared_board/101840.h"
@@ -172,17 +174,27 @@ NETPLAY_STATE static u8 text[192];
 
 // Words.
 
-static const char* const player_names[] = {
-    "Mario", "Luigi", "Peach", "Yoshi", "Wario", "Donkey Kong", "Waluigi", "Daisy",
-};
-
-static const char* player_name(s32 player) {
-    return player_names[GwPlayer[player].chr & 7];
-}
-
 static u8* text_put(u8* to, const char* from) {
     while (*from != 0) {
         *to++ = *from++;
+    }
+    *to = 0;
+    return to;
+}
+
+// The player's name out of the game's own texts, where an extra character's stands in place of the one it plays as
+// (src/game/extra_characters.cpp). A name is a text of its own; its codes, all under a space, are left out.
+static u8* name_put(u8* to, s32 player) {
+    u8* name = func_800364DC_main((void*)mbCharNameMesTbl[GwPlayer[player].chr]);
+    s32 i;
+
+    if (name != NULL) {
+        for (i = 0; name[i] != 0; i++) {
+            if (name[i] >= ' ') {
+                *to++ = name[i];
+            }
+        }
+        func_800365E8_main(name);
     }
     *to = 0;
     return to;
@@ -864,8 +876,8 @@ static void pipe_to(s32 target) {
     }
     to[GwSystem.current_player_index] = target;
     warp(to);
-    text_put(text_put(text_put(text, TEXT_CLEAR "The pipe comes out at\n" TEXT_YELLOW), player_name(target)),
-                 TEXT_PLAIN TEXT_QUOTE "s space" TEXT_BANG TEXT_WAIT);
+    text_put(name_put(text_put(text, TEXT_CLEAR "The pipe comes out at\n" TEXT_YELLOW), target),
+             TEXT_PLAIN TEXT_QUOTE "s space" TEXT_BANG TEXT_WAIT);
     MBDlgResultWinExec((s32)text);
     warp_end();
 }
@@ -902,7 +914,7 @@ static void pick_show(s16 window, const char* title, const s8* players, s32 coun
 
     for (i = 0; i < count; i++) {
         to = text_put(to, i == at ? "\n" TEXT_YELLOW : "\n");
-        to = text_put(to, player_name(players[i]));
+        to = name_put(to, players[i]);
         if (i == at) {
             to = text_put(to, TEXT_PLAIN);
         }
