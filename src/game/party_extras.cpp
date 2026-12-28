@@ -1,6 +1,6 @@
 // Party Extras, on the General tab and Off by default: one switch over what this program adds to the party. Off, the
-// game plays as it does without any of it. What it covers asks on(), and has options of its own, which show while this
-// is On: the skips (src/game/skips.cpp). More characters (src/game/extra_characters.cpp and character_mods.cpp) come with
+// game plays as it does without any of it. What it covers asks on(), and has options of its own, greyed out while this
+// is Off: the skips (src/game/skips.cpp). More characters (src/game/extra_characters.cpp and character_mods.cpp) come with
 // the switch itself, from the game's next start; not on the page, which has no folder to install any to.
 #include "party_extras.h"
 
@@ -39,6 +39,6 @@ bool mp3_party_extras::characters() {
 #endif
 }
 
-void mp3_party_extras::hide_when_off(recomp::config::Config& general, const std::string& key) {
-    general.add_option_hidden_dependency(key, option, PartyExtras::Off);
+void mp3_party_extras::disable_when_off(recomp::config::Config& general, const std::string& key) {
+    general.add_option_disable_dependency(key, option, PartyExtras::Off);
 }

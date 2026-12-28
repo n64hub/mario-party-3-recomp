@@ -1,5 +1,5 @@
 // The skips of Party Extras, on the General tab: words and scenes left out, each an option that is Original until it is
-// turned on, and hidden while Party Extras is Off (src/game/party_extras.cpp). None changes how fast the game runs.
+// turned on, and greyed out while Party Extras is Off (src/game/party_extras.cpp). None changes how fast the game runs.
 //
 // - Startup Logos: the boot overlay's process goes straight to its wait, and the opening starts at the title screen
 //   (us.toml).
@@ -68,7 +68,7 @@ void mp3_skips::add(recomp::config::Config& general) {
                                     {Choice::Skip, skip.on, skip.on},
                                 },
                                 Choice::Original);
-        mp3_party_extras::hide_when_off(general, skip.key);
+        mp3_party_extras::disable_when_off(general, skip.key);
     }
 }
 
