@@ -92,8 +92,6 @@ namespace {
         return db < da ? b : a;
     }
 
-    enum Kind : uint8_t { MOVE = 0x17, SCALE = 0x1B, TURN = 0x4C };
-
     struct Key {
         float at, value, out, in; // `in` is the slope at the end of the stretch that starts here
     };

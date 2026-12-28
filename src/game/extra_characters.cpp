@@ -72,7 +72,7 @@ namespace {
         // it, cut out.
         Place shut, head, whole;
         float size = 1; // times its own, for one much bigger than the players
-        // Whether its model's own movement is it standing, as a player's is, and not one of a scene it was made for.
+        // Whether its model's own movement is it standing at that size, as a player's is.
         bool stands = true;
     };
     constexpr Place NONE = {0, 0};
@@ -81,6 +81,7 @@ namespace {
     const Build TOAD = {0, 6, {1}, {4}, {3}, {5}, 2, true, false};
     const Build BABY_BOWSER = {0, 6, {1, 2}, {4, 5}, {7}, {8}, 3, true, true};
     const Build GAME_GUY = {0, 3, {7}, {11}, {1}, {2}, 10, true, true};
+    const Build BOWSER = {1, 7, {9, 10}, {12, 13}, {3, 4}, {5, 6}, 11, true, true};
     constexpr const char* BABY_BOWSER_IS = "Little rascal!";
     const Character CHARACTER[mp3_extra::Count] = {
         {"Toad", "Always up for a party!", {10, 0}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
@@ -92,6 +93,8 @@ namespace {
             {19, 305}, {53, 6}},
         {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
             GAME_GUY, {}, NONE, NONE, NONE, 0.63f, false},
+        {"Bowser", "The Koopa King\nwants all the Stars!", {10, 46}, {}, -1, {}, BOWSER, {}, {10, 70, 1}, NONE, NONE,
+            0.55f, false},
     };
 
     enum class How {
@@ -487,7 +490,7 @@ namespace {
 
 const std::vector<std::vector<int>>& mp3_extra::squares() {
     static const std::vector<std::vector<int>> all = {
-        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}};
+        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}, {Bowser}};
     return all;
 }
 
@@ -596,8 +599,9 @@ std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const
 // their order. What else a character sounds like (its steps, its jumps) is the same recording for all of them.
 //
 // What the extra ones say is as the game has it from them elsewhere: Toad four calls, of which these are his three
-// clearest, Baby Bowser one laugh and Game Guy one. One laugh for every line would have them laugh as they lose, so it
-// is lower there, and higher where they are hurt.
+// clearest, Bowser a laugh and three roars (MP2's Music Room has the same four, by those names), Baby Bowser one laugh
+// and Game Guy one. One laugh for every line would have them laugh as they lose, so it is lower there, and higher where
+// they are hurt.
 mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
     enum Mood { Glad, Cheer, Lost, Hurt };
     static constexpr struct {
@@ -616,6 +620,7 @@ mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
         {0x2C6, Cheer}, // Story mode won
     };
     static constexpr Voice TOAD[] = {{0x298, 0}, {0x299, 0}, {0x29A, 0}, {0x29A, 300}}; // "Yes!", "Yahoo!", "Ohh"
+    static constexpr Voice BOWSER[] = {{0x29C, 0}, {0x29D, 0}, {0x29E, 0}, {0x29F, 0}}; // laugh, roar, loud roar, quick roar
     static constexpr Voice BABY_BOWSER[] = {{0x2A0, 0}, {0x2A0, 0}, {0x2A0, -400}, {0x2A0, 300}};
     static constexpr Voice GAME_GUY[] = {{0x2A1, 0}, {0x2A1, 0}, {0x2A1, -400}, {0x2A1, 300}};
     for (const auto& line : LINES) {
@@ -625,6 +630,7 @@ mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
             case Toad:
             case BattleT: return TOAD[line.mood];
             case GameGuy: return GAME_GUY[line.mood];
+            case Bowser: return BOWSER[line.mood];
             default: return BABY_BOWSER[line.mood];
         }
     }

@@ -55,6 +55,11 @@ namespace mp3 {
         return kind == TRIANGLE ? 3 : kind == QUAD ? 4 : 0;
     }
 
+    // MTN1: a joint's number (u16), how many tracks, how many frames (u16), then the tracks: a u16 size, 0x0D, what it moves,
+    // the frames (u32), the axis ('E' to 'G'), "#T" or "IT", how many keys, and for each its frame (u16), its value and,
+    // with "#T", its slopes before and after (floats).
+    enum TrackKind : uint8_t { MOVE = 0x17, SCALE = 0x1B, TURN = 0x4C };
+
     // Where each face starts in FAC1.
     inline std::vector<uint32_t> faces_of(std::span<const uint8_t> faces) {
         std::vector<uint32_t> out;
