@@ -38,6 +38,16 @@ namespace {
          "Rare. You pick your roll, 1 to 10, before you hit the dice.", false},
     };
 
+    // Party Extras and Party Items, as the settings page has them: Off until the settings load, as each is by default.
+    bool extras_shown = false;
+    bool all_shown = false;
+
+    // Greyed out: Party Items while Party Extras is Off, and each item while either is.
+    void grey_out(recomp::config::Config& config) {
+        config.update_option_disabled(all, !extras_shown);
+        for (const Item& item : items) config.update_option_disabled(item.key, !extras_shown || !all_shown);
+    }
+
     bool is_on(const std::string& key) {
         auto value = recompui::config::get_config(tab).get_option_value(key);
         return static_cast<Found>(std::get<uint32_t>(value)) == Found::On;
@@ -73,14 +83,18 @@ void mp3_party_items::add_tab() {
     for (const Item& item : items) {
         add(config, item.key, item.name,
             std::string(item.description) + "<br/><b>On:</b> it can be found. <b>Off:</b> it can't.", Found::On);
-        config.add_option_disable_dependency(item.key, all, Found::Off);
     }
+    grey_out(config);
+    config.add_option_change_callback(all, [](recomp::config::ConfigValueVariant value, recomp::config::ConfigValueVariant,
+                                              recomp::config::OptionChangeContext) {
+        all_shown = static_cast<Found>(std::get<uint32_t>(value)) == Found::On;
+        grey_out(recompui::config::get_config(tab));
+    });
     // Party Extras is another tab's, which a dependency doesn't reach. A tab made moves the ones before it in memory, so
     // the General tab is asked for here.
     mp3_party_extras::on_change(recompui::config::get_general_config(), [](bool extras) {
-        recomp::config::Config& changed = recompui::config::get_config(tab);
-        changed.update_option_disabled(all, !extras);
-        for (const Item& item : items) changed.update_option_hidden(item.key, !extras);
+        extras_shown = extras;
+        grey_out(recompui::config::get_config(tab));
     });
 }
 
