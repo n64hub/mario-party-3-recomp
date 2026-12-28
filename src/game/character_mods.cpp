@@ -44,6 +44,7 @@
 #include "recompui/config.h"
 #include "../../lib/mario-party-engine/src/rewind_keep.h"
 #include "character_mods.h"
+#include "extra_characters.h"
 #include "party_extras.h"
 #ifndef __EMSCRIPTEN__
 #include "../../lib/mario-party-engine/src/netplay/engine_native.h"
@@ -111,6 +112,7 @@ namespace {
         std::map<uint32_t, uint32_t> files; // dir << 16 | file -> place
         std::map<uint64_t, TextGroup> text; // text's place << 32 | group
         std::map<uint32_t, Faces> faces; // dir << 16 | file
+        int extra = -1; // one the game has itself (extra_characters.h)
     };
 
     bool active = false; // from the second frame to the next boot: Party Extras On, and no online match
@@ -408,6 +410,23 @@ namespace {
         return recomp::get_config_path() / "character_skins.txt";
     }
 
+    // The place of a file made for the extra characters who play, 0 for the game's own.
+    uint32_t extra_file(uint32_t dir, uint32_t file) {
+        mp3_extra::Plays plays;
+        std::string key;
+        for (int c = 0; c < 8; c++) {
+            plays[c] = skin_of[c] < 0 ? -1 : skins[skin_of[c]].extra;
+            if (plays[c] >= 0 && mp3_extra::shows(c, dir, file)) key += " " + std::to_string(c) + "=" + std::to_string(plays[c]);
+        }
+        if (key.empty()) return 0;
+        auto [it, isnew] = made.try_emplace("extra " + std::to_string(dir) + "/" + std::to_string(file) + key, 0);
+        if (isnew) {
+            std::vector<uint8_t> data = mp3_extra::make(recomp::get_rom(), plays, dir, file);
+            if (!data.empty()) it->second = add_piece(std::move(data));
+        }
+        return it->second;
+    }
+
     void save_worn() {
         std::ofstream f(worn_path());
         for (int s : skin_of) {
@@ -502,6 +521,9 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     frames = 0;
     if (started || !mp3_party_extras::on()) return;
     started = true;
+    static const Known toad = {"extra_toad", "Toad", "TRIAL"}; // TRIAL: a skin of Mario, until it has a square
+    skins.push_back(Skin{&toad, 0});
+    skins.back().extra = mp3_extra::Toad;
     for (const Pack& pack : packs) {
         if (!on(pack.id)) continue;
         for (const Known& k : pack.skins) {
@@ -575,8 +597,9 @@ extern "C" void mp3_skin_name(uint8_t* rdram, recomp_context* ctx) {
 // u32 mp3_mod_file(u32 dir, u32 file): the place of a file a mod gives, 0 for the game's own.
 extern "C" void mp3_mod_file(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    auto it = files.find((uint32_t(ctx->r4) << 16) | (uint32_t(ctx->r5) & 0xFFFF));
-    ctx->r2 = it == files.end() ? 0 : (gpr)(int32_t)it->second;
+    uint32_t dir = uint32_t(ctx->r4), file = uint32_t(ctx->r5) & 0xFFFF;
+    auto it = files.find(dir << 16 | file);
+    ctx->r2 = (gpr)(int32_t)(it != files.end() ? it->second : active ? extra_file(dir, file) : 0);
 }
 
 // u32 mp3_mod_text(u32 strings, u32 group): the same for a group of text, by its language's place.

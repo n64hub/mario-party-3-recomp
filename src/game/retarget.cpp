@@ -1,0 +1,533 @@
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <map>
+#include <set>
+#include <string>
+
+#include "retarget.h"
+
+using namespace mp3;
+
+namespace {
+    using Bytes = std::span<const uint8_t>;
+    using Vec = std::array<float, 3>;
+
+    constexpr float DEGREES = 3.14159265f / 180.0f;
+
+    // Out of range reads as 0, so a file that is cut short gives a wrong picture and never a crash.
+    uint32_t u8(Bytes b, size_t at) { return at < b.size() ? b[at] : 0; }
+    uint32_t u16(Bytes b, size_t at) { return u8(b, at) << 8 | u8(b, at + 1); }
+    uint32_t u32(Bytes b, size_t at) { return u16(b, at) << 16 | u16(b, at + 2); }
+    float f32(Bytes b, size_t at) {
+        uint32_t v = u32(b, at);
+        float f;
+        std::memcpy(&f, &v, 4);
+        return std::isfinite(f) ? f : 0.0f;
+    }
+
+    // Turns as the game has them: a point is a row, and a joint turns about x, then y, then z.
+    struct Turn {
+        float m[3][3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+    };
+
+    Turn operator*(const Turn& a, const Turn& b) {
+        Turn r;
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                r.m[i][j] = a.m[i][0] * b.m[0][j] + a.m[i][1] * b.m[1][j] + a.m[i][2] * b.m[2][j];
+            }
+        }
+        return r;
+    }
+
+    Vec operator*(const Vec& v, const Turn& t) {
+        Vec r;
+        for (int j = 0; j < 3; j++) {
+            r[j] = v[0] * t.m[0][j] + v[1] * t.m[1][j] + v[2] * t.m[2][j];
+        }
+        return r;
+    }
+
+    Vec operator+(const Vec& a, const Vec& b) { return { a[0] + b[0], a[1] + b[1], a[2] + b[2] }; }
+    Vec operator-(const Vec& a, const Vec& b) { return { a[0] - b[0], a[1] - b[1], a[2] - b[2] }; }
+    Vec operator*(const Vec& a, float k) { return { a[0] * k, a[1] * k, a[2] * k }; }
+
+    Turn back(const Turn& t) {
+        Turn r;
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                r.m[i][j] = t.m[j][i];
+            }
+        }
+        return r;
+    }
+
+    Turn turn_of(const Vec& degrees) {
+        float sx = std::sin(degrees[0] * DEGREES), cx = std::cos(degrees[0] * DEGREES);
+        float sy = std::sin(degrees[1] * DEGREES), cy = std::cos(degrees[1] * DEGREES);
+        float sz = std::sin(degrees[2] * DEGREES), cz = std::cos(degrees[2] * DEGREES);
+        return { { { cy * cz, cy * sz, -sy },
+            { sx * sy * cz - cx * sz, sx * sy * sz + cx * cz, sx * cy },
+            { cx * sy * cz + sx * sz, cx * sy * sz - sx * cz, cx * cy } } };
+    }
+
+    float near_to(float angle, float want) { return angle - 360.0f * std::round((angle - want) / 360.0f); }
+
+    // The angles of a turn, the ones nearest to `want` of all that give it, so a movement never goes the long way round.
+    Vec angles_of(const Turn& t, const Vec& want) {
+        float sy = std::clamp(-t.m[0][2], -1.0f, 1.0f);
+        if (std::abs(sy) > 0.9999f) {
+            // Straight up or down x and z turn about one axis: z stays where it was.
+            float s = sy > 0 ? 1.0f : -1.0f;
+            float x = std::atan2(s * t.m[1][0], t.m[1][1]) / DEGREES + s * want[2];
+            return { near_to(x, want[0]), near_to(s * 90.0f, want[1]), want[2] };
+        }
+        Vec a{ std::atan2(t.m[1][2], t.m[2][2]) / DEGREES, std::asin(sy) / DEGREES, std::atan2(t.m[0][1], t.m[0][0]) / DEGREES };
+        Vec b{ a[0] + 180.0f, 180.0f - a[1], a[2] + 180.0f };
+        float da = 0, db = 0;
+        for (int i = 0; i < 3; i++) {
+            a[i] = near_to(a[i], want[i]);
+            b[i] = near_to(b[i], want[i]);
+            da += std::abs(a[i] - want[i]);
+            db += std::abs(b[i] - want[i]);
+        }
+        return db < da ? b : a;
+    }
+
+    enum Kind : uint8_t { MOVE = 0x17, SCALE = 0x1B, TURN = 0x4C };
+
+    struct Key {
+        float at, value, out, in; // `in` is the slope at the end of the stretch that starts here
+    };
+
+    float value_at(const std::vector<Key>& keys, float at) {
+        size_t next = 0;
+        while (next < keys.size() && keys[next].at <= at) {
+            next++;
+        }
+        if (next == 0 || next == keys.size()) {
+            return keys[next == 0 ? 0 : next - 1].value;
+        }
+        const Key& a = keys[next - 1];
+        const Key& b = keys[next];
+        float length = b.at - a.at;
+        float t = (at - a.at) / length, t2 = t * t, t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * a.value + (3 * t2 - 2 * t3) * b.value + length * ((t3 - 2 * t2 + t) * a.out + (t3 - t2) * a.in);
+    }
+
+    struct Track {
+        int joint, axis;
+        uint8_t kind;
+        std::vector<Key> keys;
+    };
+
+    struct Motion {
+        uint32_t frames = 0;
+        std::vector<Track> tracks;
+    };
+
+    constexpr size_t HEADER = 12;
+
+    Motion read_motion(Bytes b) {
+        Motion motion;
+        if (b.size() < HEADER + 12 || std::memcmp(b.data(), "MTNX", 4) != 0) {
+            return motion;
+        }
+        uint32_t count = u16(b, 8), times = u32(b, HEADER + 4), values = u32(b, HEADER + 8);
+        for (uint32_t i = 0; i < count; i++) {
+            size_t at = u32(b, HEADER + 12 + 4 * i);
+            if (at + 16 > b.size() || (u16(b, at + 4) & 0x8000)) {
+                continue;
+            }
+            Track track{ int(u16(b, at + 8) & 0x7FFF), int(u8(b, at + 1)) - 'E', uint8_t(u8(b, at)), {} };
+            uint32_t first = u16(b, at + 10), value = u16(b, at + 12), keys = u16(b, at + 14);
+            if (track.axis < 0 || track.axis > 2 || keys == 0) {
+                continue;
+            }
+            for (uint32_t k = 0; k < keys; k++) {
+                size_t v = values + 4 * (size_t(value) + 3 * size_t(k));
+                track.keys.push_back({ float(u16(b, times + 2 * (first + k))), f32(b, v), f32(b, v + 4), f32(b, v + 8) });
+            }
+            motion.tracks.push_back(std::move(track));
+        }
+        motion.frames = u16(b, 10);
+        return motion;
+    }
+
+    std::vector<uint8_t> write_motion(const Motion& motion) {
+        std::vector<uint8_t> out;
+        auto p8 = [&](uint32_t v) { out.push_back(uint8_t(v)); };
+        auto p16 = [&](uint32_t v) { p8(v >> 8); p8(v); };
+        auto p32 = [&](uint32_t v) { p16(v >> 16); p16(v); };
+        auto pad = [&]() { while (out.size() % 4) { p8(0); } };
+        auto set32 = [&](size_t at, uint32_t v) {
+            for (int i = 0; i < 4; i++) {
+                out[at + i] = uint8_t(v >> (24 - 8 * i));
+            }
+        };
+        size_t count = motion.tracks.size();
+        out.insert(out.end(), { 'M', 'T', 'N', 'X' });
+        p32(0);
+        p16(uint32_t(count));
+        p16(motion.frames);
+        out.resize(HEADER + 4 * (3 + count));
+        set32(HEADER, uint32_t(out.size()));
+        out.insert(out.end(), count, 0x0D);
+        pad();
+        // Tracks with the same times share them, as in the game's own files.
+        std::map<std::vector<uint32_t>, uint32_t> shared;
+        std::vector<uint32_t> firsts, times;
+        for (const Track& t : motion.tracks) {
+            std::vector<uint32_t> at;
+            for (const Key& k : t.keys) {
+                at.push_back(uint32_t(std::lround(k.at)));
+            }
+            auto [found, fresh] = shared.try_emplace(at, uint32_t(times.size()));
+            if (fresh) {
+                times.insert(times.end(), at.begin(), at.end());
+            }
+            firsts.push_back(found->second);
+        }
+        set32(HEADER + 4, uint32_t(out.size()));
+        for (uint32_t t : times) {
+            p16(t);
+        }
+        pad();
+        set32(HEADER + 8, uint32_t(out.size()));
+        std::vector<uint32_t> values;
+        uint32_t written = 0;
+        for (const Track& t : motion.tracks) {
+            values.push_back(written);
+            for (const Key& k : t.keys) {
+                for (float f : { k.value, k.out, k.in }) {
+                    uint32_t v;
+                    std::memcpy(&v, &f, 4);
+                    p32(v);
+                    written++;
+                }
+            }
+        }
+        for (size_t i = 0; i < count; i++) {
+            const Track& t = motion.tracks[i];
+            set32(HEADER + 12 + 4 * i, uint32_t(out.size()));
+            p8(t.kind);
+            p8('E' + t.axis);
+            p16(0x2300);
+            p32(motion.frames);
+            p16(0x8000 | t.joint);
+            p16(firsts[i]);
+            p16(values[i]);
+            p16(uint32_t(t.keys.size()));
+        }
+        set32(4, uint32_t(out.size()));
+        return out;
+    }
+
+    // A model in one moment of a movement: where every joint is and how it is turned, in the model's own space.
+    struct Pose {
+        std::vector<Vec> at;
+        std::vector<Turn> turn;
+    };
+
+    struct Local {
+        std::vector<Vec> move, turn;
+    };
+
+    Pose pose_of(const std::vector<Joint>& joints, const Local& local) {
+        Pose pose{ std::vector<Vec>(joints.size()), std::vector<Turn>(joints.size()) };
+        for (size_t i = 0; i < joints.size(); i++) { // a joint comes after the one it hangs on
+            Turn own = turn_of(local.turn[i]);
+            int up = joints[i].parent;
+            pose.turn[i] = up < 0 ? own : own * pose.turn[up];
+            pose.at[i] = up < 0 ? local.move[i] : local.move[i] * pose.turn[up] + pose.at[up];
+        }
+        return pose;
+    }
+
+    Local standing(const std::vector<Joint>& joints) {
+        Local local;
+        for (const Joint& j : joints) {
+            local.move.push_back(j.move);
+            local.turn.push_back(j.turn);
+        }
+        return local;
+    }
+
+    float lowest(const std::vector<Joint>& joints, const Pose& pose) {
+        float low = 1e9f;
+        for (size_t i = 0; i < joints.size(); i++) {
+            const Turn& t = pose.turn[i];
+            for (const Vec& p : joints[i].points) {
+                low = std::min(low, p[0] * t.m[0][1] + p[1] * t.m[1][1] + p[2] * t.m[2][1] + pose.at[i][1]);
+            }
+        }
+        return low == 1e9f ? 0.0f : low;
+    }
+
+    // A joint as the body sees it.
+    Vec seen_from(const Pose& pose, int body, int joint) { return (pose.at[joint] - pose.at[body]) * back(pose.turn[body]); }
+    Turn turned_from(const Pose& pose, int body, int joint) { return pose.turn[joint] * back(pose.turn[body]); }
+
+    // A hand that hangs down along y, laid out to the side: right along -x, left along x.
+    Turn laid_out(bool right) {
+        float s = right ? 1.0f : -1.0f;
+        return { { { 0, -s, 0 }, { s, 0, 0 }, { 0, 0, 1 } } };
+    }
+
+    class Mapper {
+    public:
+        Mapper(const std::vector<Joint>& from, const Build& from_build, const std::vector<Joint>& to, const Build& to_build)
+            : from(from), to(to), f(from_build), t(to_build), rest(standing(to)) {
+            from_still = pose_of(from, standing(from));
+            to_still = pose_of(to, rest);
+            ground = lowest(to, to_still) - lowest(from, from_still);
+        }
+
+        Local operator()(const Local& moved, const Local& before) const {
+            Pose pose = pose_of(from, moved);
+            Local out = rest;
+            auto set_turn = [&](int joint, const Turn& turn) { out.turn[joint] = angles_of(turn, before.turn[joint]); };
+
+            set_turn(t.body, turn_of(rest.turn[t.body]) * back(from_still.turn[f.body]) * pose.turn[f.body]);
+            follow(set_turn, pose, f.head, t.head);
+            limb(out, set_turn, pose, f.right_leg, t.right_leg);
+            limb(out, set_turn, pose, f.left_leg, t.left_leg);
+            arm(out, set_turn, pose, f.right_arm, t.right_arm, true);
+            arm(out, set_turn, pose, f.left_arm, t.left_arm, false);
+            if (t.hook >= 0 && f.hook >= 0 && !t.right_arm.empty() && !f.right_arm.empty()) {
+                // What it carries is turned as in the other's hand.
+                Turn held = turned_from(pose, f.right_arm.back(), f.hook);
+                set_turn(t.hook, t.hands_out && !f.hands_out ? held * laid_out(true) : held);
+            }
+
+            // As high above the ground as the other, whatever part of either is the lowest: a crouch, a fall and a leap all
+            // end where they should.
+            out.move[t.body] = rest.move[t.body] + (pose.at[f.body] - from_still.at[f.body]);
+            out.move[t.body][1] += lowest(from, pose) + ground - lowest(to, pose_of(to, out));
+            return out;
+        }
+
+    private:
+        template <class Set> void follow(Set& set_turn, const Pose& pose, int source, int joint) const {
+            if (source < 0 || joint < 0) {
+                return;
+            }
+            set_turn(joint, turned_from(to_still, t.body, joint) * back(turned_from(from_still, f.body, source)) * turned_from(pose, f.body, source));
+        }
+
+        // A foot that floats goes where the other's went, by the length of its own leg.
+        template <class Set> void limb(Local& out, Set& set_turn, const Pose& pose, const std::vector<int>& source, const std::vector<int>& joints) const {
+            if (source.empty() || joints.empty()) {
+                return;
+            }
+            int foot = joints.back();
+            follow(set_turn, pose, source.back(), foot);
+            out.move[foot] = rest.move[foot] + (seen_from(pose, f.body, source.back()) - seen_from(from_still, f.body, source.back())) * 0.5f;
+        }
+
+        template <class Set> void arm(Local& out, Set& set_turn, const Pose& pose, const std::vector<int>& source, const std::vector<int>& joints, bool right) const {
+            if (source.empty() || joints.empty()) {
+                return;
+            }
+            int hand = joints.back();
+            Turn turn = turned_from(pose, f.body, source.back());
+            if (t.hands_out && !f.hands_out) {
+                turn = back(laid_out(right)) * turn;
+            }
+            out.move[hand] = rest.move[hand] + (seen_from(pose, f.body, source.back()) - seen_from(from_still, f.body, source.back())) * 0.6f;
+            set_turn(hand, turn);
+        }
+
+        const std::vector<Joint>& from;
+        const std::vector<Joint>& to;
+        const Build& f;
+        const Build& t;
+        Local rest;
+        Pose from_still, to_still;
+        float ground;
+    };
+}
+
+std::vector<Joint> mp3::read_joints(Bytes model) {
+    std::vector<Joint> joints;
+    std::map<std::string, Bytes> parts;
+    for (size_t at = HEADER; at + 8 <= model.size();) {
+        size_t size = u32(model, at + 4);
+        if (size > model.size() - at - 8) {
+            break;
+        }
+        parts.try_emplace(std::string(reinterpret_cast<const char*>(&model[at]), 4), model.subspan(at + 8, size));
+        at += 8 + size + (size & 1);
+    }
+    Bytes objects = parts["OBJ1"], points = parts["VTX1"], faces = parts["FAC1"];
+    if (objects.empty() || points.empty() || faces.empty()) {
+        return joints;
+    }
+
+    std::vector<std::vector<uint32_t>> corners;
+    for (uint32_t i = 0, at = 8; i < u16(faces, 0) && at < faces.size(); i++) {
+        uint32_t sides = u8(faces, at) == 0x16 ? 3 : u8(faces, at) == 0x35 ? 4 : 0;
+        std::vector<uint32_t>& face = corners.emplace_back();
+        for (uint32_t k = 0; k < sides; k++) {
+            face.push_back(u16(faces, at + 1 + 12 * k));
+        }
+        at += sides ? 6 + 12 * sides : 12;
+    }
+    float scale = f32(points, 4);
+    auto point = [&](uint32_t i) {
+        Vec v;
+        for (int k = 0; k < 3; k++) {
+            v[k] = float(int16_t(u16(points, 8 + 9 * size_t(i) + 2 * k))) * scale;
+        }
+        return v;
+    };
+
+    struct Mesh { uint32_t first, count; };
+    std::map<uint32_t, int> groups;
+    std::map<uint32_t, Mesh> meshes;
+    std::vector<std::vector<uint32_t>> children;
+    for (uint32_t i = 0, at = 4; i < u16(objects, 0) && at < objects.size(); i++) {
+        uint32_t size = u16(objects, at), type = u8(objects, at + 2), id = u16(objects, at + 3);
+        if (type == 0x3D) {
+            uint32_t count = u16(objects, at + 5), v = at + 7;
+            if (count > 64) {
+                return {};
+            }
+            groups[id] = int(joints.size());
+            Joint& joint = joints.emplace_back();
+            std::vector<uint32_t>& own = children.emplace_back();
+            for (uint32_t k = 0; k < count; k++, v += 2) {
+                own.push_back(u16(objects, v));
+            }
+            for (int k = 0; k < 3; k++) {
+                joint.move[k] = f32(objects, v + 4 * k);
+                joint.turn[k] = f32(objects, v + 12 + 4 * k);
+                joint.scale[k] = f32(objects, v + 24 + 4 * k);
+            }
+        }
+        else if (type == 0x3A) {
+            meshes[id] = { u16(objects, at + 6), u16(objects, at + 8) };
+        }
+        at += 2 + size;
+    }
+    for (size_t i = 0; i < joints.size(); i++) {
+        std::set<uint32_t> used;
+        for (uint32_t child : children[i]) {
+            if (auto group = groups.find(child); group != groups.end()) {
+                if (group->second <= int(i)) {
+                    return {};
+                }
+                joints[group->second].parent = int(i);
+            }
+            else if (auto mesh = meshes.find(child); mesh != meshes.end()) {
+                for (uint32_t k = mesh->second.first; k < mesh->second.first + mesh->second.count && k < corners.size(); k++) {
+                    used.insert(corners[k].begin(), corners[k].end());
+                }
+            }
+        }
+        for (uint32_t p : used) {
+            joints[i].points.push_back(point(p));
+        }
+    }
+    return joints;
+}
+
+std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, const Build& from_build,
+    const std::vector<Joint>& to, const Build& to_build) {
+    Motion motion = read_motion(file);
+    if (motion.tracks.empty() || from.empty() || to.empty()) {
+        return {};
+    }
+    Mapper map(from, from_build, to, to_build);
+    std::set<int> times{ 0 };
+    for (const Track& t : motion.tracks) {
+        for (const Key& k : t.keys) {
+            times.insert(int(k.at));
+        }
+    }
+
+    Local still = standing(from);
+    auto sample = [&](float at, const Local& before) {
+        Local local = still;
+        for (const Track& t : motion.tracks) {
+            if (size_t(t.joint) < from.size() && t.kind != SCALE && t.keys.front().at <= at) {
+                (t.kind == TURN ? local.turn : local.move)[t.joint][t.axis] = value_at(t.keys, at);
+            }
+        }
+        return map(local, before);
+    };
+
+    // A stretch of the movement as the game would play it from its two ends and the slopes there, and how far that is off
+    // half way: too far, and it is made of two.
+    struct Stretch { int at; Local start, out, in; };
+    std::vector<Stretch> stretches;
+    constexpr float STEP = 0.02f;
+    auto slope = [](const Local& a, const Local& b) {
+        Local d = a;
+        for (size_t i = 0; i < a.move.size(); i++) {
+            d.move[i] = (b.move[i] - a.move[i]) * (1.0f / STEP);
+            d.turn[i] = (b.turn[i] - a.turn[i]) * (1.0f / STEP);
+        }
+        return d;
+    };
+    auto add = [&](auto& self, int a, int b, const Local& start) -> Local {
+        Local out = slope(start, sample(a + STEP, start));
+        // Followed in small steps, so angles never jump to another way of saying the same turn.
+        Local middle = start, end = start;
+        float half = (a + b) * 0.5f;
+        for (int i = 1; i <= 8; i++) {
+            end = sample(a + (b - a) * i / 8.0f, end);
+            if (i == 4) {
+                middle = end;
+            }
+        }
+        Local in = slope(sample(b - STEP, end), end);
+        float off = 0;
+        for (size_t i = 0; i < to.size(); i++) {
+            for (int k = 0; k < 3; k++) {
+                auto miss = [&](const std::vector<Vec>& s, const std::vector<Vec>& e, const std::vector<Vec>& so, const std::vector<Vec>& ei, const std::vector<Vec>& m) {
+                    std::vector<Key> keys{ { float(a), s[i][k], so[i][k], ei[i][k] }, { float(b), e[i][k], 0, 0 } };
+                    return std::abs(value_at(keys, half) - m[i][k]);
+                };
+                off = std::max({ off, miss(start.move, end.move, out.move, in.move, middle.move), miss(start.turn, end.turn, out.turn, in.turn, middle.turn) * 0.3f });
+            }
+        }
+        if (off > 1.5f && b - a >= 4) {
+            int m = (a + b) / 2;
+            return self(self, m, b, self(self, a, m, start));
+        }
+        stretches.push_back({ a, start, out, in });
+        return end;
+    };
+
+    Local now = sample(0, standing(to));
+    for (auto it = times.begin(); std::next(it) != times.end(); ++it) {
+        now = add(add, *it, *std::next(it), now);
+    }
+    Local none = slope(now, now);
+    stretches.push_back({ *times.rbegin(), now, none, none });
+
+    Motion made;
+    made.frames = motion.frames;
+    for (size_t i = 0; i < to.size(); i++) {
+        for (uint8_t kind : { MOVE, TURN }) {
+            for (int axis = 0; axis < 3; axis++) {
+                Track track{ int(i), axis, kind, {} };
+                bool moves = false;
+                for (const Stretch& s : stretches) {
+                    auto pick = [&](const Local& l) { return (kind == TURN ? l.turn : l.move)[i][axis]; };
+                    Key key{ float(s.at), pick(s.start), pick(s.out), pick(s.in) };
+                    moves |= std::abs(key.value - pick(stretches[0].start)) > 0.02f || std::abs(key.out) > 0.02f || std::abs(key.in) > 0.02f;
+                    track.keys.push_back(key);
+                }
+                if (!moves) {
+                    track.keys.resize(1);
+                    track.keys[0].out = track.keys[0].in = 0;
+                }
+                made.tracks.push_back(std::move(track));
+            }
+        }
+    }
+    return write_motion(made);
+}
