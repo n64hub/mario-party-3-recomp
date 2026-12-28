@@ -10,10 +10,15 @@
 // one plays as one of those that nobody in the party is: the files that show that one are made over, in the program,
 // from the extra one's own in the player's ROM. No part of them comes with this program.
 namespace mp3_extra {
-    enum Extra { Toad, Count };
+    // Kept by their numbers in character_skins.txt: a new one goes last.
+    enum Extra { Toad, BattleT, BabyBowser, BabyBowserRed, BabyBowserBlue, GameGuy, Count };
+
+    // The character select's squares, each with the characters it can be, the first of them until a player changes it.
+    const std::vector<std::vector<int>>& squares();
 
     const char* name(int extra);
-    const char* description(int extra); // the character select's, after its name: two lines of up to 30 letters
+    const char* description(int extra); // the character select's, after its name: 30 letters with it, and
+                                       // a line more for one with no other look
 
     // The characters an extra one can play as, the first that nobody in the party is: those whose build its movements can
     // be made from (extra_characters.cpp's BUILD).

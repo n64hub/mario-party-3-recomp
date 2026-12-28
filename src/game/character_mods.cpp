@@ -13,7 +13,7 @@
 // - faces/DIR/FILE/FRAME: its face in a sheet of every character's faces, RGBA5551, and .../sheet, the game's own sheet.
 //
 // With Party Extras On (src/game/party_extras.cpp), every folder is read when the game starts (mp3_mods_boot) and ready
-// from its second frame (mp3_character_mods::frame), and none plays until a player picks it: on the character select, Z
+// from its second frame (mp3_character_mods::frame), and none plays until a player picks it: on the character select, R
 // changes the character under the cursor to its next skin and L back (patches/skins.c). skin_of has the one each character
 // wears, -1 for the game's own. Changing it:
 // - puts the game's file and main's memory back as they were, then writes the changes of the skins worn. An overlay's
@@ -101,6 +101,7 @@ namespace {
     constexpr mp3_extra::Plays NO_EXTRAS = {-1, -1, -1, -1, -1, -1, -1, -1};
     mp3_extra::Plays extra_of = NO_EXTRAS;
     std::map<std::pair<int, int>, mp3_extra::Plays> parties;
+    std::array<int, 4> look_of{}; // on the character select, which of its characters each extra square is
     int portrait_of = -1; // the extra character whose portrait the character select is reading
     Records original; // the game's own bytes, where the skins worn have written
     // What the skins worn give together, and the places already made of them, by what they were made from.
@@ -486,6 +487,7 @@ namespace {
             frames = then.frames;
             std::copy(then.skins.begin(), then.skins.end(), skin_of);
             extra_of = then.extras;
+            look_of = then.looks;
             wear(nullptr);
             if (active) save_worn();
         }
@@ -496,14 +498,23 @@ namespace {
             int frames;
             std::array<int, 8> skins;
             mp3_extra::Plays extras;
+            std::array<int, 4> looks;
             bool operator==(const Worn&) const = default;
         };
         static Worn now() {
-            return {active, frames, std::to_array(skin_of), extra_of};
+            return {active, frames, std::to_array(skin_of), extra_of, look_of};
         }
         mutable std::shared_ptr<const Worn> last;
     };
     KeptSkins kept_skins;
+
+    // How many extra squares there are, and the character one of them is now, -1 for no such square.
+    int square_count() {
+        return int(std::min(mp3_extra::squares().size(), look_of.size()));
+    }
+    int extra_at(int square) {
+        return square < 0 || square >= square_count() ? -1 : mp3_extra::squares()[square][look_of[square]];
+    }
 
     // text into the game's memory at to, at most room bytes with the zero that ends it.
     void put_text(uint8_t* rdram, gpr to, const std::string& s, size_t room) {
@@ -524,6 +535,7 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     text.clear();
     std::fill(std::begin(skin_of), std::end(skin_of), -1);
     extra_of = NO_EXTRAS;
+    look_of = {};
     portrait_of = -1;
     active = false;
     frames = 0;
@@ -534,7 +546,7 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     for (const auto& entry : std::filesystem::directory_iterator(recomp::get_config_path() / "character_mods", ec)) {
         if (entry.is_directory(ec)) folders.push_back(entry.path());
     }
-    std::sort(folders.begin(), folders.end()); // the order Z goes through them
+    std::sort(folders.begin(), folders.end()); // the order R goes through them
     for (const std::filesystem::path& folder : folders) {
         if (base.empty()) base = read_records(folder / "base.bin"); // the same for each character of a pack
         load(folder);
@@ -585,6 +597,7 @@ extern "C" void mp3_skins_reset(uint8_t* rdram, recomp_context* ctx) {
     if (!active) return;
     std::fill(std::begin(skin_of), std::end(skin_of), -1);
     extra_of = NO_EXTRAS;
+    look_of = {};
     wear(rdram);
     save_worn();
 }
@@ -600,32 +613,45 @@ extern "C" void mp3_skin_name(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = !active ? 0 : std::count_if(skins.begin(), skins.end(), [&](const Skin& skin) { return skin.chr == chr; });
 }
 
-// s32 mp3_extras(void): how many extra characters a party's character select has.
+// s32 mp3_extras(void): how many extra squares a party's character select has.
 extern "C" void mp3_extras(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    ctx->r2 = active ? mp3_extra::Count : 0;
+    ctx->r2 = active ? square_count() : 0;
 }
 
-// s32 mp3_extra_portrait(s32 extra, s32 dim): Mario's portrait on the character select, its number for the game to read,
-// which is the extra character's until this is told -1.
+// s32 mp3_extra_portrait(s32 square, s32 dim): Mario's portrait on the character select, its number for the game to read,
+// which is that of the character on the extra square until this is told -1.
 extern "C" void mp3_extra_portrait(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    int extra = int(ctx->r4);
-    portrait_of = extra < mp3_extra::Count ? extra : -1;
+    portrait_of = extra_at(int(ctx->r4));
     ctx->r2 = ctx->r5 ? 0x140014 : 0x130036;
 }
 
-// void mp3_extra_name(s32 extra, char* name, char* description): as mp3_skin_name's.
+// s32 mp3_extra_name(s32 square, char* name, char* description): how many characters the extra square can be, and the one
+// it is as mp3_skin_name's.
 extern "C" void mp3_extra_name(uint8_t* rdram, recomp_context* ctx) {
-    int extra = int(ctx->r4);
+    int square = int(ctx->r4), extra = extra_at(square);
     gpr description = ctx->r6;
-    if (extra < 0 || extra >= mp3_extra::Count) return;
-    put_text(rdram, ctx->r5, mp3_extra::name(extra), 24);
-    put_text(rdram, description, mp3_extra::description(extra), 80);
+    ctx->r2 = extra < 0 ? 0 : int(mp3_extra::squares()[square].size());
+    if (extra < 0) return;
+    if (ctx->r5) put_text(rdram, ctx->r5, mp3_extra::name(extra), 24);
+    if (description) put_text(rdram, description, mp3_extra::description(extra), 80);
 }
 
-// void mp3_extras_play(u8* characters, s32 cancelled): the four players' characters as picked. One from 8 on is an extra
-// character, and becomes that of the eight it plays as, one that nobody has. Four can always be: there are four players,
+// s32 mp3_extra_step(s32 square, s32 step): the extra square's next character (step 1) or the one before (-1); 1 when it
+// changed.
+extern "C" void mp3_extra_step(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    int square = int(ctx->r4), step = int(ctx->r5) < 0 ? -1 : 1;
+    ctx->r2 = 0;
+    if (!active || extra_at(square) < 0) return;
+    int count = int(mp3_extra::squares()[square].size());
+    look_of[square] = (look_of[square] + count + step) % count;
+    ctx->r2 = count > 1;
+}
+
+// void mp3_extras_play(u8* characters, s32 cancelled): the four players' characters as picked. One from 8 on is the
+// extra square's, and becomes that of the eight its character plays as, one that nobody has. Four can always be: there are four players,
 // and at most three have others.
 extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
     gpr characters = ctx->r4;
@@ -637,8 +663,8 @@ extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
         if (c < 8) taken[c] = true;
     }
     for (int i = 0; i < 4; i++) {
-        int extra = MEM_BU(i, characters) - 8;
-        if (extra < 0 || extra >= mp3_extra::Count) continue;
+        int extra = extra_at(MEM_BU(i, characters) - 8);
+        if (extra < 0) continue;
         for (int c : mp3_extra::PLAYS_AS) {
             if (taken[c]) continue;
             taken[c] = true;

@@ -1,12 +1,14 @@
 // Skins on the character select (src/game/character_mods.cpp holds them; us.toml hooks this in while there are any).
 //
-// A character with skins has the game's own yellow arrows beside its portrait while a cursor is on it. Z gives it the
-// next skin and L the one before: its two portraits change, and the guide's window tells its name and who it is. For a
-// character without any the guide keeps to the game's own words as a computer player is chosen. A
-// character another player has already taken keeps the skin it was taken with.
+// A character with skins has the game's own yellow arrows beside its portrait while a cursor is on it. R gives it the
+// next skin and L the one before: its two portraits change, and the guide's window tells its name and who it is. The extra
+// characters' squares (patches/extra_squares.c) that can be more than one of them do the same. For a character without any
+// the guide keeps to the game's own words as a computer player is chosen. A character another player has already taken
+// keeps the skin it was taken with.
 //
 // - skins_select_start: the screen opens, with every character as the game has it.
 // - skins_buttons: a cursor's pressed buttons, each frame it takes them.
+// - skins_close: the screen's sprites are gone.
 
 #include "patches.h"
 #include "extra_squares.h"
@@ -14,12 +16,13 @@
 s32 mp3_skin_step(s32 chr, s32 step);
 void mp3_skins_reset(void);
 s32 mp3_skin_name(s32 chr, char* name, char* description);
-void mp3_extra_name(s32 extra, char* name, char* description);
+s32 mp3_extra_name(s32 square, char* name, char* description);
+s32 mp3_extra_step(s32 square, s32 step);
 
 #undef A_BUTTON
 #define A_BUTTON 0x8000
-#define Z_BUTTON 0x2000
 #define L_BUTTON 0x0020
+#define R_BUTTON 0x0010
 #define UNDER_CURSOR 0x10
 #define ARROW_LEFT 0x140012
 #define ARROW_RIGHT 0x140013
@@ -31,6 +34,7 @@ void mp3_extra_name(s32 extra, char* name, char* description);
 #define TEXT_RED "\x03\x0F"
 #define TEXT_YELLOW "\x07\x0F"
 #define TEXT_PLAIN "\x16\x19"
+#define ANOTHER_LOOK "L or R for another look"
 
 typedef struct {
     SkinTile* tiles;
@@ -57,6 +61,10 @@ static const char* const names[] = {
 
 static s8 shown[4]; // the tile each pad's arrows are at, -1 for none
 static u8 made[4];
+static s16 arrow_pictures[4][2];
+static s16 portraits[TILES][2]; // the pictures of skins there, -1 for the game's own
+static s16 replaced[4]; // the last pictures taken away, which a frame may still be drawn with
+static s32 replaced_at;
 static u8 guide_text[160];
 
 void skins_select_start(void) {
@@ -66,6 +74,45 @@ void skins_select_start(void) {
     for (i = 0; i < 4; i++) {
         shown[i] = -1;
         made[i] = 0;
+        replaced[i] = -1;
+    }
+    for (i = 0; i < TILES; i++) {
+        portraits[i][0] = -1;
+        portraits[i][1] = -1;
+    }
+}
+
+static void picture_free(s16* picture) {
+    if (*picture >= 0) {
+        HuSprKill(*picture);
+        *picture = -1;
+    }
+}
+
+void picture_change(s16 group, s16 member, s16* mine, s32 file) {
+    s16 before = *mine;
+
+    *mine = func_8000B838_main(file);
+    func_80055024_main(group, member, *mine, 0);
+    picture_free(&replaced[replaced_at]);
+    replaced[replaced_at] = before;
+    replaced_at = (replaced_at + 1) & 3;
+}
+
+void skins_close(void) {
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        picture_free(&replaced[i]);
+        if (made[i]) {
+            picture_free(&arrow_pictures[i][0]);
+            picture_free(&arrow_pictures[i][1]);
+            made[i] = 0;
+        }
+    }
+    for (i = 0; i < TILES; i++) {
+        picture_free(&portraits[i][0]);
+        picture_free(&portraits[i][1]);
     }
 }
 
@@ -84,7 +131,8 @@ static void arrows_show(SkinCursor* cursor, s32 pad) {
         s16 member = ARROWS + 2 * pad + i;
 
         if (!made[pad]) {
-            func_80055024_main(group, member, func_8000B838_main(i == 0 ? ARROW_LEFT : ARROW_RIGHT), 0);
+            arrow_pictures[pad][i] = func_8000B838_main(i == 0 ? ARROW_LEFT : ARROW_RIGHT);
+            func_80055024_main(group, member, arrow_pictures[pad][i], 0);
             HuSprScaleSet(group, member, 0.6f, 0.6f);
             HuSprPriSet(group, member, 500);
             HuSprAttrSet(group, member, 0x1000);
@@ -125,7 +173,7 @@ static void guide_tell(s32 at) {
         return;
     }
     if (name[0] == 0) {
-        words_put(text_put(text_put(to, names[chr]), TEXT_PLAIN "\n"), "Z or L for another look");
+        words_put(text_put(text_put(to, names[chr]), TEXT_PLAIN "\n"), ANOTHER_LOOK);
     } else {
         words_put(text_put(text_put(to, name), TEXT_PLAIN "\n"), description);
     }
@@ -136,59 +184,67 @@ static void guide_tell_extra(s32 extra) {
     char name[24];
     char description[80];
 
-    mp3_extra_name(extra, name, description);
+    s32 looks = mp3_extra_name(extra, name, description);
     // As the game tells of its own.
-    words_put(text_put(text_put(text_put(guide_text, TEXT_CLEAR TEXT_RED), name), " == " TEXT_PLAIN), description);
+    u8* to = words_put(text_put(text_put(text_put(guide_text, TEXT_CLEAR TEXT_RED), name), " == " TEXT_PLAIN), description);
+
+    if (looks > 1) {
+        text_put(to, "\n" ANOTHER_LOOK);
+    }
     func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
 }
 
+static void tell(s32 at) {
+    if (at >= TILES) {
+        guide_tell_extra(at - TILES);
+    } else {
+        guide_tell(at);
+    }
+}
+
 static void portraits_change(SkinTile* tile, s32 at) {
-    func_80055024_main(tile->group, tile->portrait, func_8000B838_main(D_80119D88_msetup[at]), 0);
-    func_80055024_main(tile->group, tile->portrait_dim, func_8000B838_main(D_80119C70_msetup[at]), 0);
+    picture_change(tile->group, tile->portrait, &portraits[at][0], D_80119D88_msetup[at]);
+    picture_change(tile->group, tile->portrait_dim, &portraits[at][1], D_80119C70_msetup[at]);
 }
 
 void skins_buttons(SkinCursor* cursor, u32 buttons) {
     s32 pad = cursor->pad;
     s32 at = cursor->cursor;
     SkinTile* tile;
-    s32 chr;
 
     if (pad < 0 || pad >= 4 || at < 0 || at >= squares_count()) {
         return;
     }
     tile = &cursor->tiles[at];
-    if (at >= TILES) {
-        if (shown[pad] != at) {
-            shown[pad] = at;
-            arrows_hide(tile->group, pad);
-            guide_tell_extra(at - TILES);
-        }
-        if (buttons & A_BUTTON) {
-            shown[pad] = -1;
-        }
-        return;
-    }
-    chr = D_80119C68_msetup[at];
     if (buttons & A_BUTTON) {
         arrows_hide(tile->group, pad);
         shown[pad] = -1;
         return;
     }
-    if ((buttons & (Z_BUTTON | L_BUTTON)) && (tile->taken == 0 || tile->taken == UNDER_CURSOR) &&
-        mp3_skin_step(chr, (buttons & L_BUTTON) ? -1 : 1)) {
-        portraits_change(tile, at);
-        guide_tell(at);
+    if ((buttons & (L_BUTTON | R_BUTTON)) && (tile->taken == 0 || tile->taken == UNDER_CURSOR)) {
+        s32 step = (buttons & L_BUTTON) ? -1 : 1;
+
+        if (at >= TILES ? mp3_extra_step(at - TILES, step) : mp3_skin_step(D_80119C68_msetup[at], step)) {
+            if (at >= TILES) {
+                squares_look(at - TILES);
+            } else {
+                portraits_change(tile, at);
+            }
+            tell(at);
+        }
     }
     if (shown[pad] != at) {
+        s32 looks = at >= TILES ? mp3_extra_name(at - TILES, 0, 0) - 1 : mp3_skin_name(D_80119C68_msetup[at], 0, 0);
+
         shown[pad] = at;
-        if (mp3_skin_name(chr, 0, 0) != 0) {
+        if (looks > 0) {
             arrows_show(cursor, pad);
         } else {
             arrows_hide(tile->group, pad);
-            if (cursor->player != pad) {
+            if (at < TILES && cursor->player != pad) {
                 return; // a computer player's: the game tells of the character itself
             }
         }
-        guide_tell(at);
+        tell(at);
     }
 }

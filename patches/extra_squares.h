@@ -20,5 +20,10 @@ typedef struct {
 } SkinTile;
 
 s32 squares_count(void);
+// The extra square's portraits, as its character is now.
+void squares_look(s32 extra);
+// Another picture for a sprite of the group that has `*mine` (-1 for one of the game's), which is let go.
+void picture_change(s16 group, s16 member, s16* mine, s32 file);
+void skins_close(void);
 
 #endif

@@ -46,3 +46,4 @@ mp3_extras = 0x8F0000A0;
 mp3_extra_portrait = 0x8F0000A4;
 mp3_extra_name = 0x8F0000A8;
 mp3_extras_play = 0x8F0000AC;
+mp3_extra_step = 0x8F0000B0;

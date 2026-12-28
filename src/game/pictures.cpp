@@ -3,28 +3,26 @@
 #include <cmath>
 #include <cstring>
 
+#include "model_file.h"
 #include "pictures.h"
 
 // A picture file: at 0x0 the places of its frames (12 bytes each: a u32 place, u16s width, height and middle), of what
 // follows them, of the pixels and of the palette; at 0x19 the bits of a pixel, at 0x1A the colours of the palette, which
 // ends the file, RGBA5551.
 //
-// A model file ("FORM", a u32 length, "HBIN") is chunks: four letters, a u32 length and the bytes, up to an even
-// place. BMP1 is a texture: u16s its number and format, a byte (its colours), u16s width, height and its palette's
-// number, 8 bytes, the pixels. PAL1 is a palette: u16s its number and how many, RGBA8888. STRG has the names: how many
-// (u16), a byte each for their lengths, their letters.
+// In a model file (model_file.h) BMP1 is a texture: u16s its number and format, a byte (its colours), u16s width, height
+// and its palette's number, 8 bytes, the pixels. PAL1 is a palette: u16s its number and how many, RGBA8888. STRG has the
+// names: how many (u16), a byte each for their lengths, their letters.
 
 namespace {
     using Bytes = std::vector<uint8_t>;
     using View = std::span<const uint8_t>;
+    using mp3::Chunk;
+    using mp3::chunks;
+    using mp3::get16;
+    using mp3::get32;
     using mp3::Picture;
 
-    uint32_t get16(View b, size_t at) {
-        return at + 2 <= b.size() ? uint32_t(b[at]) << 8 | b[at + 1] : 0;
-    }
-    uint32_t get32(View b, size_t at) {
-        return get16(b, at) << 16 | get16(b, at + 2);
-    }
     void put16(Bytes& b, size_t at, uint32_t v) {
         b[at] = uint8_t(v >> 8);
         b[at + 1] = uint8_t(v);
@@ -185,22 +183,6 @@ namespace {
         }
     }
 
-    struct Chunk {
-        size_t at, size; // of its bytes
-    };
-
-    // The chunks of a kind, in order.
-    std::vector<Chunk> chunks(View b, const char* kind) {
-        std::vector<Chunk> out;
-        for (size_t at = 12; at + 8 <= b.size();) {
-            size_t size = get32(b, at + 4);
-            if (at + 8 + size > b.size()) break;
-            if (std::memcmp(&b[at], kind, 4) == 0) out.push_back({at + 8, size});
-            at += 8 + size + (size & 1);
-        }
-        return out;
-    }
-
     struct Texture {
         size_t at; // of the pixels
         int w, h, bits; // 4 or 8 with a palette, 32 without
@@ -310,6 +292,28 @@ std::vector<mp3::Picture> mp3::read_pictures(View file) {
     return out;
 }
 
+std::vector<uint8_t> mp3::resized(View file, int w, int h) {
+    std::vector<Frame> frames = frames_of(file);
+    if (frames.empty()) return {};
+    const size_t pixels = get32(file, 8), size = (size_t(w) * h * file[0x19] + 7) / 8;
+    if (pixels < 0x2C || pixels > file.size()) return {};
+    Bytes out(file.begin(), file.begin() + pixels);
+    out.resize(pixels + size * frames.size() + 2, 0);
+    put32(out, 12, uint32_t(pixels + size * frames.size()));
+    put16(out, 0x14, w);
+    put16(out, 0x16, uint32_t(h * frames.size()));
+    out[0x1A] = 1;
+    for (size_t i = 0; i < frames.size(); i++) {
+        size_t at = 0x20 + 12 * i;
+        put32(out, at, uint32_t(pixels + size * i));
+        put16(out, at + 4, w);
+        put16(out, at + 6, h);
+        put16(out, at + 8, w / 2);
+        put16(out, at + 10, h / 2);
+    }
+    return out;
+}
+
 std::vector<uint8_t> mp3::with_pictures(View file, const std::map<int, Picture>& changed) {
     Bytes out(file.begin(), file.end());
     std::vector<Frame> frames = frames_of(file);
@@ -336,6 +340,19 @@ std::vector<uint8_t> mp3::with_pictures(View file, const std::map<int, Picture>&
         }
     }
     if (round.empty()) return out;
+    // With the others' colours filling the palette, all of them share it anew.
+    constexpr int ENOUGH = 24;
+    if (bits == 8 && round.size() < frames.size() && int(most) - std::count(used.begin(), used.end(), true) < ENOUGH) {
+        round = read_pictures(file);
+        for (const auto& [i, p] : changed) {
+            if (i >= 0 && size_t(i) < round.size() && p.w == round[i].w && p.h == round[i].h) round[i] = p;
+        }
+        for (Picture& p : round) {
+            for (uint32_t& c : p.rgba) c = wide(narrow(c));
+        }
+        places = frames;
+        used.assign(palette.size(), false);
+    }
     for (const Picture& p : round) pictures.push_back(&p);
     std::vector<Bytes> pixels = place_colours(palette, used, most, pictures);
     for (size_t i = 0; i < pixels.size(); i++) put_pixels(out, places[i].at, pixels[i], bits);

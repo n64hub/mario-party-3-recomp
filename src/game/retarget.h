@@ -20,6 +20,8 @@ namespace mp3 {
         // Where a hand of this model points when it is not turned: down along y for one that hangs from an arm, out to the
         // side for one that floats beside the body.
         bool hands_out = false;
+        // Whether its arms are on its shoulders and only turn there. Otherwise its hands go where the other's do.
+        bool arms_joined = false;
     };
 
     struct Joint {
@@ -34,6 +36,15 @@ namespace mp3 {
     // `motion`, a movement file of a model with the joints `from`, for a model with the joints `to`. Empty when it is not one.
     std::vector<uint8_t> retarget(std::span<const uint8_t> motion, const std::vector<Joint>& from, const Build& from_build,
         const std::vector<Joint>& to, const Build& to_build);
+
+    // The joints as they are at a time of a movement of theirs.
+    std::vector<Joint> moved(std::span<const uint8_t> motion, std::vector<Joint> joints, float at);
+    // Where each joint is and how it is turned in the model's own space: a point of its is a row, times turn, plus at.
+    struct Placed {
+        std::array<float, 3> at{};
+        float turn[3][3]{};
+    };
+    std::vector<Placed> place(const std::vector<Joint>& joints);
 }
 
 #endif

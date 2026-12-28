@@ -39,6 +39,9 @@ namespace mp3 {
     // The file with some of its pictures changed, each of the size it had. The colours of the others stay as they are.
     std::vector<uint8_t> with_pictures(std::span<const uint8_t> file, const std::map<int, Picture>& changed);
 
+    // The file, as many pictures shown for as long, with every one of them empty and of this size.
+    std::vector<uint8_t> resized(std::span<const uint8_t> file, int w, int h);
+
     // A model file with its texture `number` (in the file's order) changed, of the size it had; and with the texture named
     // `name` called `to`, a name as long.
     Picture read_texture(std::span<const uint8_t> model, int number);

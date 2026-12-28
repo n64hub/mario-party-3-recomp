@@ -3,8 +3,8 @@
 #include <cstring>
 #include <map>
 #include <set>
-#include <string>
 
+#include "model_file.h"
 #include "retarget.h"
 
 using namespace mp3;
@@ -15,12 +15,8 @@ namespace {
 
     constexpr float DEGREES = 3.14159265f / 180.0f;
 
-    // Out of range reads as 0, so a file that is cut short gives a wrong picture and never a crash.
-    uint32_t u8(Bytes b, size_t at) { return at < b.size() ? b[at] : 0; }
-    uint32_t u16(Bytes b, size_t at) { return u8(b, at) << 8 | u8(b, at + 1); }
-    uint32_t u32(Bytes b, size_t at) { return u16(b, at) << 16 | u16(b, at + 2); }
     float f32(Bytes b, size_t at) {
-        uint32_t v = u32(b, at);
+        uint32_t v = get32(b, at);
         float f;
         std::memcpy(&f, &v, 4);
         return std::isfinite(f) ? f : 0.0f;
@@ -134,24 +130,24 @@ namespace {
         if (b.size() < HEADER + 12 || std::memcmp(b.data(), "MTNX", 4) != 0) {
             return motion;
         }
-        uint32_t count = u16(b, 8), times = u32(b, HEADER + 4), values = u32(b, HEADER + 8);
+        uint32_t count = get16(b, 8), times = get32(b, HEADER + 4), values = get32(b, HEADER + 8);
         for (uint32_t i = 0; i < count; i++) {
-            size_t at = u32(b, HEADER + 12 + 4 * i);
-            if (at + 16 > b.size() || (u16(b, at + 4) & 0x8000)) {
+            size_t at = get32(b, HEADER + 12 + 4 * i);
+            if (at + 16 > b.size() || (get16(b, at + 4) & 0x8000)) {
                 continue;
             }
-            Track track{ int(u16(b, at + 8) & 0x7FFF), int(u8(b, at + 1)) - 'E', uint8_t(u8(b, at)), {} };
-            uint32_t first = u16(b, at + 10), value = u16(b, at + 12), keys = u16(b, at + 14);
+            Track track{ int(get16(b, at + 8) & 0x7FFF), int(get8(b, at + 1)) - 'E', uint8_t(get8(b, at)), {} };
+            uint32_t first = get16(b, at + 10), value = get16(b, at + 12), keys = get16(b, at + 14);
             if (track.axis < 0 || track.axis > 2 || keys == 0) {
                 continue;
             }
             for (uint32_t k = 0; k < keys; k++) {
                 size_t v = values + 4 * (size_t(value) + 3 * size_t(k));
-                track.keys.push_back({ float(u16(b, times + 2 * (first + k))), f32(b, v), f32(b, v + 4), f32(b, v + 8) });
+                track.keys.push_back({ float(get16(b, times + 2 * (first + k))), f32(b, v), f32(b, v + 4), f32(b, v + 8) });
             }
             motion.tracks.push_back(std::move(track));
         }
-        motion.frames = u16(b, 10);
+        motion.frames = get16(b, 10);
         return motion;
     }
 
@@ -331,12 +327,33 @@ namespace {
                 return;
             }
             int hand = joints.back();
-            Turn turn = turned_from(pose, f.body, source.back());
-            if (t.hands_out && !f.hands_out) {
-                turn = back(laid_out(right)) * turn;
+            auto turned_as = [&](int joint) {
+                Turn turn = turned_from(pose, f.body, joint);
+                return t.hands_out && !f.hands_out ? back(laid_out(right)) * turn : turn;
+            };
+            Turn turn = turned_as(source.back());
+            if (!t.arms_joined) {
+                out.move[hand] = rest.move[hand] + (seen_from(pose, f.body, source.back()) - seen_from(from_still, f.body, source.back())) * 0.6f;
+                set_turn(hand, turn);
+                return;
             }
-            out.move[hand] = rest.move[hand] + (seen_from(pose, f.body, source.back()) - seen_from(from_still, f.body, source.back())) * 0.6f;
-            set_turn(hand, turn);
+            // An arm on its shoulder only turns. One of two parts is as bent as the other's, unless that one's upper part is a
+            // stump (Mario's), which says nothing of where the arm points.
+            Turn upper = source.size() > 1 && !stump(source) ? turned_as(source.front()) : turn;
+            set_turn(joints.front(), joints.size() > 1 ? upper : turn);
+            if (joints.size() > 1) {
+                set_turn(hand, turn * back(upper));
+            }
+        }
+
+        // Whether the upper part of an arm is less than half as long as the rest of it.
+        bool stump(const std::vector<int>& arm) const {
+            auto length = [](const Vec& v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); };
+            float rest_of_it = 0;
+            for (const Vec& p : from[arm.back()].points) {
+                rest_of_it = std::max(rest_of_it, length(p));
+            }
+            return length(from[arm.back()].move) < 0.5f * rest_of_it;
         }
 
         const std::vector<Joint>& from;
@@ -351,34 +368,23 @@ namespace {
 
 std::vector<Joint> mp3::read_joints(Bytes model) {
     std::vector<Joint> joints;
-    std::map<std::string, Bytes> parts;
-    for (size_t at = HEADER; at + 8 <= model.size();) {
-        size_t size = u32(model, at + 4);
-        if (size > model.size() - at - 8) {
-            break;
-        }
-        parts.try_emplace(std::string(reinterpret_cast<const char*>(&model[at]), 4), model.subspan(at + 8, size));
-        at += 8 + size + (size & 1);
-    }
-    Bytes objects = parts["OBJ1"], points = parts["VTX1"], faces = parts["FAC1"];
+    Bytes objects = chunk(model, "OBJ1"), points = chunk(model, "VTX1"), faces = chunk(model, "FAC1");
     if (objects.empty() || points.empty() || faces.empty()) {
         return joints;
     }
 
     std::vector<std::vector<uint32_t>> corners;
-    for (uint32_t i = 0, at = 8; i < u16(faces, 0) && at < faces.size(); i++) {
-        uint32_t sides = u8(faces, at) == 0x16 ? 3 : u8(faces, at) == 0x35 ? 4 : 0;
+    for (uint32_t at : faces_of(faces)) {
         std::vector<uint32_t>& face = corners.emplace_back();
-        for (uint32_t k = 0; k < sides; k++) {
-            face.push_back(u16(faces, at + 1 + 12 * k));
+        for (uint32_t k = 0; k < corners_of(get8(faces, at)); k++) {
+            face.push_back(get16(faces, at + 1 + CORNER * k));
         }
-        at += sides ? 6 + 12 * sides : 12;
     }
     float scale = f32(points, 4);
     auto point = [&](uint32_t i) {
         Vec v;
         for (int k = 0; k < 3; k++) {
-            v[k] = float(int16_t(u16(points, 8 + 9 * size_t(i) + 2 * k))) * scale;
+            v[k] = float(int16_t(get16(points, 8 + 9 * size_t(i) + 2 * k))) * scale;
         }
         return v;
     };
@@ -387,10 +393,10 @@ std::vector<Joint> mp3::read_joints(Bytes model) {
     std::map<uint32_t, int> groups;
     std::map<uint32_t, Mesh> meshes;
     std::vector<std::vector<uint32_t>> children;
-    for (uint32_t i = 0, at = 4; i < u16(objects, 0) && at < objects.size(); i++) {
-        uint32_t size = u16(objects, at), type = u8(objects, at + 2), id = u16(objects, at + 3);
-        if (type == 0x3D) {
-            uint32_t count = u16(objects, at + 5), v = at + 7;
+    for (uint32_t i = 0, at = 4; i < get16(objects, 0) && at < objects.size(); i++) {
+        uint32_t size = get16(objects, at), type = get8(objects, at + 2), id = get16(objects, at + 3);
+        if (type == JOINT) {
+            uint32_t count = get16(objects, at + 5), v = at + 7;
             if (count > 64) {
                 return {};
             }
@@ -398,7 +404,7 @@ std::vector<Joint> mp3::read_joints(Bytes model) {
             Joint& joint = joints.emplace_back();
             std::vector<uint32_t>& own = children.emplace_back();
             for (uint32_t k = 0; k < count; k++, v += 2) {
-                own.push_back(u16(objects, v));
+                own.push_back(get16(objects, v));
             }
             for (int k = 0; k < 3; k++) {
                 joint.move[k] = f32(objects, v + 4 * k);
@@ -406,8 +412,8 @@ std::vector<Joint> mp3::read_joints(Bytes model) {
                 joint.scale[k] = f32(objects, v + 24 + 4 * k);
             }
         }
-        else if (type == 0x3A) {
-            meshes[id] = { u16(objects, at + 6), u16(objects, at + 8) };
+        else if (type == MESH) {
+            meshes[id] = { get16(objects, at + 6), get16(objects, at + 8) };
         }
         at += 2 + size;
     }
@@ -530,4 +536,23 @@ std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, c
         }
     }
     return write_motion(made);
+}
+
+std::vector<Joint> mp3::moved(Bytes file, std::vector<Joint> joints, float at) {
+    for (const Track& t : read_motion(file).tracks) {
+        if (size_t(t.joint) < joints.size() && t.kind != SCALE) {
+            (t.kind == TURN ? joints[t.joint].turn : joints[t.joint].move)[t.axis] = value_at(t.keys, at);
+        }
+    }
+    return joints;
+}
+
+std::vector<Placed> mp3::place(const std::vector<Joint>& joints) {
+    Pose pose = pose_of(joints, standing(joints));
+    std::vector<Placed> out(joints.size());
+    for (size_t i = 0; i < joints.size(); i++) {
+        out[i].at = pose.at[i];
+        std::memcpy(out[i].turn, pose.turn[i].m, sizeof(out[i].turn));
+    }
+    return out;
 }

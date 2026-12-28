@@ -4,6 +4,7 @@
 #include <string>
 
 #include "extra_characters.h"
+#include "models.h"
 #include "pictures.h"
 #include "retarget.h"
 #include "rom_files.h"
@@ -14,22 +15,24 @@
 // - movements of single minigames and scenes, in three directories all characters share (SHARED_MOVES).
 // - pictures and textures of its head and its name (PICTURES), one file a character, by its number, or one sheet.
 //
-// An extra character has a model, a face that blinks and a few movements. The others are those of the game's players made
-// over for its build (retarget.h).
+// An extra character has a model and a few movements. The others are those of the game's players made over for its build
+// (retarget.h). The rest of what it lacks is made too: a hand to carry things with, shut eyes, a picture of it (models.h).
 
 namespace {
     using Bytes = std::vector<uint8_t>;
     using Rom = std::span<const uint8_t>;
     using mp3::Box;
     using mp3::Build;
+    using mp3::Dye;
+    using mp3::Joint;
     using mp3::Picture;
 
     constexpr int CHARACTERS = 8;
     constexpr uint32_t OWN[CHARACTERS] = {2, 3, 7, 4, 5, 6, 8, 9};
     constexpr uint32_t MODEL_HIGH = 160, MODEL_LOW = 162, FACE_FIRST = 163, FACES = 171;
 
-    const Build HUMAN = {0, 12, {3, 4}, {1, 2}, {9, 10, 11}, {6, 7, 8}, 5, false};
-    const Build WARIO = {0, 12, {1, 2}, {4, 5}, {6, 7, 8}, {9, 10, 11}, 3, false};
+    const Build HUMAN = {0, 12, {3, 4}, {1, 2}, {9, 10, 11}, {6, 7, 8}, 5};
+    const Build WARIO = {0, 12, {1, 2}, {4, 5}, {6, 7, 8}, {9, 10, 11}, 3};
     // The build of a character that an extra one can play as (PLAYS_AS).
     const Build& build_of(int chr) {
         return chr == 4 ? WARIO : HUMAN;
@@ -55,14 +58,31 @@ namespace {
         const char* name;
         const char* description;
         Place model;
-        const char* face; // the texture of the model that is its face
-        Place blinks, faces; // the pictures of it: open and shut, and those of a talking face
+        // What its model needs to be a player's: joints with nothing to see of them, and where on which joint the one it
+        // carries things on is, if it hasn't that. The numbers are its own file's; its build's are those after this.
+        std::vector<int> hidden;
+        int hand;
+        std::array<float, 3> hook;
         Build build;
-        Place head; // its head, cut out
-        Place whole; // all of it, cut out
+        Dye dye;
+        // Pictures of it, none (directory 0) for one made from the model: its face with its eyes shut, its head and all of
+        // it, cut out.
+        Place shut, head, whole;
     };
+    constexpr Place NONE = {0, 0};
+    // Toad's face with open and shut eyes, and as he talks.
+    constexpr uint32_t FACES_DIR = 10, BLINKS = 42, TALKS = 43;
+    const Build TOAD = {0, 6, {1}, {4}, {3}, {5}, 2, true, false};
+    const Build BABY_BOWSER = {0, 6, {1, 2}, {4, 5}, {7}, {8}, 3, true, true};
+    const Build GAME_GUY = {0, 3, {7}, {11}, {1}, {2}, 10, true, true};
+    constexpr const char* BABY_BOWSER_IS = "Little rascal!";
     const Character CHARACTER[mp3_extra::Count] = {
-        {"Toad", "A cheerful friend who\nnever says no to a party!", {10, 0}, "c160n_2_DEF", {10, 42}, {10, 43}, {0, 6, {1}, {4}, {3}, {5}, 2, true}, {19, 296}, {53, 3}},
+        {"Toad", "Always up for a party!", {10, 0}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
+        {"Battle T", "Ready for a battle!", {10, 40}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, NONE, NONE},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {}, {10, 256}, {19, 305}, {53, 6}},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 0}, {10, 256}, {19, 305}, {53, 6}},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256}, {19, 305}, {53, 6}},
+        {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0}, GAME_GUY, {}, NONE, NONE, NONE},
     };
 
     enum class How {
@@ -124,6 +144,33 @@ namespace {
         return size_t(at.number) < all.size() ? all[at.number] : Picture();
     }
 
+    // The character's model as a player's.
+    Bytes model_of(Rom rom, const Character& c) {
+        Bytes model = mp3::read_file(rom, c.model.dir, c.model.file);
+        for (int joint : c.hidden) model = mp3::without(model, joint);
+        if (c.hand >= 0) model = mp3::with_hook(model, c.hand, c.hook);
+        return c.dye ? mp3::dyed(model, c.dye) : model;
+    }
+
+    // Its head, or all of it as it stands waiting, cut out.
+    Picture cut_out(Rom rom, const Character& c, bool head) {
+        const Place& from = head ? c.head : c.whole;
+        if (from.dir) {
+            Picture p = picture(rom, from);
+            if (c.dye) mp3::dye(p, c.dye);
+            return p;
+        }
+        constexpr int SIZE = 64;
+        Bytes model = model_of(rom, c);
+        std::vector<Joint> joints = mp3::read_joints(model);
+        if (!head) {
+            Bytes waiting = mp3::retarget(mp3::read_file(rom, OWN[0], 0), mp3::read_joints(mp3::read_file(rom, OWN[0], MODEL_LOW)),
+                                          HUMAN, joints, c.build);
+            joints = mp3::moved(waiting, std::move(joints), 0);
+        }
+        return mp3::draw_model(model, joints, head ? c.build.head : -1, SIZE, SIZE);
+    }
+
     // The colour most of the box's edge has.
     uint32_t around(const Picture& p, Box box) {
         std::map<uint32_t, int> seen;
@@ -170,10 +217,10 @@ namespace {
 
     void draw_head(Rom rom, const Character& c, const Head& h, Picture& p) {
         Box box = h.box.w ? h.box : Box{0, 0, p.w, p.h};
-        Picture head = picture(rom, c.head);
+        Picture head = cut_out(rom, c, true);
         Box all = mp3::ink(head);
         if (h.how == How::Whole) {
-            Picture whole = picture(rom, c.whole);
+            Picture whole = cut_out(rom, c, false);
             mp3::fill(p, box, 0);
             mp3::draw(p, box, whole, mp3::ink(whole));
         } else if (h.how == How::Head) {
@@ -206,24 +253,57 @@ namespace {
         }
     }
 
+    // A face with its eyes shut, for one with nothing on it but its eyes: each becomes a line.
+    Picture lids(Picture face) {
+        const uint32_t skin = around(face, {0, 0, face.w, face.h});
+        auto apart = [&](uint32_t c) {
+            int far = 0;
+            for (int k = 8; k <= 24; k += 8) far += std::abs(int(c >> k & 255) - int(skin >> k & 255));
+            return far > 90;
+        };
+        for (int x = 0; x < face.w; x++) {
+            int first = -1, last = -1;
+            for (int y = 0; y < face.h; y++) {
+                if (!apart(face.at(x, y))) continue;
+                if (first < 0) first = y;
+                last = y;
+                face.set(x, y, skin);
+            }
+            if (first < 0) continue;
+            int y = (first + 2 * last) / 3;
+            face.set(x, y, 0x181018FF);
+            face.set(x, y + 1, 0x181018FF);
+        }
+        return face;
+    }
+
+    // The pictures of a face the game puts on a model: open and shut eyes, as Toad's, or for `talks` his that talk.
+    Bytes face_file(Rom rom, const Character& c, bool talks) {
+        const bool toads_face = c.shut.dir == FACES_DIR && c.shut.file == BLINKS;
+        Bytes toads = mp3::read_file(rom, FACES_DIR, toads_face && talks ? TALKS : BLINKS);
+        if (toads_face) return toads;
+        Bytes model = model_of(rom, c);
+        Picture open = mp3::read_texture(model, 0), shut = c.shut.dir ? picture(rom, c.shut) : lids(open);
+        if (c.dye) mp3::dye(shut, c.dye);
+        return mp3::with_pictures(mp3::resized(toads, open.w, open.h), {{0, open}, {1, shut}});
+    }
+
     // A file of the character's own directory, or a movement of a minigame.
     Bytes body_file(Rom rom, const Character& c, int chr, uint32_t dir, uint32_t file) {
         const bool own = dir == OWN[chr];
+        if (own && file >= FACE_FIRST) return face_file(rom, c, file == FACES);
+        Bytes model = model_of(rom, c);
         if (own && file >= MODEL_HIGH && file <= MODEL_LOW) {
             // The game finds the face's texture by its name, the character's own.
-            Bytes model = mp3::read_file(rom, c.model.dir, c.model.file), theirs = mp3::read_file(rom, dir, file);
-            return mp3::with_name(model, c.face, mp3::name_ending(theirs, "_0_DEF"));
-        }
-        if (own && file >= FACE_FIRST) {
-            const Place& p = file == FACES ? c.faces : c.blinks;
-            return mp3::read_file(rom, p.dir, p.file);
+            constexpr std::string_view FACE = "_0_DEF";
+            return mp3::with_name(model, mp3::name_ending(model, FACE), mp3::name_ending(mp3::read_file(rom, dir, file), FACE));
         }
         // Its own movements are Mario's; one of a minigame is that of the character it plays as, whose place in it it
         // takes.
         uint32_t from = own ? OWN[0] : OWN[chr];
         return mp3::retarget(mp3::read_file(rom, own ? from : dir, file),
                              mp3::read_joints(mp3::read_file(rom, from, MODEL_LOW)), own ? HUMAN : build_of(chr),
-                             mp3::read_joints(mp3::read_file(rom, c.model.dir, c.model.file)), c.build);
+                             mp3::read_joints(model), c.build);
     }
 
     // `theirs` with the pictures of chr's head those of the character.
@@ -244,6 +324,11 @@ namespace {
         }
         return mp3::with_pictures(theirs, changed);
     }
+}
+
+const std::vector<std::vector<int>>& mp3_extra::squares() {
+    static const std::vector<std::vector<int>> all = {{Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {GameGuy}};
+    return all;
 }
 
 const char* mp3_extra::name(int extra) {

@@ -13,7 +13,7 @@
 #include "extra_squares.h"
 
 s32 mp3_extras(void);
-s32 mp3_extra_portrait(s32 extra, s32 dim);
+s32 mp3_extra_portrait(s32 square, s32 dim);
 void mp3_extras_play(u8* characters, s32 cancelled);
 
 #define UP 0x0800
@@ -98,6 +98,15 @@ void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
     Hu3DCam3DToScreen(0, &at, &low);
     panel_y = PANEL_Y - (y / 2.0f) * 100.0f / (low.y - high.y);
     extras = count;
+}
+
+void squares_look(s32 extra) {
+    s32 dim;
+
+    for (dim = 0; dim < 2; dim++) {
+        picture_change(tiles[TILES + extra].group, member(extra, dim), &pictures[extra][dim], mp3_extra_portrait(extra, dim));
+        mp3_extra_portrait(-1, 0);
+    }
 }
 
 s32 squares_count(void) {
@@ -221,4 +230,5 @@ void squares_close(void) {
         HuSprKill(pictures[i][1]);
     }
     extras = 0;
+    skins_close();
 }

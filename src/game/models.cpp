@@ -1,0 +1,357 @@
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <map>
+#include <set>
+#include <string_view>
+
+#include "model_file.h"
+#include "models.h"
+
+namespace {
+    using Bytes = std::vector<uint8_t>;
+    using View = std::span<const uint8_t>;
+    using Vec = std::array<float, 3>;
+    using namespace mp3;
+
+    void put16(Bytes& b, uint32_t v) {
+        b.push_back(uint8_t(v >> 8));
+        b.push_back(uint8_t(v));
+    }
+    void put32(Bytes& b, uint32_t v) {
+        put16(b, v >> 16);
+        put16(b, v);
+    }
+    void put_float(Bytes& b, float f) {
+        uint32_t v;
+        std::memcpy(&v, &f, 4);
+        put32(b, v);
+    }
+    void set16(Bytes& b, size_t at, uint32_t v) {
+        if (at + 2 > b.size()) return;
+        b[at] = uint8_t(v >> 8);
+        b[at + 1] = uint8_t(v);
+    }
+    float get_float(View b, size_t at) {
+        uint32_t v = get32(b, at);
+        float f;
+        std::memcpy(&f, &v, 4);
+        return std::isfinite(f) ? f : 0.0f;
+    }
+
+    // The file with some of its chunks others, by their letters.
+    Bytes with_chunks(View model, const std::map<std::string_view, Bytes>& changed) {
+        Bytes out(model.begin(), model.begin() + std::min(model.size(), MODEL_HEADER));
+        for (Chunk c : chunks(model, "")) {
+            std::string_view kind(reinterpret_cast<const char*>(&model[c.at - 8]), 4);
+            auto it = changed.find(kind);
+            View bytes = it == changed.end() ? model.subspan(c.at, c.size) : View(it->second);
+            out.insert(out.end(), kind.begin(), kind.end());
+            put32(out, uint32_t(bytes.size()));
+            out.insert(out.end(), bytes.begin(), bytes.end());
+            if (bytes.size() % 2) out.push_back(0);
+        }
+        set16(out, 4, uint32_t(out.size() - 8) >> 16);
+        set16(out, 6, uint32_t(out.size() - 8));
+        return out;
+    }
+
+    struct Part {
+        uint32_t kind, number;
+        Bytes bytes; // with its size
+    };
+
+    std::vector<Part> objects_of(View list) {
+        std::vector<Part> out;
+        for (size_t i = 0, at = 4; i < get16(list, 0); i++) {
+            size_t size = 2 + get16(list, at);
+            if (size < 7 || at + size > list.size()) return {};
+            out.push_back({get8(list, at + 2), get16(list, at + 3), Bytes(list.begin() + at, list.begin() + at + size)});
+            at += size;
+        }
+        return out;
+    }
+
+    std::vector<uint32_t> on(const Part& joint) {
+        std::vector<uint32_t> out;
+        for (uint32_t i = 0; i < get16(joint.bytes, 5); i++) out.push_back(get16(joint.bytes, 7 + 2 * i));
+        return out;
+    }
+
+    // Where in the list a joint is, by its place among the joints. The list's end for none.
+    size_t find_joint(const std::vector<Part>& objects, int joint) {
+        size_t at = 0;
+        for (; at < objects.size(); at++) {
+            if (objects[at].kind == JOINT && joint-- == 0) break;
+        }
+        return at;
+    }
+
+    uint32_t dye_colour(uint32_t c, const Dye& d) {
+        float r = float(c >> 24), g = float(c >> 16 & 255), b = float(c >> 8 & 255);
+        float high = std::max({r, g, b}), low = std::min({r, g, b}), wide = high - low;
+        if (wide < 8) return c;
+        float hue = high == r ? (g - b) / wide : high == g ? 2 + (b - r) / wide : 4 + (r - g) / wide;
+        hue = hue * 60 + (hue < 0 ? 360 : 0);
+        if (hue < float(d.first) || hue > float(d.last)) return c;
+        // A little of what it was off the middle stays, so its shades do too.
+        float to = float(d.to) + (hue - float(d.first + d.last) / 2) * 0.25f;
+        uint32_t out = c & 255;
+        to = std::fmod(to / 60 + 6, 6.0f);
+        const float part[3] = {std::abs(to - 3) - 1, 2 - std::abs(to - 2), 2 - std::abs(to - 4)}; // of red, green, blue
+        for (int k = 0; k < 3; k++) {
+            out |= uint32_t(std::lround(low + wide * std::clamp(part[k], 0.0f, 1.0f))) << (24 - 8 * k);
+        }
+        return out;
+    }
+}
+
+std::vector<uint8_t> mp3::with_hook(View model, int hand, const std::array<float, 3>& at) {
+    std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
+    View names = chunk(model, "STRG"), faces = chunk(model, "FAC1"), list = chunk(model, "OBJ1");
+    size_t parent = find_joint(objects, hand);
+    auto first_mesh = std::find_if(objects.begin(), objects.end(), [](const Part& o) { return o.kind == MESH; });
+    std::vector<uint32_t> starts = faces_of(faces);
+    if (parent == objects.size() || first_mesh == objects.end() || starts.empty() || names.size() < 2) return Bytes(model.begin(), model.end());
+
+    const uint32_t joint = get16(names, 0), mesh = joint + 1; // an object's number is its name's
+    static constexpr std::string_view JOINT_NAME = "item_hook_group", MESH_NAME = "item_hook";
+    Bytes strings;
+    put16(strings, joint + 2);
+    strings.insert(strings.end(), names.begin() + 2, names.begin() + std::min<size_t>(names.size(), 2 + joint));
+    strings.push_back(uint8_t(JOINT_NAME.size()));
+    strings.push_back(uint8_t(MESH_NAME.size()));
+    strings.insert(strings.end(), names.begin() + std::min<size_t>(names.size(), 2 + joint), names.end());
+    strings.insert(strings.end(), JOINT_NAME.begin(), JOINT_NAME.end());
+    strings.insert(strings.end(), MESH_NAME.begin(), MESH_NAME.end());
+
+    // Its mesh is two triangles with their corners at one point: nothing to see.
+    Bytes more(faces.begin(), faces.end());
+    set16(more, 0, uint32_t(starts.size() + 2));
+    uint32_t like = starts[0];
+    for (uint32_t s : starts) {
+        uint32_t corners = corners_of(get8(faces, s));
+        if (corners && get16(faces, s + 1 + CORNER * corners + 2) == 0xFFFF) { // no texture
+            like = s;
+            break;
+        }
+    }
+    for (int i = 0; i < 2; i++) {
+        more.push_back(TRIANGLE);
+        for (int k = 0; k < 3; k++) more.insert(more.end(), faces.begin() + like + 1, faces.begin() + like + 1 + CORNER);
+        size_t end = like + 1 + CORNER * corners_of(get8(faces, like));
+        more.insert(more.end(), faces.begin() + end, faces.begin() + end + 5);
+    }
+
+    Part hook{JOINT, joint, {}};
+    put16(hook.bytes, 0x38);
+    hook.bytes.push_back(JOINT);
+    put16(hook.bytes, joint);
+    put16(hook.bytes, 1);
+    put16(hook.bytes, mesh);
+    for (float f : {at[0], at[1], at[2], 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f}) put_float(hook.bytes, f);
+    hook.bytes.resize(2 + 0x38, 0);
+    Part shape{MESH, mesh, first_mesh->bytes};
+    set16(shape.bytes, 3, mesh);
+    set16(shape.bytes, 6, uint32_t(starts.size()));
+    set16(shape.bytes, 8, 2);
+
+    // The first of what hangs on the hand, which the file has last.
+    Bytes& own = objects[parent].bytes;
+    set16(own, 0, get16(own, 0) + 2);
+    set16(own, 5, get16(own, 5) + 1);
+    own.insert(own.begin() + 7, {uint8_t(joint >> 8), uint8_t(joint)});
+    std::set<uint32_t> below{objects[parent].number};
+    size_t last = parent;
+    for (size_t i = parent; i < objects.size(); i++) {
+        if (objects[i].kind != JOINT || !below.count(objects[i].number)) continue;
+        last = i;
+        for (uint32_t child : on(objects[i])) below.insert(child);
+    }
+    objects.insert(objects.begin() + last + 1, std::move(hook));
+    auto camera = std::find_if(objects.begin(), objects.end(), [](const Part& o) { return o.kind == CAMERA; });
+    objects.insert(camera, std::move(shape));
+
+    Bytes all(list.begin(), list.begin() + 4);
+    set16(all, 0, uint32_t(objects.size()));
+    for (const Part& o : objects) all.insert(all.end(), o.bytes.begin(), o.bytes.end());
+    return with_chunks(model, {{"OBJ1", all}, {"STRG", strings}, {"FAC1", more}});
+}
+
+std::vector<uint8_t> mp3::without(View model, int joint) {
+    std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
+    View faces = chunk(model, "FAC1"), points = chunk(model, "VTX1");
+    std::vector<uint32_t> starts = faces_of(faces);
+    Bytes changed(faces.begin(), faces.end());
+    size_t at = find_joint(objects, joint);
+    if (at == objects.size()) return Bytes(model.begin(), model.end());
+    auto away = [&](uint32_t corner) { // from the joint
+        int far = 0;
+        for (int k = 0; k < 3; k++) far += std::abs(int(int16_t(get16(points, 8 + 9 * size_t(get16(faces, corner)) + 2 * k))));
+        return far;
+    };
+    for (uint32_t child : on(objects[at])) {
+        for (const Part& o : objects) {
+            if (o.kind != MESH || o.number != child) continue;
+            uint32_t first = get16(o.bytes, 6), end = std::min<uint32_t>(first + get16(o.bytes, 8), uint32_t(starts.size()));
+            // Every corner of every face at one point: the nearest to the joint.
+            uint32_t near = 0;
+            for (uint32_t i = first; i < end; i++) {
+                for (uint32_t k = 0; k < corners_of(get8(faces, starts[i])); k++) {
+                    uint32_t corner = starts[i] + 1 + CORNER * k;
+                    if (near == 0 || away(corner) < away(near)) near = corner;
+                }
+            }
+            for (uint32_t i = first; i < end; i++) {
+                for (uint32_t k = 0; k < corners_of(get8(faces, starts[i])); k++) {
+                    set16(changed, starts[i] + 1 + CORNER * k, get16(faces, near));
+                }
+            }
+        }
+    }
+    return with_chunks(model, {{"FAC1", changed}});
+}
+
+std::vector<uint8_t> mp3::dyed(View model, const Dye& dye) {
+    Bytes out(model.begin(), model.end());
+    auto change = [&](size_t at) {
+        uint32_t c = dye_colour(get32(model, at), dye);
+        set16(out, at, c >> 16);
+        set16(out, at + 2, c);
+    };
+    for (Chunk p : chunks(model, "PAL1")) {
+        for (size_t at = p.at + 4; at + 4 <= p.at + p.size; at += 4) change(at);
+    }
+    for (Chunk c : chunks(model, "COL1")) {
+        for (size_t at = c.at + 2; at + 4 <= c.at + c.size; at += 4) change(at);
+    }
+    return out;
+}
+
+void mp3::dye(Picture& p, const Dye& dye) {
+    for (uint32_t& c : p.rgba) c = dye_colour(c, dye);
+}
+
+mp3::Picture mp3::draw_model(View model, const std::vector<Joint>& joints, int top, int w, int h) {
+    View faces = chunk(model, "FAC1"), points = chunk(model, "VTX1"), colours = chunk(model, "COL1"),
+         materials = chunk(model, "MAT1"), looks = chunk(model, "ATR1");
+    std::vector<Part> objects = objects_of(chunk(model, "OBJ1"));
+    std::vector<uint32_t> starts = faces_of(faces);
+    std::vector<Placed> placed = place(joints);
+
+    // The textures, by the number a face has for it.
+    std::map<uint32_t, int> numbers;
+    std::vector<Picture> textures;
+    for (Chunk c : chunks(model, "BMP1")) {
+        numbers[get16(model, c.at)] = int(textures.size());
+        textures.push_back(read_texture(model, int(textures.size())));
+    }
+    std::vector<int> texture_of;
+    for (size_t i = 0, at = 2; i < get16(looks, 0) && at < looks.size(); i++) {
+        auto it = numbers.find(get16(looks, at + 10));
+        texture_of.push_back(it == numbers.end() ? -1 : it->second);
+        at += 2 + get16(looks, at);
+    }
+
+    // Every face's corners as seen: x to the right, y up, z to who looks.
+    struct Corner {
+        Vec at;
+        float u, v;
+    };
+    struct Shape {
+        std::vector<Corner> corners;
+        const Picture* texture;
+        uint32_t colour;
+    };
+    Joint look;
+    look.turn = {12, 25, 0};
+    const Placed eye = place({look})[0];
+    auto turned = [](const Vec& p, const Placed& by) {
+        Vec r = by.at;
+        for (int j = 0; j < 3; j++) r[j] += p[0] * by.turn[0][j] + p[1] * by.turn[1][j] + p[2] * by.turn[2][j];
+        return r;
+    };
+    std::vector<Shape> shapes;
+    const float scale = get_float(points, 4);
+    Vec low{1e9f, 1e9f, 0}, high{-1e9f, -1e9f, 0};
+    int joint = -1;
+    for (const Part& o : objects) {
+        if (o.kind != JOINT || ++joint >= int(joints.size())) continue;
+        bool shown = top < 0;
+        for (int j = joint; j >= 0 && !shown; j = joints[j].parent) shown = j == top;
+        if (!shown) continue;
+        for (uint32_t child : on(o)) {
+            for (const Part& mesh : objects) {
+                if (mesh.kind != MESH || mesh.number != child) continue;
+                uint32_t first = get16(mesh.bytes, 6), end = std::min<uint32_t>(first + get16(mesh.bytes, 8), uint32_t(starts.size()));
+                for (uint32_t i = first; i < end; i++) {
+                    uint32_t count = corners_of(get8(faces, starts[i])), tail = starts[i] + 1 + CORNER * count;
+                    if (count == 0) continue;
+                    Shape& s = shapes.emplace_back();
+                    uint32_t look_of = get16(faces, tail + 2), colour = get16(materials, 2 + 12 * get16(faces, tail));
+                    int texture = look_of < texture_of.size() ? texture_of[look_of] : -1;
+                    s.texture = texture < 0 || textures[texture].w == 0 ? nullptr : &textures[texture];
+                    s.colour = get32(colours, 2 + 4 * colour) | 255;
+                    for (uint32_t k = 0; k < count; k++) {
+                        uint32_t at = starts[i] + 1 + CORNER * k, p = 8 + 9 * get16(faces, at);
+                        Vec v;
+                        for (int j = 0; j < 3; j++) v[j] = float(int16_t(get16(points, p + 2 * j))) * scale;
+                        v = turned(turned(v, placed[joint]), eye);
+                        s.corners.push_back({v, get_float(faces, at + 4), get_float(faces, at + 8)});
+                        for (int j = 0; j < 2; j++) low[j] = std::min(low[j], v[j]), high[j] = std::max(high[j], v[j]);
+                    }
+                }
+            }
+        }
+    }
+    if (shapes.empty() || high[0] <= low[0] || high[1] <= low[1]) return {};
+
+    // Drawn three times as big and made smaller, for soft edges.
+    constexpr int FINE = 3;
+    Picture big(w * FINE, h * FINE);
+    std::vector<float> near(big.rgba.size(), -1e9f);
+    const float zoom = std::min(big.w / (high[0] - low[0]), big.h / (high[1] - low[1]));
+    const float left = (big.w - zoom * (low[0] + high[0])) / 2, foot = (big.h + zoom * (low[1] + high[1])) / 2;
+    for (const Shape& s : shapes) {
+        for (size_t t = 2; t < s.corners.size(); t++) {
+            const Corner* c[3] = {&s.corners[0], &s.corners[t - 1], &s.corners[t]};
+            float x[3], y[3];
+            for (int k = 0; k < 3; k++) x[k] = left + zoom * c[k]->at[0], y[k] = foot - zoom * c[k]->at[1];
+            float all = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
+            if (all >= -1e-6f) continue; // its back, or nothing
+            Vec a, b;
+            for (int k = 0; k < 3; k++) a[k] = c[1]->at[k] - c[0]->at[k], b[k] = c[2]->at[k] - c[0]->at[k];
+            Vec n{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+            float length = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            float light = 0.72f + 0.33f * std::max(0.0f, (0.3f * n[0] + 0.6f * n[1] + 0.74f * n[2]) / std::max(length, 1e-6f));
+            int x0 = std::max(0, int(*std::min_element(x, x + 3))), x1 = std::min(big.w - 1, int(*std::max_element(x, x + 3)) + 1);
+            int y0 = std::max(0, int(*std::min_element(y, y + 3))), y1 = std::min(big.h - 1, int(*std::max_element(y, y + 3)) + 1);
+            for (int py = y0; py <= y1; py++) {
+                for (int px = x0; px <= x1; px++) {
+                    float fx = px + 0.5f - x[0], fy = py + 0.5f - y[0], part[3];
+                    part[1] = (fx * (y[2] - y[0]) - (x[2] - x[0]) * fy) / all;
+                    part[2] = ((x[1] - x[0]) * fy - fx * (y[1] - y[0])) / all;
+                    part[0] = 1 - part[1] - part[2];
+                    if (part[0] < -0.001f || part[1] < -0.001f || part[2] < -0.001f) continue;
+                    float z = 0, u = 0, v = 0;
+                    for (int k = 0; k < 3; k++) z += part[k] * c[k]->at[2], u += part[k] * c[k]->u, v += part[k] * c[k]->v;
+                    float& before = near[size_t(py) * big.w + px];
+                    if (z <= before) continue;
+                    uint32_t colour = s.colour;
+                    if (s.texture) {
+                        auto texel = [](float f, int size) { return std::clamp(int((f - std::floor(f - 1e-5f)) * size), 0, size - 1); };
+                        colour = s.texture->at(texel(u, s.texture->w), texel(v, s.texture->h));
+                        if ((colour & 255) < 60) continue;
+                    }
+                    before = z;
+                    uint32_t lit = 255;
+                    for (int k = 8; k <= 24; k += 8) lit |= uint32_t(std::min(255.0f, (colour >> k & 255) * light)) << k;
+                    big.set(px, py, lit);
+                }
+            }
+        }
+    }
+    Picture out(w, h);
+    draw(out, {0, 0, w, h}, big, {0, 0, big.w, big.h});
+    return out;
+}
