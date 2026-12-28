@@ -56,8 +56,8 @@ namespace mp3 {
     }
 
     // MTN1: a joint's number (u16), how many tracks, how many frames (u16), then the tracks: a u16 size, 0x0D, what it moves,
-    // the frames (u32), the axis ('E' to 'G'), "#T", how many keys, and for each of them its frame (u16), its value and its
-    // slopes before and after (floats).
+    // the frames (u32), the axis ('E' to 'G'), "#T" or "IT", how many keys, and for each its frame (u16), its value and,
+    // with "#T", its slopes before and after (floats).
     enum Track : uint8_t { TRACK_MOVE = 0x17, TRACK_SCALE = 0x1B, TRACK_TURN = 0x4C };
 
     // Where each face starts in FAC1.
