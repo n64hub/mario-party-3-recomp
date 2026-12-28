@@ -91,7 +91,8 @@ namespace {
             {19, 305}, {53, 6}},
         {"Game Guy", "Bets on it all.\nHe can't resist a gamble!", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
             GAME_GUY, {}, NONE, NONE, NONE, 0.63f},
-        {"Bowser", "The Koopa King\nwants all the Stars!", {10, 46}, {}, -1, {}, BOWSER, {}, NONE, NONE, NONE, 0.55f},
+        {"Bowser", "The Koopa King\nwants all the Stars!", {10, 46}, {}, -1, {}, BOWSER, {}, {10, 70, 1}, NONE, NONE,
+            0.55f},
     };
 
     enum class How {
