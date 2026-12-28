@@ -21,6 +21,11 @@ namespace mp3_character_mods {
         int (*colours)(int chr); // the same for its colours, which its files are read in
         int (*colour)(int chr);
         void (*paint)(int chr, int colour);
+        // Outfits that the whole party wears instead of their own, in a box over the character select's panel.
+        int (*party_outfits)(); // how many there are to choose, 0 in an online match
+        int (*party_outfit)(); // the one it wears, from 1, or 0 for none
+        void (*party_wear)(int outfit);
+        const char* (*party_outfit_name)(int outfit);
     };
     void set_looks(const Looks& looks); // before the game starts
 }
