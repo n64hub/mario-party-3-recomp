@@ -14,9 +14,9 @@ namespace {
 
     constexpr int GLYPH_W = 10, GLYPH_H = 12, LETTER = GLYPH_W * GLYPH_H / 2;
     constexpr uint32_t WIDTHS = 0xA2D94; // in the game's file
-    constexpr uint8_t Z_BUTTON = 0x27;
     constexpr uint32_t OUTLINE = 0x424242FF, GREEN = 0x63FF42FF, YELLOW = 0xFFFF42FF, WHITE = 0xFFFFFFFF;
     constexpr uint32_t ARROW_FILE[2] = {0x12, 0x13}; // of directory 0x14: to the left, to the right
+    constexpr uint32_t WINDOW_FILE = 0x87; // of directory 0: the guide's window, 226 x 46
     constexpr int MOST = 144; // as wide as a texture this high can be
 
     uint32_t be(std::span<const uint8_t> b, size_t at, int bytes) {
@@ -70,26 +70,27 @@ namespace {
     }
 }
 
-mp3::Label mp3::arrow_label(std::span<const uint8_t> rom, bool right) {
+mp3::Label mp3::arrow_label(std::span<const uint8_t> rom, bool right, bool sign) {
     const std::vector<Picture> arrow = read_pictures(read_file(rom, 0x14, ARROW_FILE[right]));
     const std::vector<uint8_t> font = read_file(rom, 0, 0x2C);
     if (arrow.empty() || font.empty()) return {};
     Picture p(ARROW_W, ARROW_H);
     draw(p, {0, 0, p.w, p.h}, arrow[0], ink(arrow[0]));
+    if (!sign) return file_of(rom, p);
     // The letter near the arrow's base, in the middle of what the eye takes for the arrow.
     constexpr int SIZE = 2, BASE = 5;
     const uint8_t code = right ? 'R' : 'L';
-    Picture sign(GLYPH_W * SIZE, GLYPH_H * SIZE);
-    put_letter(sign, font, code, 0, 0, SIZE, WHITE);
-    const Box in = ink(sign), all = ink(p);
+    Picture alone(GLYPH_W * SIZE, GLYPH_H * SIZE);
+    put_letter(alone, font, code, 0, 0, SIZE, WHITE);
+    const Box in = ink(alone), all = ink(p);
     put_letter(p, font, code, (right ? all.x + BASE : all.x + all.w - in.w - BASE) - in.x, (p.h - in.h) / 2 - in.y, SIZE, WHITE);
     return file_of(rom, p);
 }
 
-mp3::Label mp3::button_label(std::span<const uint8_t> rom) {
+mp3::Label mp3::button_label(std::span<const uint8_t> rom, Button button) {
     const std::vector<uint8_t> font = read_file(rom, 0, 0x2C);
     if (font.empty()) return {};
-    const uint32_t palette = be(font, 0, 4), icon = be(font, 4, 4) + (Z_BUTTON - 0x20) * GLYPH_W * GLYPH_H;
+    const uint32_t palette = be(font, 0, 4), icon = be(font, 4, 4) + (uint8_t(button) - 0x20) * GLYPH_W * GLYPH_H;
     Picture p(16, GLYPH_H);
     for (int y = 0; y < GLYPH_H; y++) {
         for (int x = 0; x < GLYPH_W; x++) {
@@ -101,14 +102,16 @@ mp3::Label mp3::button_label(std::span<const uint8_t> rom) {
     return file_of(rom, p);
 }
 
-mp3::Label mp3::words_label(std::span<const uint8_t> rom, const std::string& title, const std::string& name) {
+mp3::Label mp3::words_label(std::span<const uint8_t> rom, const std::string& title, const std::string& name,
+    const std::vector<std::string>& room) {
     const std::vector<uint8_t> font = read_file(rom, 0, 0x2C);
     if (font.empty()) return {};
     Picture p(MOST, GLYPH_H + 2);
     int x = 1;
+    auto width_of = [&](char c) { return int(be(rom, WIDTHS + code_of(c), 1)); };
     auto put = [&](const std::string& words, uint32_t colour) {
         for (char c : words) {
-            const int width = int(be(rom, WIDTHS + code_of(c), 1));
+            const int width = width_of(c);
             if (x + width + 1 > p.w) return;
             put_letter(p, font, code_of(c), x, 1, 1, colour);
             x += width;
@@ -118,7 +121,28 @@ mp3::Label mp3::words_label(std::span<const uint8_t> rom, const std::string& tit
     put(name, YELLOW);
     // Its words in the middle of a width a texture can have.
     const Box in = ink(p);
-    Picture out(std::max(8, (in.w + 7) & ~7), p.h);
+    int least = std::max(8, in.w);
+    for (const std::string& words : room) {
+        int width = 2; // the letters' edges
+        for (char c : words) width += width_of(c);
+        least = std::max(least, std::min(width, MOST));
+    }
+    Picture out((least + 7) & ~7, p.h);
     draw(out, {(out.w - in.w) / 2, in.y, in.w, in.h}, p, in);
     return file_of(rom, out);
+}
+
+mp3::Label mp3::frame_label(std::span<const uint8_t> rom, Part part) {
+    const std::vector<Picture> window = read_pictures(read_file(rom, 0, WINDOW_FILE));
+    if (window.empty()) return {};
+    // Its corners end within these of its edges; between them each row and column is like the next.
+    constexpr int TOP = 1, HALF = 14, FOOT = 30, LEFT = 1, SIDE = 16, INSIDE = 100;
+    Picture p(part == Part::Middle ? 8 : SIDE, 2 * HALF);
+    for (int y = 0; y < p.h; y++) {
+        for (int x = 0; x < p.w; x++) {
+            const int from = part == Part::Middle ? INSIDE + x : LEFT + (part == Part::Left ? x : p.w - 1 - x);
+            p.set(x, y, window[0].at(from, y < HALF ? TOP + y : FOOT + y - HALF));
+        }
+    }
+    return file_of(rom, p);
 }

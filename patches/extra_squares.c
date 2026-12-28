@@ -26,6 +26,7 @@ void mp3_extras_play(u8* characters, s32 cancelled);
 #define PANEL_Y 300.0f
 #define PANEL_STRETCH 0.48f // of its height, that the panel grows with a third row
 #define LABEL_ROOM 10 // that it grows for the labels under the last row (patches/skins.c)
+#define BOX_ROOM 6 // down that all of it goes for the party's outfit's box over it (patches/board_outfits.c)
 #define PANEL_WIDE 1.04f // its width with outfits to pick, for the arrows beside the portraits at its sides
 
 extern s16 D_8011A938_msetup; // what the characters are for
@@ -39,6 +40,7 @@ static s16 screen_group;
 static f32 panel_grows; // of its height, 0 for the game's own panel
 static f32 panel_wide; // 1 for the game's own
 static f32 panel_y;
+static s32 panel_down; // pixels
 
 typedef union {
     u32 bits;
@@ -54,7 +56,8 @@ s32 squares_party(void) {
     return D_8011A938_msetup == PARTY;
 }
 
-// The panel keeps its top where it was: its middle goes down by half of what it grows, `y`, of which `row` is a row.
+// The panel keeps its top where it was, but for panel_down: its middle goes down by half of what it grows, `y`, of which
+// `row` is a row.
 static void panel_grow(s32 y, s32 row) {
     Vec at = { 0.0f, PANEL_Y, PANEL_Z };
     Vec2f high, low;
@@ -62,7 +65,7 @@ static void panel_grow(s32 y, s32 row) {
     Hu3DCam3DToScreen(0, &at, &high);
     at.y = PANEL_Y - 100.0f;
     Hu3DCam3DToScreen(0, &at, &low);
-    panel_y = PANEL_Y - (y / 2.0f) * 100.0f / (low.y - high.y);
+    panel_y = PANEL_Y - (panel_down + y / 2.0f) * 100.0f / (low.y - high.y);
     panel_grows = PANEL_STRETCH * y / row;
 }
 
@@ -74,6 +77,7 @@ void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
     screen_group = group;
     panel_grows = 0.0f;
     panel_wide = 1.0f;
+    panel_down = 0;
     y = own_places[TILES - 1][1] - own_places[0][1];
     for (i = 0; squares_party() && i < TILES; i++) {
         if (mp3_looks(i, 0) > 0) {
@@ -81,9 +85,19 @@ void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
             break;
         }
     }
+    if (board_outfits_make(group)) {
+        panel_down = BOX_ROOM;
+        for (i = 0; i < TILES; i++) {
+            own_places[i][1] += BOX_ROOM;
+            for (dim = 0; dim < 2; dim++) {
+                func_80054904_main(group, dim ? own[i].portrait_dim : own[i].portrait, own_places[i][0] - 6,
+                    own_places[i][1] + 2);
+            }
+        }
+    }
     if (count <= 0) {
-        if (panel_wide > 1.0f) {
-            panel_grow(LABEL_ROOM, y);
+        if (panel_wide > 1.0f || panel_down) {
+            panel_grow(panel_wide > 1.0f ? LABEL_ROOM : 0, y);
         }
         return;
     }
@@ -171,7 +185,7 @@ u32 squares_panel_y(u32 given) {
     Bits y;
 
     y.value = panel_y;
-    return panel_grows > 0.0f ? y.bits : given;
+    return panel_grows > 0.0f || panel_down ? y.bits : given;
 }
 
 // The panel's scale up and down, `given` the one across.
@@ -235,6 +249,7 @@ void squares_fade(s32 alpha, s32 dims) {
             func_80055458_main(tiles[TILES + i].group, member(i, 1), alpha);
         }
     }
+    board_outfits_fade(alpha);
     if (dims) {
         skins_hide(screen_group);
     }
@@ -255,6 +270,7 @@ void squares_hide(void) {
         HuSprAttrSet(tiles[TILES + i].group, member(i, 0), HIDDEN);
         HuSprAttrSet(tiles[TILES + i].group, member(i, 1), HIDDEN);
     }
+    board_outfits_fade(0);
     skins_hide(screen_group);
 }
 
@@ -274,5 +290,6 @@ void squares_close(void) {
         HuSprKill(pictures[i][1]);
     }
     extras = 0;
+    board_outfits_close();
     skins_close();
 }
