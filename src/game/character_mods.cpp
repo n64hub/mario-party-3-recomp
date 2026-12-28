@@ -546,7 +546,7 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     portrait_of = -1;
     active = false;
     frames = 0;
-    if (started || !mp3_party_extras::on()) return;
+    if (started || !mp3_party_extras::characters()) return;
     started = true;
     std::vector<std::filesystem::path> folders;
     std::error_code ec;
@@ -567,7 +567,7 @@ void mp3_character_mods::frame(uint8_t* rdram) {
 #ifndef __EMSCRIPTEN__
     if (mp_netplay::session() != nullptr) return;
 #endif
-    if (!mp3_party_extras::on()) return;
+    if (!mp3_party_extras::characters()) return;
     active = true;
     undo(rdram, sign_original); // still there after a rewind to before this frame
     undo(rdram, original);

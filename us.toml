@@ -1856,3 +1856,27 @@ text = "{ void mp3_extras_leave(uint8_t*); mp3_extras_leave(rdram); }"
 func = "GMesCreate"
 before_vram = 0x80036C4C
 text = "{ int mp3_skins_on(void); void signs_name(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; signs_name(rdram, &c); } }"
+
+# Startup Logos (src/game/skips.cpp): the boot overlay's logo process (func_80105C80_ovl_boot), once its stack frame is
+# set up, says the logos are over (D_800D530C_main, which func_80105AF0_ovl_boot waits for) and goes to its last loop.
+# The opening (omovl 0x7A) then starts with event 0, the title screen, instead of 2, its movie: the event is a1 of the
+# two calls that start it and a2 of the one that notes it in the overlays' history.
+[[patches.hook]]
+func = "func_80105C80_ovl_boot"
+before_vram = 0x80105C94
+text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) { MEM_H(0, (gpr)(int32_t)0x800D530C) = 1; goto L_80105EB0; } }"
+
+[[patches.hook]]
+func = "func_80105BA4_ovl_boot"
+before_vram = 0x80105BD8
+text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) ctx->r5 = 0; }"
+
+[[patches.hook]]
+func = "func_80105BA4_ovl_boot"
+before_vram = 0x80105BEC
+text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) ctx->r5 = 0; }"
+
+[[patches.hook]]
+func = "func_80105BA4_ovl_boot"
+before_vram = 0x80105C00
+text = "{ int mp3_skip_logos(void); if (mp3_skip_logos()) ctx->r6 = 0; }"

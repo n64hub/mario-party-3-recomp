@@ -142,5 +142,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   and main's memory, `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the
   choice on the character select. Not `mods/`, the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack
   is. Neither these nor the extra characters are there in an online match.
+- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos leaves out words
+  and scenes, and none changes how fast the game runs. `us.toml`'s hooks leave out the logos. An online match goes by
+  its host's (the engine's `options`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
