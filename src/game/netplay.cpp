@@ -29,6 +29,7 @@
 
 #include "recomp.h"
 #include "marioparty3.h"
+#include "skips.h"
 
 namespace mp_display_list {
 float picture_aspect();  // the engine's src/aspect_ratio.cpp: the window's picture's shape
@@ -517,6 +518,15 @@ void marioparty::init_netplay() {
         }
         return out;
     };
+    // The skips (src/game/skips.cpp) are never a reason to refuse a player: everyone's are the host's.
+    h.options = []() {
+        std::vector<mp_netplay::Option> out;
+        for (const auto& skip : mp3_skips::values()) {
+            out.push_back({skip.key, skip.name, skip.value});
+        }
+        return out;
+    };
+    h.apply_options = mp3_skips::take;
     // The start menu's Online (main.cpp's on_launcher_init) shows for a game that has registered.
     mp_netplay::register_game();
 }
