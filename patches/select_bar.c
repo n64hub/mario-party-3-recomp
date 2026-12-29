@@ -179,7 +179,7 @@ s32 bar_make(s16 made) {
         if (pictures[i] < 0) {
             continue;
         }
-        HuSprPriSet(group, member, i < START ? 506 : 504);
+        HuSprPriSet(group, member, i < START ? 1 : 0); // over the hands, which point at the top row right under it
         HuSprAttrReset(group, member, 0xFFFF);
         HuSprAttrSet(group, member, 0x1000 | HIDDEN);
         func_800550F4_main(group, member, 0);
