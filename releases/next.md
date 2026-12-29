@@ -1,0 +1,1 @@
+- **View Map and Board at a Mushroom's second dice block**: once the first block of a Mushroom or Golden Mushroom was hit, R and Z did nothing, though the window under the next block still named them. They now open both maps there too, and the numbers already rolled are back when you leave. Hitting a block, and what it rolls, is as before.
