@@ -15,8 +15,8 @@ void mp3_party_extras::add(recomp::config::Config& general) {
 #ifdef __EMSCRIPTEN__
                             "<b>On:</b> the skips below can be turned on. An online match goes by its host's. "
 #else
-                            "<b>On:</b> more characters to pick for a party, from the game's next start, and the skips "
-                            "below can be turned on. An online match has the game's own characters, and its host's skips. "
+                            "<b>On:</b> more characters to pick for a party, from the game's next start, each marked "
+                            "Experimental there until it is well tested, and the skips below can be turned on. An online match has the game's own characters, and its host's skips. "
 #endif
                             "<b>Off:</b> the party as on the console.",
                             std::vector<recomp::config::ConfigOptionEnumOption>{
