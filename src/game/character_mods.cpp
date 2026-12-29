@@ -877,6 +877,11 @@ extern "C" void mp3_wide_text(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
+// us.toml's hook where a party's winner is counted: whether character chr is an extra one's place.
+extern "C" int mp3_extra_in_place(int chr) {
+    return chr >= 0 && chr < 8 && mp3_character_mods::extras()[chr] >= 0;
+}
+
 // us.toml's hooks where the mode select reads a saved party: the extra characters it was started with.
 extern "C" void mp3_extras_continue(uint8_t* rdram) {
     if (!active) return;
