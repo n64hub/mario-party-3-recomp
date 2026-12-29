@@ -1,0 +1,1 @@
+- **A panel changing rows keeps its X signs in place** ([mario-party-trinity-recomp#649](https://github.com/n64hub/mario-party-trinity-recomp/issues/649)): as the players' panels changed places before a 2 vs 2 minigame, the X beside a player's stars and coins could sink below its number for a moment.
