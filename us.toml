@@ -1947,6 +1947,15 @@ func = "func_80112200_mgmode"
 before_vram = 0x80112798
 text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r16 = 1; goto L_80112840; } }"
 
+# The Mini-Game Room's guide says how many of the three "???" minigames are open, when one has opened since the last
+# visit. The game counts only the new ones, so opened one at a time each was "1 of 3", the last too. It marks each as told
+# of (flags 0x2A to 0x2C) before it speaks: s2 is made the number of those, so it is 1 of 3, then 2 of 3, then the line for
+# all three.
+[[patches.hook]]
+func = "func_80107298_mgmode"
+before_vram = 0x80107398
+text = "{ int32_t told = 0; for (int32_t flag = 0x2A; flag <= 0x2C; flag++) { ctx->r4 = flag; _CheckFlag(rdram, ctx); told += ctx->r2 != 0; } ctx->r18 = told; }"
+
 # Mode Rules, on the star the lift leads to: the guide's introduction and "It's time to set up the game" (0x1500 and
 # 0x1502 for Battle Royal, 0x2400 and 0x2402 for Duel) are left out, and the setup's first step (s0, a0; its table in s1)
 # opens with "How many will play this time?". The Mini-Game Room's two (0x4900 and 0x4902, or 0x4A00 and 0x4A02) are a
