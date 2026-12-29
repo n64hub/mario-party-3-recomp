@@ -863,6 +863,20 @@ extern "C" void mp3_sign_names(uint8_t* rdram, recomp_context* ctx) {
     write_records(rdram, changes, &sign_original);
 }
 
+// s32 mp3_wide_text(const char* text, char* named): whether a text in wide letters (Shift JIS, two bytes each) begins with
+// the name of a character an extra one plays as, and the text (64 bytes) with the extra one's.
+extern "C" void mp3_wide_text(uint8_t* rdram, recomp_context* ctx) {
+    const gpr from = ctx->r4;
+    ctx->r2 = 0;
+    if (!active || extra_of == NO_EXTRAS) return;
+    std::string text;
+    while (text.size() < 63 && MEM_BU(int(text.size()), from)) text += char(MEM_BU(int(text.size()), from));
+    const std::string named = mp3_extra::with_wide_name(text, extra_of);
+    if (named.empty()) return;
+    put_text(rdram, ctx->r5, named, 64);
+    ctx->r2 = 1;
+}
+
 // us.toml's hooks where the mode select reads a saved party: the extra characters it was started with.
 extern "C" void mp3_extras_continue(uint8_t* rdram) {
     if (!active) return;

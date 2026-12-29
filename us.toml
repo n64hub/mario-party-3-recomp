@@ -1887,6 +1887,18 @@ func = "GMesCreate"
 before_vram = 0x80036C4C
 text = "{ int mp3_skins_on(void); void signs_name(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; signs_name(rdram, &c); } }"
 
+# Two more places have names of their own, in wide letters: the board's lists of players ("Who's your opponent?"), whose
+# text func_8005FBA4_main reads, and the sign of a text given to it (type 0x19), "LUIGI LOST!" after Game Guy's games.
+[[patches.hook]]
+func = "func_8005FBA4_main"
+before_vram = 0x8005FBA4
+text = "{ int mp3_skins_on(void); void wide_text(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; wide_text(rdram, &c); ctx->r5 = c.r2; } }"
+
+[[patches.hook]]
+func = "GMesCreate"
+before_vram = 0x80036C50
+text = "{ int mp3_skins_on(void); void wide_text(uint8_t*, recomp_context*); if ((ctx->r4 & 0xFFFF) == 0x19 && mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; wide_text(rdram, &c); ctx->r5 = c.r2; } }"
+
 # Startup Logos (src/game/skips.cpp): the boot overlay's logo process (func_80105C80_ovl_boot), once its stack frame is
 # set up, says the logos are over (D_800D530C_main, which func_80105AF0_ovl_boot waits for) and goes to its last loop.
 # The opening (omovl 0x7A) then starts with event 0, the title screen, instead of 2, its movie: the event is a1 of the

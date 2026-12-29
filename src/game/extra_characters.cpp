@@ -548,11 +548,12 @@ std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, 
     return out;
 }
 
+static constexpr const char* NAMES[CHARACTERS] = {
+    "Mario", "Luigi", "Peach", "Yoshi", "Wario", "DK", "Waluigi", "Daisy"};
+
 // Letters under 0x20 are colours and other codes. A character's name is a string of its own, in capitals or not, which the
 // game puts into its sentences.
 std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const Plays& plays) {
-    static constexpr const char* NAMES[CHARACTERS] = {
-        "Mario", "Luigi", "Peach", "Yoshi", "Wario", "DK", "Waluigi", "Daisy"};
     return mp3::change_text(group, [&](uint32_t, const Bytes& text) -> std::optional<Bytes> {
         std::string word;
         for (uint8_t b : text) {
@@ -572,6 +573,24 @@ std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const
         named.insert(named.end(), at + word.size(), text.end());
         return named;
     });
+}
+
+// The names in the program itself are in wide capitals (Shift JIS: A is 82 60, the space 81 40), alone or before a space
+// and more.
+std::string mp3_extra::with_wide_name(const std::string& text, const Plays& plays) {
+    static const std::string SPACE = "\x81\x40";
+    auto wide = [](const char* name) {
+        std::string out;
+        for (char l : upper(name)) out += l == ' ' ? SPACE : std::string{char(0x82), char(0x60 + (l - 'A'))};
+        return out;
+    };
+    for (int chr = 0; chr < CHARACTERS; chr++) {
+        if (plays[chr] < 0) continue;
+        const std::string name = wide(NAMES[chr]);
+        if (text != name && !text.starts_with(name + SPACE)) continue;
+        return wide(CHARACTER[plays[chr]].name) + text.substr(name.size());
+    }
+    return "";
 }
 
 // The game's voices are ten lines, each a run of nine sound effects: one of silence and the eight characters' own, in

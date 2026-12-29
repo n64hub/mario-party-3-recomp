@@ -33,6 +33,9 @@ namespace mp3_extra {
     std::vector<uint8_t> make(std::span<const uint8_t> rom, const Plays& plays, uint32_t dir, uint32_t file);
     // A group of the game's text, uncompressed, with the extra characters' names. Empty when it has none to change.
     std::vector<uint8_t> with_names(std::span<const uint8_t> group, const Plays& plays);
+    // A text of the program's own in wide letters, with the extra character's name where it begins with the name of the one
+    // they play as. Empty when it doesn't.
+    std::string with_wide_name(const std::string& text, const Plays& plays);
 
     // The sound effect to play for the game's sound effect `id`, and how much higher, in hundredths of a semitone: the
     // extra character's own voice where `id` is a line said by the one it plays as, else `id` itself.
