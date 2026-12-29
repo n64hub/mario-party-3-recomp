@@ -83,9 +83,10 @@ namespace {
     const Build TOAD = {0, 6, {1}, {4}, {3}, {5}, 2, true, false};
     const Build BABY_BOWSER = {0, 6, {1, 2}, {4, 5}, {7}, {8}, 3, true, true};
     const Build BELLTOP = {0, 3, {7}, {11}, {1}, {2}, 10, true, true};
+    constexpr const char* TOAD_IS = "Always up for a party!";
     constexpr const char* BABY_BOWSER_IS = "Little rascal!";
     const Character CHARACTER[mp3_extra::Count] = {
-        {"Toad", "Always up for a party!", {10, 0}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
+        {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, {340, 372, 220}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
         {"Battle T", "Ready for a battle!", {10, 40}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, NONE, NONE},
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {}, {10, 256}, {19, 305}, {53, 6}},
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 0}, {10, 256},
@@ -94,6 +95,7 @@ namespace {
             {19, 305}, {53, 6}},
         {"Belltop", "Starts every duel!\nHe pays the winner in coins.", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
             BELLTOP, {}, NONE, NONE, NONE, 0.63f, false},
+        {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, {340, 372, 46}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
     };
 
     enum class How {
@@ -489,7 +491,7 @@ namespace {
 
 const std::vector<std::vector<int>>& mp3_extra::squares() {
     static const std::vector<std::vector<int>> all = {
-        {Toad, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {Belltop}};
+        {ToadBlue, ToadYellow, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {Belltop}};
     return all;
 }
 
@@ -603,7 +605,8 @@ mp3_extra::Voice mp3_extra::voice(const Plays& plays, int id) {
         int chr = id - line.first - 1;
         if (chr < 0 || chr >= CHARACTERS || plays[chr] < 0) continue;
         switch (plays[chr]) {
-            case Toad:
+            case ToadBlue:
+            case ToadYellow:
             case BattleT: return TOAD[line.mood];
             case Belltop: return BELLTOP[line.mood];
             default: return BABY_BOWSER[line.mood];
