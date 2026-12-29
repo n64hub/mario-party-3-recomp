@@ -119,7 +119,7 @@ namespace {
         {18, 45, false, 1, 0, 1, 0, How::Black, {}},
         {19, 54, false, 1, 0, 1, 0, How::Black, {}},
         {19, 216, false, 1, 0, 1, 0, How::Head, {}},
-        {19, 263, false, 1, 0, 1, 0, How::Badge, {14, 4, 28, 28}},
+        {19, 263, false, 1, 0, 1, 0, How::Black, {14, 4, 28, 28}},
         {20, 20, false, 1, 0, 1, 0, How::Black, {}},
         {21, 4, false, 1, 0, 1, 0, How::Black, {}},
         {33, 0, false, 1, 0, 1, 0, How::Head, {}},
@@ -166,6 +166,7 @@ namespace {
 
     const Head* head_of(int chr, uint32_t dir, uint32_t file) {
         for (const Head& h : HEADS) {
+            if (h.dir == 21 && chr > 5) continue; // after the first six are the letters of a rank
             if (h.dir == dir && h.file + uint32_t(h.files_each * chr) == file) return &h;
         }
         return nullptr;
