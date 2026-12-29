@@ -486,6 +486,30 @@
       }
     },
     {
+      "id": "quick_boo",
+      "label": "Quick Boo",
+      "help": "Reaching Boo. Original: as on the console. On: Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is still told how to chase Boo away. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_boo": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_boo": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_boo": "\"Original\""
+      }
+    },
+    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",

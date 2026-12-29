@@ -150,8 +150,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
   are there in an online match.
 - **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules,
-  Board Introduction, Quick Bank and Quick Shop leave out words and scenes, and none changes how fast the game runs.
-  `us.toml`'s hooks leave out the logos, the rules and the boards' boxes, and Board Introduction, Quick Bank and Quick
-  Shop are `patches/skips.c`. An online match goes by its host's (the engine's `options`).
+  Board Introduction, Quick Bank, Quick Shop and Quick Boo leave out words and scenes, and none changes how fast the
+  game runs. `us.toml`'s hooks leave out the logos, the rules and the boards' boxes, and Board Introduction, Quick Bank,
+  Quick Shop and Quick Boo are `patches/skips.c`. An online match goes by its host's (the engine's `options`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
