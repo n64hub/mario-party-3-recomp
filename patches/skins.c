@@ -7,6 +7,7 @@
 //   an outfit (patches/board_outfits.c).
 // - with colours or skins, the Z button above it. Z gives it the next one, and its two portraits change. The extra
 //   characters' squares (patches/extra_squares.c) that can be more than one of them do the same.
+// - with an extra character that isn't well tested yet, "Experimental" under it, where another has its outfit's name.
 // The guide's window has the game's own words, and for a skin or an extra character its name and who it is. A character
 // another player has already taken stays as it was taken.
 //
@@ -44,6 +45,7 @@ s32 mp3_extra_step(s32 square);
 #define OUTFIT 3
 #define LABELS_EACH 4
 #define OUTFIT_SHORT 4 // the kind of an outfit's name alone, where two would meet
+// EXPERIMENTAL (extra_squares.h) is another kind that goes in OUTFIT's place.
 #define ARROW_AWAY 20 // from the portrait's middle
 #define LABEL_AWAY 21.5f // up or down from it
 #define ARROW_SCALE 0.2f
@@ -90,7 +92,8 @@ typedef struct {
 static s8 shown[4]; // the tile each pad's labels are at, -1 for none
 static u8 stale[4]; // they are to show again, as the party's outfit is another
 static Label labels[4][LABELS_EACH];
-static u8 label_chr[4]; // the character they are for
+static u8 label_chr[4]; // the character they are for, or the extra one's square
+static u8 experimental[4]; // it is an extra one that the label says that of
 static s16 portraits[TILES][2]; // the pictures of skins there, -1 for the game's own
 #define REPLACED 24
 static s16 replaced[REPLACED]; // the last pictures taken away, which a frame may still be drawn with
@@ -263,9 +266,9 @@ static void labels_place(s16 group, s16 (*places)[2]) {
         }
     }
     for (pad = 0; pad < 4; pad++) {
-        kind = OUTFIT;
+        kind = experimental[pad] ? EXPERIMENTAL : OUTFIT;
         for (i = 0; i < 4; i++) {
-            if (names_meet(pad, i)) {
+            if (!experimental[pad] && names_meet(pad, i)) {
                 kind = OUTFIT_SHORT;
             }
         }
@@ -326,7 +329,11 @@ static void labels_show(SkinCursor* cursor, s32 pad) {
     s16 group = cursor->tiles[at].group;
     s32 outfits = 0, colors, kind;
 
+    experimental[pad] = 0;
     if (at >= TILES) {
+        label_chr[pad] = at - TILES;
+        experimental[pad] = mp3_label(EXPERIMENTAL, label_chr[pad]) > 0;
+        mp3_label(-1, 0);
         colors = mp3_extra_name(at - TILES, 0, 0) - 1;
     } else {
         label_chr[pad] = D_80119C68_msetup[at];
@@ -336,9 +343,9 @@ static void labels_show(SkinCursor* cursor, s32 pad) {
     for (kind = 0; kind < LABELS_EACH; kind++) {
         Label* label = &labels[pad][kind];
 
-        label->on = (kind == COLOR ? colors : outfits) > 0;
+        label->on = (kind == COLOR ? colors : outfits) > 0 || (kind == OUTFIT && experimental[pad]);
         if (label->on && kind == OUTFIT) {
-            label->full = mp3_label(OUTFIT, label_chr[pad]);
+            label->full = mp3_label(experimental[pad] ? EXPERIMENTAL : OUTFIT, label_chr[pad]);
             mp3_label(-1, 0);
             label->kind = -1; // labels_place reads it
         } else if (label->on && label->picture < 0) {

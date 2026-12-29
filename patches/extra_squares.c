@@ -14,6 +14,7 @@
 
 s32 mp3_looks(s32 chr, s32 colors);
 s32 mp3_extras(void);
+s32 mp3_label(s32 kind, s32 chr);
 s32 mp3_extra_portrait(s32 square, s32 dim);
 s32 mp3_extra_pick(s32 square);
 void mp3_extras_play(u8* characters, s32 cancelled);
@@ -71,7 +72,7 @@ static void panel_grow(s32 y, s32 row) {
 
 void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
     s32 count = squares_party() ? mp3_extras() : 0;
-    s32 i, dim, middle, x, y;
+    s32 i, dim, middle, x, y, room = 0;
 
     extras = 0;
     screen_group = group;
@@ -116,6 +117,10 @@ void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
     for (i = 0; i < count; i++) {
         SkinTile* tile = &tiles[TILES + i];
 
+        if (mp3_label(EXPERIMENTAL, i) > 0) {
+            room = LABEL_ROOM;
+        }
+        mp3_label(-1, 0);
         tile->group = group;
         tile->portrait = member(i, 0);
         tile->portrait_dim = member(i, 1);
@@ -138,7 +143,7 @@ void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
             func_80054904_main(group, m, places[TILES + i][0] - 6, places[TILES + i][1] + 2);
         }
     }
-    panel_grow(y, y);
+    panel_grow(y + room, y);
     extras = count;
 }
 
