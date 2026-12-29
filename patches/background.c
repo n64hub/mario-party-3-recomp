@@ -7,28 +7,29 @@
 // RT64's Aspect Ratio Expand widens the 3D but can't draw tiles the game never drew, and RT64 keeps a 4:3 picture's
 // rectangles inside 4:3, so the board drew in a 4:3 box with its 3D spaces and characters out past it on black.
 //
-// Here the game picks the tiles under a 21:9 picture at this frame's view and the last one's (board_back_area: what a
-// frame RT64 draws between two of the game's can show), those under 4:3 first, from 124 slots (the game's 36 and 88
-// more here), through queues as long, and draws them through lib/mario-party-engine's board_back.c: as quads at their
-// places on the map, in a list of their own with black behind them, kept to the picture's aspect and moved by an
-// interpolated scroll, so the window's sides show more of the map, and the board pans with its 3D spaces. A tile holds
-// its compressed bytes until it is decompressed, on the game's heap (HuMemMemoryAllocPerm), which the game sized for
-// its 36, so one in a slot past the game's holds them in board_back_archive's buffer for the slot, and the game's
-// func_800E7018, which frees them once a tile is decompressed, leaves those. A tile past 4:3 that still takes the heap
-// (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there. func_800E7018
-// took back the tiles the threads had finished by the time it ran, which this PC's speed decided; here it takes back
-// every tile sent, waiting for any not finished yet (tiles_on_their_way), so the heap is the same every frame on any PC,
-// and once more after the frame's tiles are sent, so each one is decompressed before it is drawn.
+// Here the game picks the tiles under the window's picture, a 21:9 one's at the least and a 32:9 one's at the most
+// (board_back_side), at this frame's view and the last one's (board_back_area: what a frame RT64 draws between two of
+// the game's can show), those under 4:3 first, from 164 slots (the game's 36 and 128 more here), through queues as long,
+// and draws them through lib/mario-party-engine's board_back.c: as quads at their places on the map, in a list of their
+// own with black behind them, kept to the picture's aspect and moved by an interpolated scroll, so the window's sides
+// show more of the map, and the board pans with its 3D spaces. A tile holds its compressed bytes until it is
+// decompressed, on the game's heap (HuMemMemoryAllocPerm), which the game sized for its 36, so one in a slot past the
+// game's holds them in board_back_archive's buffer for the slot, and the game's func_800E7018, which frees them once a
+// tile is decompressed, leaves those. A tile past 4:3 that still takes the heap (in one of the game's slots) is sent
+// only while fewer than EXTRA_IN_FLIGHT are on their way there. func_800E7018 took back the tiles the threads had
+// finished by the time it ran, which this PC's speed decided; here it takes back every tile sent, waiting for any not
+// finished yet (tiles_on_their_way), so the heap is the same every frame on any PC, and once more after the frame's
+// tiles are sent, so each one is decompressed before it is drawn.
 //
 // The game keeps the board's camera where a 320x240 picture stays on the map (MBBackPosClamp, which every board's
 // camera goes through), so at the map's edge the wider picture ran past it, where there are no tiles, and a black
 // strip opened at the window's side. Here the camera is kept where the wider picture stays on the map
 // (lib/mario-party-engine's src/aspect_ratio.cpp gives its width), so it stops short of the edge by as much of the
 // map as the window shows past 4:3, and all a 4:3 picture showed there is still on screen. A map narrower than the
-// picture keeps its camera in its middle, with black at both sides. The window's shape moving the camera is the one
-// part online play changes (map_past_4x3 says how). A tile in a bank (D_8010345C, which Mario Party 3 never sets) is
-// read from the bank's own bytes, as Mario Party 2 does, so a Mario Party 2 board in Mario Party Trinity animates by
-// them. Everything else is the game's as it was.
+// picture keeps its camera in its middle, with black at both sides. The window's shape moves the camera and picks the
+// tiles, both of which online play makes the match's shape (map_past_4x3 says how). A tile in a bank (D_8010345C, which
+// Mario Party 3 never sets) is read from the bank's own bytes, as Mario Party 2 does, so a Mario Party 2 board in Mario
+// Party Trinity animates by them. Everything else is the game's as it was.
 
 #include "patches.h"
 #include "game/board.h"
@@ -38,9 +39,7 @@
 
 #define TILE_WIDTH 64
 #define TILE_HEIGHT 48
-// The picture past 4:3 on each side at 21:9, in the game's pixels.
-#define WIDE_SIDE 120
-#define COLUMNS 11
+#define COLUMNS BOARD_BACK_COLUMNS
 #define ROWS 8
 #define GAME_SLOTS 36
 #define SLOTS (GAME_SLOTS + COLUMNS * ROWS)
@@ -114,6 +113,8 @@ static u16 extra_slot_data[SLOTS - GAME_SLOTS][SLOT_BYTES / 2] __attribute__((al
 // The tiles to draw: [column][row], from (first_column, first_row) on the map.
 static OverlayBgEntry* grid[COLUMNS][ROWS];
 static s32 first_column, first_row;
+// The columns picked, as many as the picture's shape needs (board_back_columns): COLUMNS at the most.
+static s32 columns;
 // The three queues' messages, as many as there are slots.
 static OSMesg read_messages[SLOTS];
 static OSMesg decompress_messages[SLOTS];
@@ -398,11 +399,13 @@ RECOMP_PATCH void func_800E7514_shared_board_000FB134(void) {
     f32 low_y = top;
     f32 high_y = top + 240.0f / zoom;
     f32 area[4];
+    f32 side = board_back_side(mp_play_aspect_ratio());
     s32 pass, i, j;
 
-    // From the map under the wide picture at this frame's view and the last one's: COLUMNS x ROWS from there cover
+    // From the map under the wide picture at this frame's view and the last one's: columns x ROWS from there cover
     // both at a zoom of 1 or more.
-    board_back_area(left, top, zoom, (D_80102DC0_shared_board & 0x10) != 0, WIDE_SIDE, area);
+    board_back_area(left, top, zoom, (D_80102DC0_shared_board & 0x10) != 0, side, area);
+    columns = board_back_columns(side);
     first_column = floor_div(area[0], TILE_WIDTH);
     first_row = floor_div(area[1], TILE_HEIGHT);
 
@@ -411,7 +414,7 @@ RECOMP_PATCH void func_800E7514_shared_board_000FB134(void) {
     for (pass = 0; pass < 2; pass++) {
         for (i = 0; i < ROWS; i++) {
             s32 row = first_row + i;
-            for (j = 0; j < COLUMNS; j++) {
+            for (j = 0; j < columns; j++) {
                 s32 column = first_column + j;
                 s32 games = inside(column * TILE_WIDTH, (column + 1) * TILE_WIDTH, low_x, high_x) &&
                             inside(row * TILE_HEIGHT, (row + 1) * TILE_HEIGHT, low_y, high_y);
@@ -488,7 +491,7 @@ static u16* tile_pixels(s32 j, s32 i, s32 faded) {
     OverlayBgEntry* entry;
     OverlayBgEntry* other;
 
-    if ((j < 0) || (i < 0) || (j >= COLUMNS) || (i >= ROWS) || (grid[j][i] == NULL)) {
+    if ((j < 0) || (i < 0) || (j >= columns) || (i >= ROWS) || (grid[j][i] == NULL)) {
         return NULL;
     }
     entry = grid[j][i];
@@ -578,7 +581,7 @@ RECOMP_PATCH void func_800E86CC_shared_board_000FC2EC(Gfx** game_gfx, s32 arg1, 
     }
     board_back_colors(background_colors_of);
     for (i = 0; i < ROWS; i++) {
-        for (j = 0; j < COLUMNS; j++) {
+        for (j = 0; j < columns; j++) {
             if (grid[j][i] == NULL) {
                 continue;
             }
