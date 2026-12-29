@@ -438,6 +438,78 @@
       }
     },
     {
+      "id": "quick_bank",
+      "label": "Quick Bank",
+      "help": "Passing a Koopa Bank. Original: the Koopa stops you and asks. On: you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_bank": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_bank": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_bank": "\"Original\""
+      }
+    },
+    {
+      "id": "quick_shop",
+      "label": "Quick Shop",
+      "help": "Reaching Toad's or Baby Bowser's shop. Original: you are greeted, and asked if you want to go in. On: its items show right away, and you walk past when you have no room, too few coins or it is the last turn. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_shop": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_shop": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_shop": "\"Original\""
+      }
+    },
+    {
+      "id": "quick_boo",
+      "label": "Quick Boo",
+      "help": "Reaching Boo. Original: as on the console. On: Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is still told how to chase Boo away. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_boo": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_boo": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_boo": "\"Original\""
+      }
+    },
+    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",

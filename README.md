@@ -133,8 +133,8 @@ Characters that other people made can be added by hand, as skins picked with Z
 ([docs/character_mods.md](docs/character_mods.md)); none comes with this program. An online match has the game's own
 characters.
 
-On, it also shows its other options below it, each Original until you turn it on: **Startup Logos**, **Mode Rules** and
-**Board Introduction**. An online match goes by its host's.
+On, it also shows its other options below it, each Original until you turn it on: **Startup Logos**, **Mode Rules**,
+**Board Introduction**, **Quick Bank**, **Quick Shop** and **Quick Boo**. An online match goes by its host's.
 
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and

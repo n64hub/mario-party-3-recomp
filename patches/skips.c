@@ -1,19 +1,61 @@
 // The skips that are the game's own work (src/game/skips.cpp has the options, us.toml the hooks).
 //
 // - Board Introduction: a Battle Royal board starts with the first star's place, then its first turn (MBOvlCallInit).
+// - Quick Bank: passing a bank pays the 5 coins as the player walks on, and a box shows for a moment what the bank then
+//   holds. A Koopa Kard still asks, and landing on a bank is as ever.
+// - Quick Shop: no stop at all when nothing can be bought (the last turn, no room, fewer than 5 coins), and otherwise
+//   straight to the items. Leaving those leaves the shop. A computer player still answers the question in its box, which
+//   is where it decides.
+// - Quick Boo: what Boo says besides the two questions is left out. The box that tells a player being robbed how to
+//   chase Boo away stays.
 //
-// None of it changes how fast the game runs. In an online match every copy goes by the host's options.
+// The six Battle Royal boards have their own copies of the three events, with the same messages. None of it changes how
+// fast the game runs. In an online match every copy goes by the host's options.
 
 #include "patches.h"
 #include "overlays/ovl_80_shared_board/105D50.h"
 #include "overlays/ovl_80_shared_board/10C230.h"
+#include "overlays/ovl_80_shared_board/F5E80.h"
+#include "overlays/ovl_80_shared_board/106A50.h"
+#include "overlays/ovl_80_shared_board/F5070.h"
 
 u32 mp3_skips_on(void); // a bit for each of these
 #define SKIP_BOARD_INTRO 1
+#define QUICK_BANK 2
+#define QUICK_SHOP 4
+#define QUICK_BOO 8
 
+#define BANK_COINS 5
+#define COINS_LOST_SOUND 0x10A
+#define BANK_TOTAL_FRAMES 45
+#define SHOP_CHEAPEST 5
+#define WINDOW_LEFT_OUT -2
+
+// The messages. Toad's shop and Baby Bowser's have theirs at the same places of two groups.
+#define SHOP_TOAD 0x3B00
+#define SHOP_BABY_BOWSER 0x3D00
+#define SHOP_ENTER 0
+#define SHOP_GOODBYE 4
+#define BOO_FIRST 0x6200
+#define BOO_NO_COINS 0x6201
+#define BOO_FROM_WHOM 0x6204
+#define BOO_COINS_FROM_LAST 0x620D
+#define BOO_RESULT_FIRST 0x6210
+#define BOO_RESULT_LAST 0x6214
+
+// The game's text codes.
+#define TEXT_CLEAR "\x0B"
+#define TEXT_YELLOW "\x07\x0F"
+#define TEXT_PLAIN "\x16\x19"
+
+extern s16 mbDlgWinId;
 extern s16 D_800D6A48_main;
+s32 func_800DCD9C_shared_board(s32);
 void MBSaveInit_0010C9A4(void);
 void func_800ECF9C_shared_board(s32);
+
+NETPLAY_STATE static u8 shop_asked;
+NETPLAY_STATE static u8 bank_text[32];
 
 // The players in a random order, each with the 10 coins the introduction's dice give.
 static void random_order(void) {
@@ -62,4 +104,102 @@ RECOMP_PATCH void MBOvlCallInit(void) {
     func_800ECF9C_shared_board(GwSystem.message_speed);
     _ClearFlag(0xC);
     D_800D6A48_main = 0;
+}
+
+static u8* text_put(u8* to, const char* text) {
+    while (*text != 0) {
+        *to++ = *text++;
+    }
+    *to = 0;
+    return to;
+}
+
+// A box with what the bank holds, for a moment, as the player walks on.
+static void bank_total_process(void) {
+    s16 window = func_80061188_main(-1, 104, 68, 112, 30, 0);
+
+    func_8005B43C_main(window, (s32)bank_text, -1, -1);
+    func_80061388_main(window);
+    HuPrcSleep(BANK_TOTAL_FRAMES);
+    func_80061A5C_main(window, 0);
+    func_8005F364_main(window);
+    omDelPrcObj(NULL);
+}
+
+static void bank_total_show(void) {
+    u8* to = text_put(bank_text, TEXT_CLEAR "Bank  " TEXT_YELLOW);
+    char digits[6];
+    s32 total = GwSystem.bank_coins;
+    s32 at = sizeof(digits) - 1;
+
+    digits[at] = 0;
+    do {
+        digits[--at] = '0' + total % 10;
+        total /= 10;
+    } while (total > 0 && at > 0);
+    text_put(text_put(to, &digits[at]), TEXT_PLAIN);
+    omAddPrcObj(bank_total_process, 0x4001, 0x800, 0);
+}
+
+// Whether the bank just passed is paid without its event.
+s32 quick_bank(void) {
+    s32 player = GwSystem.current_player_index;
+    s32 coins;
+
+    if (!(mp3_skips_on() & QUICK_BANK) || func_800DCD9C_shared_board(player) <= 0 ||
+        MBItemFind(player, ITEM_KOOPA_KARD) != -1) {
+        return FALSE;
+    }
+    coins = GwPlayer[player].coin < BANK_COINS ? GwPlayer[player].coin : BANK_COINS;
+    if (coins > 0) {
+        GwSystem.bank_coins += coins;
+        MBCoinChangeCreate(player, -coins);
+        // All at once: counted off one by one as the player walks on, they were still there to buy a star with on the
+        // space after the bank.
+        MBPlayerCoinAdd(player, -coins);
+        HuAudFXPlay(COINS_LOST_SOUND);
+        bank_total_show();
+    }
+    return TRUE;
+}
+
+// Whether the shop just reached is walked past. One called with a Cellular Shopper is not: it says why it sells nothing.
+s32 quick_shop(void) {
+    s32 player = GwSystem.current_player_index;
+
+    shop_asked = FALSE;
+    return (mp3_skips_on() & QUICK_SHOP) && GwSystem.forceShopHost == 0 &&
+           (GwSystem.current_turn == GwSystem.total_turns || MBItemFindEmpty(player) == -1 ||
+            GwPlayer[player].coin < SHOP_CHEAPEST);
+}
+
+// Whether a message's box is left out. The functions for the box last opened then have none to act on.
+s32 quick_message(s32 message) {
+    u32 skips = mp3_skips_on();
+    s32 group = message & 0xFF00;
+    s32 out = FALSE;
+
+    if ((u32)message >= 0x10000) {
+        return FALSE; // words by address
+    }
+    if ((skips & QUICK_SHOP) && (group == SHOP_TOAD || group == SHOP_BABY_BOWSER)) {
+        s32 com = GwPlayer[GwSystem.current_player_index].stat & 1;
+
+        out = (message & 0xFF) == SHOP_GOODBYE || ((message & 0xFF) == SHOP_ENTER && !com);
+    } else if ((skips & QUICK_BOO) && group == BOO_FIRST) {
+        out = (message >= BOO_NO_COINS && message <= BOO_COINS_FROM_LAST && message != BOO_FROM_WHOM) ||
+              (message >= BOO_RESULT_FIRST && message <= BOO_RESULT_LAST);
+    }
+    if (out) {
+        mbDlgWinId = WINDOW_LEFT_OUT;
+    }
+    return out;
+}
+
+// The answer to the one question left out, a shop's: in, and after its items, out.
+s32 quick_answer(void) {
+    s32 answer = shop_asked ? 1 : 0;
+
+    shop_asked = TRUE;
+    return answer;
 }

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 
 #include "rom_files.h"
@@ -110,4 +111,38 @@ std::vector<uint8_t> mp3::read_text(std::span<const uint8_t> rom, uint32_t strin
     auto word = [&](size_t at) { return Reader{rom, at}.word(); };
     if (group >= word(strings)) return {};
     return unpack(rom, strings + size_t(word(strings + 4 + 4 * size_t(group))));
+}
+
+// A group is a count, its strings' places, and the strings: a length (the letters with the 0 that ends them, and one more),
+// the letters, and zeros to an even size.
+std::vector<uint8_t> mp3::change_text(std::span<const uint8_t> group,
+        const std::function<std::optional<std::vector<uint8_t>>(uint32_t, const std::vector<uint8_t>&)>& change) {
+    auto word = [&](size_t at) { return Reader{group, at}.word(); };
+    if (group.size() < 4) return {};
+    const uint32_t count = word(0);
+    if (count > (group.size() - 4) / 4) return {};
+    std::vector<uint8_t> places, body;
+    bool changed = false;
+    auto put = [](std::vector<uint8_t>& to, uint32_t v, int bytes) {
+        while (bytes-- > 0) to.push_back(uint8_t(v >> (8 * bytes)));
+    };
+    put(places, count, 4);
+    for (uint32_t i = 0; i < count; i++) {
+        size_t from = word(4 + 4 * size_t(i)), to = i + 1 < count ? word(8 + 4 * size_t(i)) : group.size();
+        if (from + 2 > to || to > group.size()) return {};
+        put(places, 4 + 4 * count + uint32_t(body.size()), 4);
+        std::vector<uint8_t> text(group.begin() + from + 2, std::find(group.begin() + from + 2, group.begin() + to, 0));
+        if (std::optional<std::vector<uint8_t>> now = change(i, text)) {
+            changed = true;
+            put(body, uint32_t(now->size()) + 2, 2);
+            body.insert(body.end(), now->begin(), now->end());
+            body.push_back(0);
+        } else {
+            body.insert(body.end(), group.begin() + from, group.begin() + to);
+        }
+        while (body.size() % 2) body.push_back(0);
+    }
+    if (!changed) return {};
+    places.insert(places.end(), body.begin(), body.end());
+    return places;
 }
