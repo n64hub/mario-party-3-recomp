@@ -1,6 +1,8 @@
-// Party Extras, on the General tab and Off by default: one switch over what this program adds to the party. Off, the
-// game plays as it does without any of it. What it covers asks on(): more characters (src/game/extra_characters.cpp and
-// character_mods.cpp), from the game's next start. The page has no folder to install any to, so it has no switch either.
+// New Characters, Off by default: whether a party's character select shows the characters this program adds
+// (src/game/extra_characters.cpp and character_mods.cpp). Z changes it there, in the bar that Start opens
+// (patches/select_bar.c), and it is kept with the General tab's options, hidden there: its name is that of the Party
+// Extras switch it once was, so that who had that On has them shown. The page has no folder to install any to and no new
+// characters, so it has not the choice either.
 #include "party_extras.h"
 
 namespace {
@@ -12,16 +14,12 @@ void mp3_party_extras::add(recomp::config::Config& general) {
 #ifdef __EMSCRIPTEN__
     (void)general;
 #else
-    general.add_enum_option(option, "Party Extras",
-                            "What this program adds to the party, in one switch.<br/>"
-                            "<b>On:</b> more characters to pick for a party, from the game's next start, each marked "
-                            "Experimental there until it is well tested. An online match has the game's own characters. "
-                            "<b>Off:</b> the party as on the console.",
+    general.add_enum_option(option, "New Characters", "",
                             std::vector<recomp::config::ConfigOptionEnumOption>{
                                 {PartyExtras::Off, "Off", "Off"},
                                 {PartyExtras::On, "On", "On"},
                             },
-                            PartyExtras::Off);
+                            PartyExtras::Off, true);
 #endif
 }
 
@@ -31,5 +29,15 @@ bool mp3_party_extras::on() {
 #else
     auto value = recompui::config::get_general_config().get_option_value(option);
     return static_cast<PartyExtras>(std::get<uint32_t>(value)) == PartyExtras::On;
+#endif
+}
+
+void mp3_party_extras::set(bool on) {
+#ifdef __EMSCRIPTEN__
+    (void)on;
+#else
+    recomp::config::Config& general = recompui::config::get_general_config();
+    general.set_option_value(option, static_cast<uint32_t>(on ? PartyExtras::On : PartyExtras::Off));
+    general.save_config();
 #endif
 }

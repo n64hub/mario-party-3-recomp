@@ -4,17 +4,20 @@
 // What there is to choose for the character under a cursor shows around its portrait, for each cursor by itself:
 // - with outfits, the game's own yellow arrows beside it, with L and R in them, and the name of the one it wears under
 //   it. R gives it the next one and L the one before. Only a party's select has them, and not while the whole party wears
-//   an outfit (patches/board_outfits.c).
+//   an outfit.
 // - with colours or skins, the Z button in its upper left corner. Z gives it the next one, and its two portraits change.
 //   Not while the whole party wears an outfit either. The extra characters' squares (patches/extra_squares.c) that can be
 //   more than one of them do the same, outfit or not.
 // - with an extra character that isn't well tested yet, "Experimental" under it, where another has its outfit's name.
 // The guide's window has the game's own words, and for a skin or an extra character its name and who it is. A character
-// another player has already taken stays as it was taken, but for the party's outfit: Start reads all the game's portraits
-// again, in what they wear now.
+// another player has already taken stays as it was taken, but for the party's outfit: another one has all the game's
+// portraits read again, in what they wear now.
+//
+// Start opens and closes the bar over the panel (patches/select_bar.c). L, R and Z are its while it is open: the arrows
+// and the Z button around the portraits go, and the stick, A and B are the cursor's as ever.
 //
 // - skins_select_start: the screen opens, with every character without a skin.
-// - skins_buttons: a cursor's pressed buttons, each frame it takes them.
+// - skins_buttons: a cursor's pressed buttons, each frame it takes them. What the game goes on with.
 // - skins_hide: the screen closes.
 // - skins_close: the screen's sprites are gone.
 
@@ -31,12 +34,18 @@ s32 mp3_extra_name(s32 square, char* name, char* description);
 s32 mp3_extra_step(s32 square);
 
 #undef A_BUTTON
+#undef START_BUTTON
 #define A_BUTTON 0x8000
 #define L_BUTTON 0x0020
 #define R_BUTTON 0x0010
 #define Z_BUTTON 0x2000
 #define START_BUTTON 0x1000
+#define UP 0x0800
+#define B_PRESSED 0x4000
 #define UNDER_CURSOR 0x10
+#define SOUND_MOVE 1
+#define SOUND_PRESS 2
+#define SOUND_NO 4
 #define HIDDEN 0x8000
 #define PICTURE 0x140012 // the game's file that a label (mp3_label) is read in place of
 
@@ -93,7 +102,7 @@ typedef struct {
 } Label;
 
 static s8 shown[4]; // the tile each pad's labels are at, -1 for none
-static u8 stale[4]; // they are to show again, as the party's outfit is another
+static u8 stale[4]; // they are to show again, as the bar opened or closed or the party's outfit is another
 static Label labels[4][LABELS_EACH];
 static u8 label_chr[4]; // the character they are for, or the extra one's square
 static u8 experimental[4]; // it is an extra one that the label says that of
@@ -331,11 +340,11 @@ static void labels_show(SkinCursor* cursor, s32 pad) {
         label_chr[pad] = at - TILES;
         experimental[pad] = mp3_label(EXPERIMENTAL, label_chr[pad]) > 0;
         mp3_label(-1, 0);
-        colors = mp3_extra_name(at - TILES, 0, 0) - 1;
+        colors = bar_open() ? 0 : mp3_extra_name(at - TILES, 0, 0) - 1;
     } else {
         label_chr[pad] = D_80119C68_msetup[at];
-        colors = board_outfits_worn() ? 0 : mp3_looks(label_chr[pad], 1);
-        outfits = squares_party() && !board_outfits_worn() ? mp3_looks(label_chr[pad], 0) : 0;
+        colors = bar_open() || bar_worn() ? 0 : mp3_looks(label_chr[pad], 1);
+        outfits = squares_party() && !bar_open() && !bar_worn() ? mp3_looks(label_chr[pad], 0) : 0;
     }
     for (kind = 0; kind < LABELS_EACH; kind++) {
         Label* label = &labels[pad][kind];
@@ -407,37 +416,68 @@ static void portraits_change(SkinTile* tile, s32 at) {
     picture_change(tile->group, tile->portrait_dim, &portraits[at][1], D_80119C70_msetup[at]);
 }
 
-void skins_buttons(SkinCursor* cursor, u32 buttons) {
-    s32 pad = cursor->pad;
-    s32 at = cursor->cursor;
-    SkinTile* tile;
+static void labels_stale(void) {
     s32 i;
 
-    if (pad < 0 || pad >= 4 || at < 0 || at >= squares_count()) {
+    for (i = 0; i < 4; i++) {
+        stale[i] = 1;
+    }
+}
+
+// Start, and L, R and Z while the bar is open.
+static void bar_buttons(SkinCursor* cursor, u32 buttons) {
+    s32 i;
+
+    if ((buttons & START_BUTTON) && bar_press()) {
+        HuAudFXPlay(SOUND_PRESS);
+        labels_stale();
         return;
     }
-    tile = &cursor->tiles[at];
-    if (buttons & A_BUTTON) {
-        labels_hide(tile->group, pad, cursor->places);
-        shown[pad] = -1;
+    if (!bar_open()) {
         return;
     }
-    if ((buttons & START_BUTTON) && board_outfits_press()) {
-        for (i = 0; i < 4; i++) {
-            stale[i] = 1;
-        }
+    if ((buttons & (L_BUTTON | R_BUTTON)) && bar_outfit((buttons & L_BUTTON) ? -1 : 1)) {
+        HuAudFXPlay(SOUND_MOVE);
+        labels_stale();
         for (i = 0; i < TILES; i++) {
             portraits_change(&cursor->tiles[i], i);
         }
     }
-    if (tile->taken == 0 || tile->taken == UNDER_CURSOR) {
-        if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_party() && !board_outfits_worn() &&
+    if (buttons & Z_BUTTON) {
+        HuAudFXPlay(bar_characters() ? SOUND_PRESS : SOUND_NO);
+    }
+}
+
+u32 skins_buttons(SkinCursor* cursor, u32 buttons) {
+    s32 pad = cursor->pad;
+    s32 at = cursor->cursor;
+    SkinTile* tile;
+    s32 bar;
+
+    if (pad < 0 || pad >= 4 || at < 0 || at >= TILES + EXTRAS_MAX) {
+        return buttons;
+    }
+    tile = &cursor->tiles[at];
+    if ((buttons & A_BUTTON) && !squares_closed(at)) {
+        labels_hide(tile->group, pad, cursor->places);
+        shown[pad] = -1;
+        return buttons;
+    }
+    bar = bar_open();
+    bar_buttons(cursor, buttons);
+    if (squares_closed(at)) { // the new characters are off now: up to the game's
+        labels_hide(tile->group, pad, cursor->places);
+        shown[pad] = -1;
+        return UP | (buttons & B_PRESSED);
+    }
+    if (!bar && !bar_open() && (tile->taken == 0 || tile->taken == UNDER_CURSOR)) {
+        if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_party() && !bar_worn() &&
             mp3_outfit_step(D_80119C68_msetup[at], (buttons & L_BUTTON) ? -1 : 1)) {
             shown[pad] = at;
             labels_show(cursor, pad);
         }
         if ((buttons & Z_BUTTON) && (at >= TILES ? mp3_extra_step(at - TILES)
-                                                 : !board_outfits_worn() && mp3_color_step(D_80119C68_msetup[at]))) {
+                                                 : !bar_worn() && mp3_color_step(D_80119C68_msetup[at]))) {
             if (at >= TILES) {
                 squares_look(at - TILES);
             } else {
@@ -458,8 +498,9 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
         shown[pad] = at;
         labels_show(cursor, pad);
         if (at < TILES && cursor->player != pad && !mp3_skin_name(D_80119C68_msetup[at], 0, 0)) {
-            return; // a computer player's: the game tells of the character itself
+            return buttons; // a computer player's: the game tells of the character itself
         }
         tell(at);
     }
+    return buttons;
 }
