@@ -25,7 +25,7 @@ namespace {
         // Spelling: a song's name in Toad's Music Box, and what Bowser says of himself.
         {76, 32, "Diappointment", "Disappointment"},
         {91, 31, "stongest", "strongest"},
-        // Places in Peach's Castle and the Free-Play Room whose names were in quotation marks, unlike the other places'.
+        // Places in Peach's Castle and the Mini-Game Room whose names were in quotation marks, unlike the other places'.
         {78, 3, "\\Exit to Castle Grounds\\", "Exit to Castle Grounds"},
         {78, 18, "\\Data Room Exit\\", "Data Room Exit"},
         {87, 2, "\\Free=Play Information\\", "Free=Play Information"},
