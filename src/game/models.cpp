@@ -93,6 +93,7 @@ namespace {
         if (wide < 8) return c;
         float hue = high == r ? (g - b) / wide : high == g ? 2 + (b - r) / wide : 4 + (r - g) / wide;
         hue = hue * 60 + (hue < 0 ? 360 : 0);
+        if (hue < float(d.last) - 360) hue += 360; // red is on both sides of 0
         if (hue < float(d.first) || hue > float(d.last)) return c;
         // A little of what it was off the middle stays, so its shades do too.
         float to = float(d.to) + (hue - float(d.first + d.last) / 2) * 0.25f;
@@ -621,6 +622,17 @@ std::vector<uint8_t> mp3::dyed(View model, const Dye& dye) {
     }
     for (Chunk c : chunks(model, "COL1")) {
         for (size_t at = c.at + 2; at + 4 <= c.at + c.size; at += 4) change(at);
+    }
+    // The game keeps the textures and palettes of all its models in one table by their names, and a second model with a
+    // name that is there gets the first one's: the Toad who gives the Star was as yellow as the yellow one who played, or
+    // the other way about. So the dyed ones' names are their own: another first letter for each colour.
+    for (Chunk strings : chunks(model, "STRG")) {
+        for (const char* kind : {"BMP1", "PAL1"}) {
+            for (Chunk c : chunks(model, kind)) {
+                const auto [at, length] = letters_of(model.subspan(strings.at, strings.size), get16(model, c.at));
+                if (length > 0) out[strings.at + at] = uint8_t('A' + dye.to / 10 % 26);
+            }
+        }
     }
     return out;
 }
