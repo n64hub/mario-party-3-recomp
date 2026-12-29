@@ -74,6 +74,8 @@ namespace {
         float size = 1; // times its own, for one much bigger than the players
         // Whether its model's own movement is it standing, as a player's is, and not one of a scene it was made for.
         bool stands = true;
+        // Whether it is well tested in the whole game. Until then the character select says it is experimental.
+        bool tested = false;
     };
     constexpr Place NONE = {0, 0};
     // Toad's face with open and shut eyes, and as he talks.
@@ -497,6 +499,10 @@ const char* mp3_extra::name(int extra) {
 
 const char* mp3_extra::description(int extra) {
     return CHARACTER[extra].description;
+}
+
+bool mp3_extra::experimental(int extra) {
+    return !CHARACTER[extra].tested;
 }
 
 mp3_extra::Body mp3_extra::body(Rom rom, int extra) {

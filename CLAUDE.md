@@ -141,6 +141,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   one of the eight that nobody picked, whose files, names and pictures become its own. So do its voice lines, as the game
   starts each sound effect (`patches/frame_facts.c` asks `mp3_extra::voice`): the bank has four calls of Toad's, one
   laugh of Baby Bowser's and none of Belltop's, who says Game Guy's laugh, so a loss or a hurt is theirs at another pitch.
+  The select says Experimental under each new one until it is well tested (`tested` in its row, set then).
 - **Character mods.** Characters from ROM-patch packs a player installs by hand with `tools/mods/character_pack.py` into
   `character_mods/` beside the saves. `src/game/character_mods.cpp` writes a worn skin's changes into the runtime's ROM
   and main's memory, `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the
@@ -148,9 +149,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   on L and R, and those for the whole party on Start, in `patches/board_outfits.c`'s box over the panel. Not `mods/`,
   the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
   are there in an online match.
-- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules and
-  Board Introduction leave out words and scenes, and none changes how fast the game runs. `us.toml`'s hooks leave out
-  the logos and the rules, and Board Introduction is `patches/skips.c`. An online match goes by its host's (the engine's
-  `options`).
+- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules,
+  Board Introduction, Quick Bank, Quick Shop and Quick Boo leave out words and scenes, and none changes how fast the
+  game runs. `us.toml`'s hooks leave out the logos, the rules and the boards' boxes, and Board Introduction, Quick Bank,
+  Quick Shop and Quick Boo are `patches/skips.c`. An online match goes by its host's (the engine's `options`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.

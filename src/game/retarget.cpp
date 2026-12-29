@@ -261,9 +261,15 @@ namespace {
         return local;
     }
 
+    // A mesh with all its corners at one point is never seen (what an item hangs on in a hand): it stands on nothing.
+    bool seen(const Joint& joint) {
+        return std::any_of(joint.points.begin(), joint.points.end(), [&](const Vec& p) { return p != joint.points[0]; });
+    }
+
     float lowest(const std::vector<Joint>& joints, const Pose& pose) {
         float low = 1e9f;
         for (size_t i = 0; i < joints.size(); i++) {
+            if (!seen(joints[i])) continue;
             const Turn& t = pose.turn[i];
             for (const Vec& p : joints[i].points) {
                 low = std::min(low, p[0] * t.m[0][1] + p[1] * t.m[1][1] + p[2] * t.m[2][1] + pose.at[i][1]);

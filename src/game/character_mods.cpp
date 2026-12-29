@@ -688,16 +688,20 @@ extern "C" void mp3_color_step(uint8_t* rdram, recomp_context* ctx) {
 // s32 mp3_label(s32 kind, s32 chr): the next picture the game reads is one of the character select's labels, until this is
 // told -1. 0 is the arrow with L, 1 with R, 2 the Z button, 3 the character's outfit, 4 only that outfit's name. From 5 on
 // the pieces of the box for the party's outfit, in the order of patches/board_outfits.c; its name's picture is as wide for
-// each of them. Gives how wide it is in its own pixels, 0 when there is none.
+// each of them. After those the word for an extra character that is experimental, `chr` its square. Gives how wide it is in
+// its own pixels, 0 when there is none.
 extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     static std::map<std::string, std::pair<uint32_t, int>> labels; // place and width
     const int kind = int(ctx->r4), chr = int(ctx->r5) & 7;
     label_place = 0;
     ctx->r2 = 0;
-    enum { ARROW_L, ARROW_R, Z, OUTFIT, OUTFIT_NAME, LEFT, MIDDLE, RIGHT, START, TITLE, BACK, ON, PARTY_NAME, KINDS };
+    enum { ARROW_L, ARROW_R, Z, OUTFIT, OUTFIT_NAME, LEFT, MIDDLE, RIGHT, START, TITLE, BACK, ON, PARTY_NAME,
+        EXPERIMENTAL, KINDS };
     const bool own = kind == OUTFIT || kind == OUTFIT_NAME;
-    if (kind < 0 || kind >= KINDS || (own && outfits(chr) <= 0) || (kind >= LEFT && party_outfits() <= 0)) return;
+    if (kind < 0 || kind >= KINDS || (own && outfits(chr) <= 0)) return;
+    if (kind >= LEFT && kind <= PARTY_NAME && party_outfits() <= 0) return;
+    if (kind == EXPERIMENTAL && (extra_at(chr) < 0 || !mp3_extra::experimental(extra_at(chr)))) return;
     std::string name = own ? looks.outfit_name(chr, looks.outfit(chr)) : "", key = std::to_string(kind);
     std::vector<std::string> names;
     if (kind == PARTY_NAME) {
@@ -717,6 +721,7 @@ extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
             case MIDDLE: l = mp3::frame_label(rom, mp3::Part::Middle); break;
             case RIGHT: l = mp3::frame_label(rom, mp3::Part::Right); break;
             case TITLE: l = mp3::words_label(rom, "Board Outfits:", ""); break;
+            case EXPERIMENTAL: l = mp3::words_label(rom, "", "Experimental"); break;
             default: l = mp3::words_label(rom, kind == OUTFIT ? "Outfit: " : "", name, names); break;
         }
         if (!l.file.empty()) it->second = {add_piece(std::move(l.file)), l.width};

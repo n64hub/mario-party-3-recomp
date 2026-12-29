@@ -344,7 +344,7 @@
     {
       "id": "party_extras",
       "label": "Party Extras",
-      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, and the skips below can be turned on. An online match has the game's own characters, and its host's skips. Off: the party as on the console.",
+      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, each marked Experimental there until it is well tested, and the skips below can be turned on. An online match has the game's own characters, and its host's skips. Off: the party as on the console.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -435,6 +435,78 @@
       ],
       "defaults": {
         "board_intro": "\"Original\""
+      }
+    },
+    {
+      "id": "quick_bank",
+      "label": "Quick Bank",
+      "help": "Passing a Koopa Bank. Original: the Koopa stops you and asks. On: you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_bank": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_bank": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_bank": "\"Original\""
+      }
+    },
+    {
+      "id": "quick_shop",
+      "label": "Quick Shop",
+      "help": "Reaching Toad's or Baby Bowser's shop. Original: you are greeted, and asked if you want to go in. On: its items show right away, and you walk past when you have no room, too few coins or it is the last turn. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_shop": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_shop": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_shop": "\"Original\""
+      }
+    },
+    {
+      "id": "quick_boo",
+      "label": "Quick Boo",
+      "help": "Reaching Boo. Original: as on the console. On: Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is still told how to chase Boo away. It counts while Party Extras is On.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_boo": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_boo": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_boo": "\"Original\""
       }
     },
     {
