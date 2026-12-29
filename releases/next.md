@@ -1,0 +1,1 @@
+- **Quick Game Guy, an option** ([mario-party-trinity-recomp#488](https://github.com/n64hub/mario-party-trinity-recomp/issues/488)): Game Guy can say one line in place of his speeches, on his space or for a Lucky Charm, and welcome you to his minigame with its name. It is on the General tab, marked Experimental. Made by nreezs.
