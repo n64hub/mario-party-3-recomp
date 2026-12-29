@@ -839,16 +839,20 @@ extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
     save_worn();
 }
 
-// void mp3_sign_names(char (*names)[16]): the signs' names of the extra characters, written there and pointed to from the
-// game's table, in capitals. The game's have a space on both sides; one too long for the screen with them has none.
+// void mp3_sign_names(char (*names)[16], s32 type): the signs' names of the extra characters, written there and pointed to
+// from the game's table, in capitals. The game's have a space on both sides; one too long for the screen with them has none.
+// A sign of two, three or four winners has room for WALUIGI beside another name: there it is BABY B, as on MP1's and MP2's.
 extern "C" void mp3_sign_names(uint8_t* rdram, recomp_context* ctx) {
     undo(rdram, sign_original);
     if (!active) return;
     Records changes;
+    const int type = int(ctx->r5);
+    const bool many = type == 0x1E || type == 0x22 || type == 0x23;
     for (int c = 0; c < 8; c++) {
         if (extra_of[c] < 0) continue;
         std::string name = mp3_extra::name(extra_of[c]);
         for (char& l : name) l = char(std::toupper(static_cast<unsigned char>(l)));
+        if (many && name.size() > 8) name.resize(name.find(' ') + 2);
         if (name.size() < 10) name = " " + name + " ";
         const gpr at = ctx->r4 + 16 * c;
         put_text(rdram, at, name, 16);
@@ -857,6 +861,25 @@ extern "C" void mp3_sign_names(uint8_t* rdram, recomp_context* ctx) {
             std::vector<uint8_t>{uint8_t(v >> 24), uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)});
     }
     write_records(rdram, changes, &sign_original);
+}
+
+// s32 mp3_wide_text(const char* text, char* named): whether a text in wide letters (Shift JIS, two bytes each) begins with
+// the name of a character an extra one plays as, and the text (64 bytes) with the extra one's.
+extern "C" void mp3_wide_text(uint8_t* rdram, recomp_context* ctx) {
+    const gpr from = ctx->r4;
+    ctx->r2 = 0;
+    if (!active || extra_of == NO_EXTRAS) return;
+    std::string text;
+    while (text.size() < 63 && MEM_BU(int(text.size()), from)) text += char(MEM_BU(int(text.size()), from));
+    const std::string named = mp3_extra::with_wide_name(text, extra_of);
+    if (named.empty()) return;
+    put_text(rdram, ctx->r5, named, 64);
+    ctx->r2 = 1;
+}
+
+// us.toml's hook where a party's winner is counted: whether character chr is an extra one's place.
+extern "C" int mp3_extra_in_place(int chr) {
+    return chr >= 0 && chr < 8 && mp3_character_mods::extras()[chr] >= 0;
 }
 
 // us.toml's hooks where the mode select reads a saved party: the extra characters it was started with.

@@ -166,6 +166,10 @@ set(RT64_PAIR_SCENES_BY_ID ON)
 # the engine's gfx_tasks.c joins a frame's 3D tasks into one and sets the near plane's clipping at each joint as the
 # next task's microcode has it, the same in every build only when RT64 reads Rej the same in every build.
 set(RT64_REJ_WITHOUT_NEAR_CLIP ON)
+# A picture is dropped only for a newer one that is drawn already, as Mario Party 2's build has it
+# (RT64_DROP_FOR_DRAWN_PRESENTS): without it, while the drawing ran behind the game on a busy PC, every picture was
+# dropped for the next one queued, and one stood on the screen as the game went on, for 25 s in Trinity's Tipsy Tourney.
+set(RT64_DROP_FOR_DRAWN_PRESENTS ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
