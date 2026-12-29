@@ -7,7 +7,9 @@
   "leaves it, then again through the board's opening (the turn order, the first star) onto that map's first board,",
   "Chilly Waters, where A rolls the dice for player 1 and the computer plays the other three. Which screen is up is the",
   "overlay omOvlGotoEx last went to, omovl (0x800CE200): the file select 0x79, the mode select 0x77, the setup 0x78,",
-  "then boardcall 0x47 for a moment, the board's opening 0x53, and the boards 0x48 (Chilly Waters) to 0x4E. On a busy",
+  "then boardcall 0x47 and the board (0x48, Chilly Waters, to 0x4E) for a moment each, the board's opening 0x53, and the",
+  "board again. So the wait for the board comes after one for the opening: without it, it ends at that first moment,",
+  "and the need after it fails when the opening has begun by then. On a busy",
   "host the setup takes up to 50 s and the opening over 60, so each has a pressUntil and a need of its own. The mode",
   "select's glove is a word of its own at 0x8010F730, 0 until the greeting ends, then the glove's x: 0xAC on the middle",
   "star, 0x90 on the Battle Royale star. The stick moves it only while the hub shows what it points at, as it does once",
@@ -126,12 +128,12 @@
    32,
    150,
    1000,
-   "n64r(0x800CE200) !== 0x78",
+   "n64r(0x800CE200) === 0x53",
    90000
   ],
   [
    "need",
-   "(o => o === 0x47 || o === 0x53 || (o >= 0x48 && o <= 0x4E))(n64r(0x800CE200))"
+   "n64r(0x800CE200) === 0x53"
   ],
   [
    "pressUntil",
