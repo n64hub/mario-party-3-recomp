@@ -5,11 +5,13 @@
 // - with outfits, the game's own yellow arrows beside it, with L and R in them, and the name of the one it wears under
 //   it. R gives it the next one and L the one before. Only a party's select has them, and not while the whole party wears
 //   an outfit (patches/board_outfits.c).
-// - with colours or skins, the Z button above it. Z gives it the next one, and its two portraits change. The extra
-//   characters' squares (patches/extra_squares.c) that can be more than one of them do the same.
+// - with colours or skins, the Z button in its upper left corner. Z gives it the next one, and its two portraits change.
+//   Not while the whole party wears an outfit either. The extra characters' squares (patches/extra_squares.c) that can be
+//   more than one of them do the same, outfit or not.
 // - with an extra character that isn't well tested yet, "Experimental" under it, where another has its outfit's name.
 // The guide's window has the game's own words, and for a skin or an extra character its name and who it is. A character
-// another player has already taken stays as it was taken.
+// another player has already taken stays as it was taken, but for the party's outfit: Start reads all the game's portraits
+// again, in what they wear now.
 //
 // - skins_select_start: the screen opens, with every character without a skin.
 // - skins_buttons: a cursor's pressed buttons, each frame it takes them.
@@ -47,7 +49,8 @@ s32 mp3_extra_step(s32 square);
 #define OUTFIT_SHORT 4 // the kind of an outfit's name alone, where two would meet
 // EXPERIMENTAL (extra_squares.h) is another kind that goes in OUTFIT's place.
 #define ARROW_AWAY 20 // from the portrait's middle
-#define LABEL_AWAY 21.5f // up or down from it
+#define NAME_AWAY 21.5f // down from it
+#define COLOR_AWAY 12 // left and up from it: in the portrait's corner, clear of the hand and of the row over it
 #define ARROW_SCALE 0.2f
 #define COLOR_SCALE 0.72f
 #define OUTFIT_SCALE 0.75f
@@ -95,7 +98,7 @@ static Label labels[4][LABELS_EACH];
 static u8 label_chr[4]; // the character they are for, or the extra one's square
 static u8 experimental[4]; // it is an extra one that the label says that of
 static s16 portraits[TILES][2]; // the pictures of skins there, -1 for the game's own
-#define REPLACED 24
+#define REPLACED 64 // more than three times what the party's next outfit takes away, all the portraits and its name
 static s16 replaced[REPLACED]; // the last pictures taken away, which a frame may still be drawn with
 static s32 replaced_at;
 static u8 guide_text[160];
@@ -178,10 +181,9 @@ static void label_read(s16 group, s32 pad, s32 at, s32 kind) {
     }
 }
 
-// The labels in a gap between two rows of portraits, the outfits' names of those over it and the buttons of those under
-// it, moved apart where they would meet, and narrower where there is no room for them all.
-static void gap_lay_out(s16 group, Label** gap, s32* members, s32 count) {
-    f32 half[4 * LABELS_EACH];
+// The names under a row of portraits, moved apart where they would meet, and narrower where there is no room for them all.
+static void names_lay_out(s16 group, Label** gap, s32* members, s32 count) {
+    f32 half[4];
     f32 all = LABEL_GAP * (count - 1);
     f32 narrow = 1.0f, edge;
     s32 i, k;
@@ -198,7 +200,7 @@ static void gap_lay_out(s16 group, Label** gap, s32* members, s32 count) {
         members[k] = member;
     }
     for (i = 0; i < count; i++) {
-        half[i] = gap[i]->width * (gap[i]->kind == COLOR ? COLOR_SCALE : OUTFIT_SCALE) / 2;
+        half[i] = gap[i]->width * OUTFIT_SCALE / 2;
         all += 2 * half[i];
     }
     if (all > PANEL_RIGHT - PANEL_LEFT) {
@@ -214,13 +216,11 @@ static void gap_lay_out(s16 group, Label** gap, s32* members, s32 count) {
     }
     edge = PANEL_RIGHT;
     for (i = count - 1; i >= 0; i--) {
-        f32 scale = gap[i]->kind == COLOR ? COLOR_SCALE : OUTFIT_SCALE;
-
         if (gap[i]->x > edge - half[i]) {
             gap[i]->x = edge - half[i];
         }
         edge = gap[i]->x - half[i] - LABEL_GAP * narrow;
-        HuSprScaleSet(group, members[i], scale * narrow, scale);
+        HuSprScaleSet(group, members[i], OUTFIT_SCALE * narrow, OUTFIT_SCALE);
         func_80054904_main(group, members[i], (s16)(gap[i]->x + 0.5f), (s16)gap[i]->y);
     }
 }
@@ -236,16 +236,15 @@ static s32 names_meet(s32 a, s32 b) {
 
 // Every cursor's labels where they go: those of one move for another's.
 static void labels_place(s16 group, s16 (*places)[2]) {
-    Label* gap[4 * LABELS_EACH];
-    s32 members[4 * LABELS_EACH];
-    u8 done[4][LABELS_EACH];
+    Label* row[4];
+    s32 members[4];
+    u8 done[4];
     s32 pad, i, kind, count;
 
     for (pad = 0; pad < 4; pad++) {
         for (kind = 0; kind < LABELS_EACH; kind++) {
             Label* label = &labels[pad][kind];
 
-            done[pad][kind] = !label->on;
             if (!label->on) {
                 if (label->picture >= 0) {
                     HuSprAttrSet(group, label_member(pad, kind), HIDDEN);
@@ -254,18 +253,21 @@ static void labels_place(s16 group, s16 (*places)[2]) {
             }
             label->x = places[shown[pad]][0] - 6;
             label->y = places[shown[pad]][1] + 2;
-            if (kind < COLOR) {
-                label->x += kind == LEFT ? -ARROW_AWAY : ARROW_AWAY;
-                HuSprScaleSet(group, label_member(pad, kind), ARROW_SCALE, ARROW_SCALE);
-                func_80054904_main(group, label_member(pad, kind), (s16)label->x, (s16)label->y);
-                done[pad][kind] = 1;
+            if (kind == OUTFIT) {
+                label->y += NAME_AWAY;
             } else {
-                label->y += kind == COLOR ? -LABEL_AWAY : LABEL_AWAY;
+                f32 scale = kind == COLOR ? COLOR_SCALE : ARROW_SCALE;
+
+                label->x += kind == LEFT ? -ARROW_AWAY : kind == RIGHT ? ARROW_AWAY : -COLOR_AWAY;
+                label->y -= kind == COLOR ? COLOR_AWAY : 0;
+                HuSprScaleSet(group, label_member(pad, kind), scale, scale);
+                func_80054904_main(group, label_member(pad, kind), (s16)label->x, (s16)label->y);
             }
             HuSprAttrReset(group, label_member(pad, kind), HIDDEN);
         }
     }
     for (pad = 0; pad < 4; pad++) {
+        done[pad] = !labels[pad][OUTFIT].on;
         kind = experimental[pad] ? EXPERIMENTAL : OUTFIT;
         for (i = 0; i < 4; i++) {
             if (!experimental[pad] && names_meet(pad, i)) {
@@ -276,26 +278,21 @@ static void labels_place(s16 group, s16 (*places)[2]) {
             label_read(group, pad, OUTFIT, kind);
         }
     }
-    for (i = 0; i < 4 * LABELS_EACH; i++) {
-        Label* first = &labels[i / LABELS_EACH][i % LABELS_EACH];
-
-        if (done[i / LABELS_EACH][i % LABELS_EACH]) {
-            continue;
-        }
+    for (i = 0; i < 4; i++) {
         count = 0;
-        for (pad = 0; pad < 4; pad++) {
-            for (kind = COLOR; kind < LABELS_EACH; kind++) {
-                Label* label = &labels[pad][kind];
-                f32 y = label->y - first->y;
+        for (pad = i; !done[i] && pad < 4; pad++) {
+            Label* label = &labels[pad][OUTFIT];
 
-                if (!done[pad][kind] && y > -4.0f && y < 4.0f) {
-                    done[pad][kind] = 1;
-                    gap[count] = label;
-                    members[count++] = label_member(pad, kind);
-                }
+            if (!done[pad] && label->y == labels[i][OUTFIT].y) {
+                row[count] = label;
+                members[count++] = label_member(pad, OUTFIT);
+                done[pad] = pad != i;
             }
         }
-        gap_lay_out(group, gap, members, count);
+        if (count > 0) {
+            done[i] = 1;
+            names_lay_out(group, row, members, count);
+        }
     }
 }
 
@@ -337,7 +334,7 @@ static void labels_show(SkinCursor* cursor, s32 pad) {
         colors = mp3_extra_name(at - TILES, 0, 0) - 1;
     } else {
         label_chr[pad] = D_80119C68_msetup[at];
-        colors = mp3_looks(label_chr[pad], 1);
+        colors = board_outfits_worn() ? 0 : mp3_looks(label_chr[pad], 1);
         outfits = squares_party() && !board_outfits_worn() ? mp3_looks(label_chr[pad], 0) : 0;
     }
     for (kind = 0; kind < LABELS_EACH; kind++) {
@@ -429,6 +426,9 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
         for (i = 0; i < 4; i++) {
             stale[i] = 1;
         }
+        for (i = 0; i < TILES; i++) {
+            portraits_change(&cursor->tiles[i], i);
+        }
     }
     if (tile->taken == 0 || tile->taken == UNDER_CURSOR) {
         if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_party() && !board_outfits_worn() &&
@@ -436,7 +436,8 @@ void skins_buttons(SkinCursor* cursor, u32 buttons) {
             shown[pad] = at;
             labels_show(cursor, pad);
         }
-        if ((buttons & Z_BUTTON) && (at >= TILES ? mp3_extra_step(at - TILES) : mp3_color_step(D_80119C68_msetup[at]))) {
+        if ((buttons & Z_BUTTON) && (at >= TILES ? mp3_extra_step(at - TILES)
+                                                 : !board_outfits_worn() && mp3_color_step(D_80119C68_msetup[at]))) {
             if (at >= TILES) {
                 squares_look(at - TILES);
             } else {

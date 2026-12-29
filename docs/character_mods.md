@@ -50,7 +50,7 @@ results 24/8, the battle 28/2, 31/4 and 77/16, at the game's size and colours) a
 
 With Party Extras On (the General tab, Off by default), every folder is read at the game's boot (`mp3_mods_boot`) and
 ready from its second frame (`frame`), and none is worn. On the character select
-(`patches/skins.c`) Z changes the skin of the character under the cursor, and `wear` in `character_mods.cpp` puts
+(`patches/skins.c`) Z, shown in the corner of the portrait, changes the skin of the character under the cursor, and `wear` in `character_mods.cpp` puts
 back the bytes the last ones changed and writes the new ones' `rom.bin`s into the runtime's copy of the ROM and, where
 they fall in main (ROM 0x1060 to 0xA96F0), into memory. The sound bank is read from there as each voice plays, so a voice
 changes at once. Files, text groups and face sheets get places past the ROM's 32 MiB, which DataInfoRead and
