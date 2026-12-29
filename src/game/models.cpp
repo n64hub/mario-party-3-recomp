@@ -93,6 +93,7 @@ namespace {
         if (wide < 8) return c;
         float hue = high == r ? (g - b) / wide : high == g ? 2 + (b - r) / wide : 4 + (r - g) / wide;
         hue = hue * 60 + (hue < 0 ? 360 : 0);
+        if (hue < float(d.last) - 360) hue += 360; // red is on both sides of 0
         if (hue < float(d.first) || hue > float(d.last)) return c;
         // A little of what it was off the middle stays, so its shades do too.
         float to = float(d.to) + (hue - float(d.first + d.last) / 2) * 0.25f;
