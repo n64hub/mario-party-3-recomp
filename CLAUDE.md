@@ -131,14 +131,17 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   playing) the high one's face texture name, which the low model's would not find in it
   (`src/game/character_models.cpp`). A scene keeps the option's value from when it sets its 3D up
   (func_800222B0_main).
-- **Party Extras.** One switch over what this program adds to the party, Off by default (`src/game/party_extras.cpp`):
-  what shapes a party and is added next asks its `on()`; an option that isn't about one party is an ordinary
-  setting. The page in a browser has not the switch.
+- **What shapes a party** is chosen where the party is set up, not on the General tab; an option that isn't about one
+  party is an ordinary setting. The character select has a bar over its panel for what is the whole party's
+  (`patches/select_bar.c`), which Start opens and closes. In it Z turns New Characters on and off, Off by default
+  (`src/game/party_extras.cpp`, a hidden option of the General tab), and Mario Party Trinity adds a line for the
+  party's outfit, changed with L and R.
 - **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
   game has of the character, the game's movements turned to its joints (`retarget.cpp`;
   a model file has one of its own too, which a scene goes back to: a player's is it standing, so one made for a story
   scene, `stands = false`, gets that), and its head and name in the
-  pictures (`pictures.cpp`). Each has a square on a party's character select (`patches/extra_squares.c`) and then plays as
+  pictures (`pictures.cpp`). Each has a square on a party's character select (`patches/extra_squares.c`), in a
+  third row that comes and goes with New Characters, and then plays as
   one of the eight that nobody picked, whose files, names and pictures become its own. So do its voice lines, as the game
   starts each sound effect (`patches/frame_facts.c` asks `mp3_extra::voice`): the bank has four calls of Toad's, one
   laugh of Baby Bowser's and none of Belltop's, who says Game Guy's laugh, so a loss or a hurt is theirs at another pitch.
@@ -147,7 +150,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   `character_mods/` beside the saves. `src/game/character_mods.cpp` writes a worn skin's changes into the runtime's ROM
   and main's memory, `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the
   choice on the character select. Mario Party Trinity offers its outfits there too (`set_looks`): each character's own
-  on L and R, and those for the whole party on Start, in `patches/board_outfits.c`'s box over the panel. Not `mods/`,
+  on L and R, and those for the whole party in the bar. Not `mods/`,
   the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
   are there in an online match.
 - **Skips.** Options of the General tab, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules,

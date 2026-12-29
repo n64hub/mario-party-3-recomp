@@ -21,8 +21,8 @@ python -I tools/mods/character_pack.py --rom path/to/MarioParty3.z64 --pack path
 
 `character_mods` is a folder beside the game's `saves`: `%LOCALAPPDATA%\MarioParty3Recompiled\character_mods` on
 Windows, `~/.config/MarioParty3Recompiled/character_mods` on Linux, or beside the program where there is a
-`portable.txt`. Then turn on Party Extras (General tab) and start the game again. Every character in the folder is there
-to pick: take one out of the folder to be rid of it.
+`portable.txt`. Then start the game again. Every character in the folder is there
+to pick with Z on a party's character select: take one out of the folder to be rid of it.
 
 ## What a pack is
 
@@ -48,7 +48,7 @@ results 24/8, the battle 28/2, 31/4 and 77/16, at the game's size and colours) a
 
 ## How the game reads it
 
-With Party Extras On (the General tab, Off by default), every folder is read at the game's boot (`mp3_mods_boot`) and
+Every folder is read at the game's boot (`mp3_mods_boot`) and
 ready from its second frame (`frame`), and none is worn. On the character select
 (`patches/skins.c`) Z, shown in the corner of the portrait, changes the skin of the character under the cursor, and `wear` in `character_mods.cpp` puts
 back the bytes the last ones changed and writes the new ones' `rom.bin`s into the runtime's copy of the ROM and, where
@@ -57,8 +57,8 @@ changes at once. Files, text groups and face sheets get places past the ROM's 32
 func_80036448_main report as uncompressed, and DecodeData copies from there. A text group that two skins change is put
 together string by string, and a sheet face by face, in the palette places the faces they replace leave free.
 
-The skins worn are kept in `character_skins.txt`, for a saved match, and a new match's select screen clears them. With
-Party Extras Off nothing is read and nothing of the game's changes, from the next start.
+The skins worn are kept in `character_skins.txt`, for a saved match, and a new match's select screen clears them. With no
+folder there, or none worn, nothing of the game's changes.
 
 ## Online
 

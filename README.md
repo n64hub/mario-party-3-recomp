@@ -128,15 +128,15 @@ Six more there leave out words and scenes, each Original until you turn it on: *
 **Board Introduction**, **Quick Bank**, **Quick Shop** and **Quick Boo**. A new one says Experimental beside its name
 until it is well tested. An online match goes by its host's.
 
-**Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, from the next
-start, a party's character select has a third row: Toad, Baby Bowser and Belltop, made from what your own copy of the
-game has of them. Z changes Toad's blue to yellow or to Battle T, and Baby Bowser's green to red or blue (the red Toad
-runs the item shop and shows the way to the Star, so no player is him). Each says Experimental under it there until it
-is well tested in the whole game. An extra character takes the place of one that nobody in the party
-plays, and speaks with its own voice: the few calls and laughs the game has of it (none of Belltop, who has Game Guy's).
-Characters that other people made can be added by hand, as skins picked with Z
-([docs/character_mods.md](docs/character_mods.md)); none comes with this program. An online match has the game's own
-characters.
+A party's character select can have a third row with **new characters**: Toad, Baby Bowser and Belltop, made from what
+your own copy of the game has of them. Press Start there to open the bar at the top, then Z to turn New Characters on
+or off (they are off at first, and your choice is kept), and Start again to close it. With the bar closed, Z changes
+Toad's blue to yellow or to Battle T, and Baby Bowser's green to red or blue (the red Toad runs the item shop and
+shows the way to the Star, so no player is him). Each says Experimental under it there until it is well tested in the
+whole game. An extra character takes the place of one that nobody in the party plays, and speaks with its own voice:
+the few calls and laughs the game has of it (none of Belltop, who has Game Guy's). Characters that other people made
+can be added by hand, as skins picked with Z ([docs/character_mods.md](docs/character_mods.md)); none comes with this
+program. An online match has the game's own characters.
 
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and

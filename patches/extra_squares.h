@@ -9,12 +9,12 @@
 #define EXTRAS_MAX 4
 #define EXTRA_CODE 8 // the extra characters' numbers follow the game's
 // The members of the screen's sprite group: 8 portraits, their 8 dim ones, the arrows of four cursors, the extra ones,
-// the cursors' other labels, and the party's outfit's (patches/board_outfits.c): 48, which us.toml has too.
+// the cursors' other labels, and the bar's twelve (patches/select_bar.c): 52, which us.toml has too.
 #define ARROWS 16
 #define PORTRAITS_EXTRA 24
 #define LABELS 32
 #define BANNER 40
-#define EXPERIMENTAL 13 // mp3_label's kind for an extra character that isn't well tested
+#define EXPERIMENTAL 5 // mp3_label's kind for an extra character that isn't well tested
 
 typedef struct {
     s16 group;
@@ -23,7 +23,14 @@ typedef struct {
     s16 taken; // 0 when free, UNDER_CURSOR under a cursor
 } SkinTile;
 
+// How many there are now: more than TILES while the new characters show.
 s32 squares_count(void);
+// Whether it is a new character's that doesn't show now.
+s32 squares_closed(s32 at);
+// The new characters show, or don't any more. 0 when somebody has picked one.
+s32 squares_turn(void);
+// Each frame.
+void squares_step(void);
 // Whether the select is a party's.
 s32 squares_party(void);
 // The extra square's portraits, as its character is now.
@@ -33,12 +40,16 @@ void picture_change(s16 group, s16 member, s16* mine, s32 file);
 void skins_hide(s16 group);
 void skins_close(void);
 
-// The party's outfit, in a box over the panel.
-s32 board_outfits_make(s16 made);
-s32 board_outfits_worn(void); // whether one is on
-s32 board_outfits_press(void); // 1 when it is another one now
-void board_outfits_step(s32 player);
-void board_outfits_fade(s32 alpha);
-void board_outfits_close(void);
+// The bar over the panel, with what is the whole party's.
+s32 bar_make(s16 made);
+s32 bar_worn(void); // whether the party wears an outfit
+s32 bar_open(void);
+s32 bar_press(void); // opens or closes it; 0 when there is none
+s32 bar_outfit(s32 way); // the next (1) or the one before (-1); 0 when there are none
+s32 bar_characters(void); // the new characters on or off; 0 when that can't be
+void bar_step(s32 player);
+void bar_fade(s32 alpha);
+void bar_close(void);
+f32 eased(f32 t); // 0 to 1, slow at both ends
 
 #endif

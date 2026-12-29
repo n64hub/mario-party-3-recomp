@@ -370,7 +370,7 @@ typedef struct {
 #define START_PITCH 4
 #define START_PLAYER 0x200
 
-// @recomp An extra character (Party Extras) speaks with its own voice and not with that of the one it plays as.
+// @recomp An extra character speaks with its own voice and not with that of the one it plays as.
 extern s32 mp3_extra_voice(s32 id, s32* pitch);
 
 static s32 voice_start(s32 id, StartOptions* options) {
