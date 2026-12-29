@@ -395,6 +395,11 @@ void squares_close(void) {
     made = 0;
     extras = 0;
     loaded = 0;
+    // The setup's later panels (the computers' levels) open through the same function, at the game's own size.
+    panel = -1;
+    panel_grows = 0.0f;
+    panel_wide = 1.0f;
+    panel_down = 0;
     bar_close();
     skins_close();
 }
