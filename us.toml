@@ -1970,3 +1970,37 @@ text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx-
 func = "func_80109F04_msetup"
 before_vram = 0x80109F38
 text = "{ int mp3_mode_rules_skipped(void); if (mp3_mode_rules_skipped()) { ctx->r2 = ctx->r16 + 1; goto L_80109F64; } }"
+
+# Quick Bank (patches/skips.c). Each of the six Battle Royal boards has its own copy of the
+# event, hooked where it starts.
+# - The bank passed: paid without its event, whose last call, for the way on where it parts, is still made, after the
+#   heap of coins on the board is drawn anew.
+[[patches.hook]]
+func = "MB1Ev_BankMasu"
+before_vram = 0x8010A860
+text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_bank(rdram, &asked); if (asked.r2 != 0) { MB1_BankCoinHide(rdram, ctx); func_80109EF8_ChillyWaters(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_8010A3C4_w02"
+before_vram = 0x8010A3C4
+text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_bank(rdram, &asked); if (asked.r2 != 0) { func_80107FB0_w02(rdram, ctx); func_80109C80_w02(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_8010A930_w03"
+before_vram = 0x8010A930
+text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_bank(rdram, &asked); if (asked.r2 != 0) { func_80108174_w03(rdram, ctx); func_80109E90_w03(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_8010A400_w04"
+before_vram = 0x8010A400
+text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_bank(rdram, &asked); if (asked.r2 != 0) { func_80107F98_w04(rdram, ctx); func_80109CBC_w04(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_80109E08_w05"
+before_vram = 0x80109E08
+text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_bank(rdram, &asked); if (asked.r2 != 0) { func_80107FF4_w05(rdram, ctx); func_801096C4_w05(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_8010BBF0_w06"
+before_vram = 0x8010BBF0
+text = "{ void quick_bank(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_bank(rdram, &asked); if (asked.r2 != 0) { func_80107FC0_w06(rdram, ctx); func_8010B4AC_w06(rdram, ctx); return; } }"
