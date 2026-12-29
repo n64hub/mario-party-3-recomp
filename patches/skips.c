@@ -19,6 +19,7 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define QUICK_BANK 2
 
 #define BANK_COINS 5
+#define COINS_LOST_SOUND 0x10A
 #define BANK_TOTAL_FRAMES 45
 
 // The game's text codes.
@@ -130,7 +131,10 @@ s32 quick_bank(void) {
     if (coins > 0) {
         GwSystem.bank_coins += coins;
         MBCoinChangeCreate(player, -coins);
-        MBCoinTakeCreate(player, -coins);
+        // All at once: counted off one by one as the player walks on, they were still there to buy a star with on the
+        // space after the bank.
+        MBPlayerCoinAdd(player, -coins);
+        HuAudFXPlay(COINS_LOST_SOUND);
         bank_total_show();
     }
     return TRUE;
