@@ -7,13 +7,13 @@
 // patches/background.c: drawn in a 4:3 box with its 3D out past it on black, and a hard line along every part's and
 // tile's edge at a high resolution, where a part loaded alone and filtered ends on its last texel (board_back.c).
 //
-// Here, as there, the game picks the tiles under a 21:9 picture at this frame's view and the last one's, those under
-// 4:3 first, from the game's 50 slots and 88 more, through queues as long, and draws them through
-// lib/mario-party-engine's board_back.c, each loaded with its neighbours' edge texels. A tile in a slot past the game's
-// holds its compressed bytes in board_back_archive's buffer for the slot, and one past 4:3 in the game's slots is sent
-// only while fewer than EXTRA_IN_FLIGHT are on their way on the heap. func_800E59B0 takes back every tile sent, waiting
-// for any not finished yet (tiles_on_their_way), where the game's took those finished by then, and once more after the
-// frame's tiles are sent, so each one is decompressed before it is drawn. The board's camera is
+// Here, as there, the game picks the tiles under the window's picture (21:9 to 32:9, board_back_side) at this frame's
+// view and the last one's, those under 4:3 first, from the game's 50 slots and 128 more, through queues as long, and
+// draws them through lib/mario-party-engine's board_back.c, each loaded with its neighbours' edge texels. A tile in a
+// slot past the game's holds its compressed bytes in board_back_archive's buffer for the slot, and one past 4:3 in the
+// game's slots is sent only while fewer than EXTRA_IN_FLIGHT are on their way on the heap. func_800E59B0 takes back
+// every tile sent, waiting for any not finished yet (tiles_on_their_way), where the game's took those finished by then,
+// and once more after the frame's tiles are sent, so each one is decompressed before it is drawn. The board's camera is
 // kept where the wider picture stays on the map (MBDBackPosClamp, as MBBackPosClamp is there), by the window's shape
 // (online play's change to that is marked in map_past_4x3). Everything else is the game's as it was.
 
@@ -25,9 +25,7 @@
 
 #define TILE_WIDTH 64
 #define TILE_HEIGHT 48
-// The picture past 4:3 on each side at 21:9, in the game's pixels.
-#define WIDE_SIDE 120
-#define COLUMNS 11
+#define COLUMNS BOARD_BACK_COLUMNS
 #define ROWS 8
 #define GAME_SLOTS 50
 #define SLOTS (GAME_SLOTS + COLUMNS * ROWS)
@@ -86,6 +84,8 @@ static u16 extra_slot_data[SLOTS - GAME_SLOTS][SLOT_BYTES / 2] __attribute__((al
 // The tiles to draw: [column][row], from (first_column, first_row) on the map.
 static OverlayBgEntry* grid[COLUMNS][ROWS];
 static s32 first_column, first_row;
+// The columns picked, as many as the picture's shape needs (board_back_columns): COLUMNS at the most.
+static s32 columns;
 // The three queues' messages, as many as there are slots.
 static OSMesg read_messages[SLOTS];
 static OSMesg decompress_messages[SLOTS];
@@ -351,11 +351,13 @@ RECOMP_PATCH void func_800E5DD8_name_81_000CDBA8(void) {
     f32 low_y = top;
     f32 high_y = top + 240.0f / zoom;
     f32 area[4];
+    f32 side = board_back_side(mp_play_aspect_ratio());
     s32 pass, i, j;
 
-    // From the map under the wide picture at this frame's view and the last one's: COLUMNS x ROWS from there cover
+    // From the map under the wide picture at this frame's view and the last one's: columns x ROWS from there cover
     // both at a zoom of 1 or more.
-    board_back_area(left, top, zoom, (D_80102D30_name_81 & 0x10) != 0, WIDE_SIDE, area);
+    board_back_area(left, top, zoom, (D_80102D30_name_81 & 0x10) != 0, side, area);
+    columns = board_back_columns(side);
     first_column = floor_div(area[0], TILE_WIDTH);
     first_row = floor_div(area[1], TILE_HEIGHT);
 
@@ -364,7 +366,7 @@ RECOMP_PATCH void func_800E5DD8_name_81_000CDBA8(void) {
     for (pass = 0; pass < 2; pass++) {
         for (i = 0; i < ROWS; i++) {
             s32 row = first_row + i;
-            for (j = 0; j < COLUMNS; j++) {
+            for (j = 0; j < columns; j++) {
                 s32 column = first_column + j;
                 s32 games = inside(column * TILE_WIDTH, (column + 1) * TILE_WIDTH, low_x, high_x) &&
                             inside(row * TILE_HEIGHT, (row + 1) * TILE_HEIGHT, low_y, high_y);
@@ -422,7 +424,7 @@ RECOMP_PATCH void func_800E924C_name_81(s16 arg0) {
 
 // The pixels of the tile at (j, i) in the grid, NULL past the grid or where there is none.
 static u16* tile_pixels(s32 j, s32 i) {
-    return ((j >= 0) && (i >= 0) && (j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL))
+    return ((j >= 0) && (i >= 0) && (j < columns) && (i < ROWS) && (grid[j][i] != NULL))
                ? grid[j][i]->pixels : NULL;
 }
 
@@ -491,7 +493,7 @@ RECOMP_PATCH void func_800E77D8_name_81(Gfx** game_gfx, s32 arg1, u8 arg2) {
     }
     board_back_colors(background_colors_of);
     for (i = 0; i < ROWS; i++) {
-        for (j = 0; j < COLUMNS; j++) {
+        for (j = 0; j < columns; j++) {
             if (grid[j][i] == NULL) {
                 continue;
             }
