@@ -342,33 +342,9 @@
       }
     },
     {
-      "id": "party_extras",
-      "label": "Party Extras",
-      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, each marked Experimental there until it is well tested, and the skips below can be turned on. An online match has the game's own characters, and its host's skips. Off: the party as on the console.",
-      "in": "general",
-      "group": "General",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "party_extras": "\"Off\""
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "party_extras": "\"On\""
-          }
-        }
-      ],
-      "defaults": {
-        "party_extras": "\"Off\""
-      }
-    },
-    {
       "id": "startup_logos",
       "label": "Startup Logos",
-      "help": "What comes before the title screen. Original: the logos and the opening movie, as on the console. Skip: the game starts at the title screen. It counts while Party Extras is On.",
+      "help": "What comes before the title screen. Original: the logos and the opening movie, as on the console. Skip: the game starts at the title screen.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -392,7 +368,7 @@
     {
       "id": "mode_rules",
       "label": "Mode Rules",
-      "help": "Whether you are asked to hear the rules on the way into a mode. Original: you are asked first, and the guide introduces the setup. Skip: Battle Royal, Duel and the Mini-Game Room start as soon as you pick them, and Random Battle and Game Guy's Room once you say you want to play. The setup opens with how many will play. It counts while Party Extras is On.",
+      "help": "Whether you are asked to hear the rules on the way into a mode. Original: you are asked first, and the guide introduces the setup. Skip: Battle Royal, Duel and the Mini-Game Room start as soon as you pick them, and Random Battle and Game Guy's Room once you say you want to play. The setup opens with how many will play.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -415,8 +391,8 @@
     },
     {
       "id": "board_intro",
-      "label": "Board Introduction",
-      "help": "What comes before the first turn of a Battle Royal board. Original: the board's title, the rules, the dice for the order and the star's place. Skip: only the star's place, then the first turn, the players in a random order with their 10 coins. It counts while Party Extras is On.",
+      "label": "Board Introduction (Experimental)",
+      "help": "What comes before the first turn of a Battle Royal board. Original: the board's title, the rules, the dice for the order and the star's place. Skip: only the star's place, then the first turn, the players in a random order with their 10 coins.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -439,8 +415,8 @@
     },
     {
       "id": "quick_bank",
-      "label": "Quick Bank",
-      "help": "Passing a Koopa Bank. Original: the Koopa stops you and asks. On: you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever. It counts while Party Extras is On.",
+      "label": "Quick Bank (Experimental)",
+      "help": "Passing a Koopa Bank. Original: the Koopa stops you and asks. On: you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -463,8 +439,8 @@
     },
     {
       "id": "quick_shop",
-      "label": "Quick Shop",
-      "help": "Reaching Toad's or Baby Bowser's shop. Original: you are greeted, and asked if you want to go in. On: its items show right away, and you walk past when you have no room, too few coins or it is the last turn. It counts while Party Extras is On.",
+      "label": "Quick Shop (Experimental)",
+      "help": "Reaching Toad's or Baby Bowser's shop. Original: you are greeted, and asked if you want to go in. On: its items show right away, and you walk past when you have no room, too few coins or it is the last turn.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -487,8 +463,8 @@
     },
     {
       "id": "quick_boo",
-      "label": "Quick Boo",
-      "help": "Reaching Boo. Original: as on the console. On: Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is still told how to chase Boo away. It counts while Party Extras is On.",
+      "label": "Quick Boo (Experimental)",
+      "help": "Reaching Boo. Original: as on the console. On: Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is still told how to chase Boo away.",
       "in": "general",
       "group": "General",
       "choices": [
@@ -507,6 +483,30 @@
       ],
       "defaults": {
         "quick_boo": "\"Original\""
+      }
+    },
+    {
+      "id": "party_extras",
+      "label": "Party Extras",
+      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, each marked Experimental there until it is well tested. An online match has the game's own characters. Off: the party as on the console.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "party_extras": "\"Off\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "party_extras": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "party_extras": "\"Off\""
       }
     },
     {

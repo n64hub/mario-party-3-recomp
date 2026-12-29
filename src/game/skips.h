@@ -1,4 +1,4 @@
-// The skips of Party Extras (src/game/skips.cpp).
+// The skips on the General tab (src/game/skips.cpp).
 #pragma once
 
 #include <string>

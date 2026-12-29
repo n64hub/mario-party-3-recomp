@@ -124,6 +124,10 @@ Party recomps. Each is Original by default, which plays as the console does:
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 
+Six more there leave out words and scenes, each Original until you turn it on: **Startup Logos**, **Mode Rules**,
+**Board Introduction**, **Quick Bank**, **Quick Shop** and **Quick Boo**. A new one says Experimental beside its name
+until it is well tested. An online match goes by its host's.
+
 **Party Extras**, on the General tab too and Off by default, is what this program adds to the party. On, from the next
 start, a party's character select has a third row: Toad, Baby Bowser and Belltop, made from what your own copy of the
 game has of them. Z changes Toad's blue to yellow or to Battle T, and Baby Bowser's green to red or blue (the red Toad
@@ -133,9 +137,6 @@ plays, and speaks with its own voice: the few calls and laughs the game has of i
 Characters that other people made can be added by hand, as skins picked with Z
 ([docs/character_mods.md](docs/character_mods.md)); none comes with this program. An online match has the game's own
 characters.
-
-On, it also shows its other options below it, each Original until you turn it on: **Startup Logos**, **Mode Rules**,
-**Board Introduction**, **Quick Bank**, **Quick Shop** and **Quick Boo**. An online match goes by its host's.
 
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and

@@ -64,8 +64,8 @@ void marioparty::init_config() {
     mp_window_text::add(general);
     mp_fast_forward::add(general);
     mp_rewind::add(general);
-    mp3_party_extras::add(general);
     mp3_skips::add(general);
+    mp3_party_extras::add(general);
     mp_default_controls::set();
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();

@@ -132,7 +132,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (`src/game/character_models.cpp`). A scene keeps the option's value from when it sets its 3D up
   (func_800222B0_main).
 - **Party Extras.** One switch over what this program adds to the party, Off by default (`src/game/party_extras.cpp`):
-  what is added next asks its `on()`.
+  what shapes a party and is added next asks its `on()`; an option that isn't about one party is an ordinary
+  setting. The page in a browser has not the switch.
 - **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
   game has of the character, the game's movements turned to its joints (`retarget.cpp`;
   a model file has one of its own too, which a scene goes back to: a player's is it standing, so one made for a story
@@ -149,9 +150,11 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   on L and R, and those for the whole party on Start, in `patches/board_outfits.c`'s box over the panel. Not `mods/`,
   the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
   are there in an online match.
-- **Skips.** Options under Party Extras, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules,
+- **Skips.** Options of the General tab, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules,
   Board Introduction, Quick Bank, Quick Shop and Quick Boo leave out words and scenes, and none changes how fast the
-  game runs. `us.toml`'s hooks leave out the logos, the rules and the boards' boxes, and Board Introduction, Quick Bank,
-  Quick Shop and Quick Boo are `patches/skips.c`. An online match goes by its host's (the engine's `options`).
+  game runs. A new one says Experimental beside its name until it is well tested (`tested` in its row; the launcher's
+  label in `recomplauncher.json` goes with it). `us.toml`'s hooks leave out the logos, the rules and the boards' boxes,
+  and Board Introduction, Quick Bank, Quick Shop and Quick Boo are `patches/skips.c`. An online match goes by its host's
+  (the engine's `options`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
