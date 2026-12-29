@@ -839,16 +839,20 @@ extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
     save_worn();
 }
 
-// void mp3_sign_names(char (*names)[16]): the signs' names of the extra characters, written there and pointed to from the
-// game's table, in capitals. The game's have a space on both sides; one too long for the screen with them has none.
+// void mp3_sign_names(char (*names)[16], s32 type): the signs' names of the extra characters, written there and pointed to
+// from the game's table, in capitals. The game's have a space on both sides; one too long for the screen with them has none.
+// A sign of two, three or four winners has room for WALUIGI beside another name: there it is BABY B, as on MP1's and MP2's.
 extern "C" void mp3_sign_names(uint8_t* rdram, recomp_context* ctx) {
     undo(rdram, sign_original);
     if (!active) return;
     Records changes;
+    const int type = int(ctx->r5);
+    const bool many = type == 0x1E || type == 0x22 || type == 0x23;
     for (int c = 0; c < 8; c++) {
         if (extra_of[c] < 0) continue;
         std::string name = mp3_extra::name(extra_of[c]);
         for (char& l : name) l = char(std::toupper(static_cast<unsigned char>(l)));
+        if (many && name.size() > 8) name.resize(name.find(' ') + 2);
         if (name.size() < 10) name = " " + name + " ";
         const gpr at = ctx->r4 + 16 * c;
         put_text(rdram, at, name, 16);
