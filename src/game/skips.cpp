@@ -6,7 +6,7 @@
 //   (us.toml).
 // - Mode Rules: the castle's lifts and the minigame rooms take the path of "No" to "Want to hear the rules?", and the
 //   setup starts at its first question (us.toml).
-// - Board Introduction, Quick Bank, Quick Shop, Quick Boo and Quick Game Guy: patches/skips.c.
+// - Board Introduction, Quick Bank, Quick Shop, Quick Boo, Quick Game Guy and Quick Doors: patches/skips.c.
 //
 // An online match goes by its host's, for every copy (src/game/netplay.cpp hands them to the engine): `match` keeps
 // them from when the players connect, so a setting changed during the match waits for its end.
@@ -29,7 +29,7 @@ namespace {
         bool match;     // in the match being played
     };
 
-    enum { StartupLogos, ModeRules, BoardIntro, QuickBank, QuickShop, QuickBoo, QuickGameGuy };
+    enum { StartupLogos, ModeRules, BoardIntro, QuickBank, QuickShop, QuickBoo, QuickGameGuy, QuickDoors };
 
     Skip skips[] = {
         {"startup_logos", "Startup Logos",
@@ -70,6 +70,11 @@ namespace {
          "<b>Original:</b> his speeches, and a welcome to his minigame. "
          "<b>On:</b> one line that all your coins are at stake, or that you have none, and the minigame's name for its "
          "welcome.",
+         "On", false, false},
+        {"quick_doors", "Quick Doors",
+         "Reaching a locked door on a board.<br/>"
+         "<b>Original:</b> you are told about it each time. "
+         "<b>On:</b> without a Skeleton Key nothing is said, and with one you are only asked whether to use it.",
          "On", false, false},
     };
 
@@ -125,5 +130,5 @@ extern "C" int mp3_mode_rules_skipped(void) {
 extern "C" void mp3_skips_on(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = (on(BoardIntro) ? 1 : 0) | (on(QuickBank) ? 2 : 0) | (on(QuickShop) ? 4 : 0) | (on(QuickBoo) ? 8 : 0) |
-              (on(QuickGameGuy) ? 16 : 0);
+              (on(QuickGameGuy) ? 16 : 0) | (on(QuickDoors) ? 32 : 0);
 }

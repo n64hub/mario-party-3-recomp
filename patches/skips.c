@@ -9,6 +9,7 @@
 // - Quick Boo: what Boo says besides the two questions is left out. The box that tells a player being robbed how to
 //   chase Boo away stays.
 // - Quick Game Guy: he says one line, on his space or for a Lucky Charm, and his minigames' welcomes are their names.
+// - Quick Doors: a locked door says nothing to a player without a Skeleton Key, and only asks one who has it.
 //
 // The six Battle Royal boards have their own copies of these events, with the same messages. None of it changes how
 // fast the game runs. In an online match every copy goes by the host's options.
@@ -26,6 +27,7 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define QUICK_SHOP 4
 #define QUICK_BOO 8
 #define QUICK_GAME_GUY 16
+#define QUICK_DOORS 32
 
 #define BANK_COINS 5
 #define COINS_LOST_SOUND 0x10A
@@ -47,6 +49,9 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define GAME_GUY_COINS 0x2F00
 #define GAME_GUY_NO_COINS 0x2F01
 #define GAME_GUY_LEAVES 0x2F02
+#define DOOR_QUESTION 0x4103
+#define DOOR_OPENS 0x4104
+#define DOOR_NO_KEY 0x4106
 
 // The game's text codes.
 #define TEXT_CLEAR "\x0B"
@@ -56,6 +61,8 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define TEXT_FACE "\x1A\x1A\x1A\x1A" // past a window's face
 #define TEXT_COMMA "\x82"
 #define TEXT_BANG "\xC2"
+#define TEXT_ASK "\xC3"
+#define TEXT_QUOTE "\x5C" // an apostrophe
 #define TEXT_WAIT "\x19\xFF" // until A is pressed
 
 extern s16 mbDlgWinId;
@@ -199,8 +206,10 @@ s32 quick_message(s32 message) {
     } else if ((skips & QUICK_BOO) && group == BOO_FIRST) {
         out = (message >= BOO_NO_COINS && message <= BOO_COINS_FROM_LAST && message != BOO_FROM_WHOM) ||
               (message >= BOO_RESULT_FIRST && message <= BOO_RESULT_LAST);
-    } else if (skips & QUICK_GAME_GUY) {
-        out = message == GAME_GUY_LEAVES;
+    } else if ((skips & QUICK_GAME_GUY) && message == GAME_GUY_LEAVES) {
+        out = TRUE;
+    } else if (skips & QUICK_DOORS) {
+        out = message >= DOOR_OPENS && message <= DOOR_NO_KEY;
     }
     if (out) {
         mbDlgWinId = WINDOW_LEFT_OUT;
@@ -225,6 +234,10 @@ s32 quick_words(s32 message) {
     }
     if ((skips & QUICK_GAME_GUY) && message == GAME_GUY_NO_COINS) {
         return (s32)(TEXT_CLEAR TEXT_FACE "No coins" TEXT_COMMA " no game" TEXT_BANG TEXT_WAIT);
+    }
+    if ((skips & QUICK_DOORS) && message == DOOR_QUESTION) {
+        return (s32)(TEXT_CLEAR TEXT_FACE "Use the key" TEXT_ASK "\n" TEXT_FACE "\x1A\x0COpen It\r\n" TEXT_FACE
+                                "\x1A\x0C" "Don" TEXT_QUOTE "t Open It\r\n" TEXT_FACE "\x1A\x0CView Map\r");
     }
     return message;
 }

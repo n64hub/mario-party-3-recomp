@@ -154,10 +154,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
   are there in an online match.
 - **Skips.** Options of the General tab, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules,
-  Board Introduction, Quick Bank, Quick Shop, Quick Boo and Quick Game Guy leave out words and scenes, and none
-  changes how fast the game runs. A new one says Experimental beside its name until it is well tested (`tested` in its
-  row; the launcher's label in `recomplauncher.json` goes with it). `us.toml`'s hooks leave out the logos, the rules
-  and the boards' boxes, and Board Introduction, Quick Bank, Quick Shop, Quick Boo and Quick Game Guy are
-  `patches/skips.c`. An online match goes by its host's (the engine's `options`).
+  Board Introduction, Quick Bank, Quick Shop, Quick Boo, Quick Game Guy and Quick Doors leave out words and scenes,
+  and none changes how fast the game runs. A new one says Experimental beside its name until it is well tested
+  (`tested` in its row; the launcher's label in `recomplauncher.json` goes with it). `us.toml`'s hooks leave out the
+  logos, the rules and the boards' boxes, and Board Introduction, Quick Bank, Quick Shop, Quick Boo, Quick Game Guy
+  and Quick Doors are `patches/skips.c`. An online match goes by its host's (the engine's `options`).
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
