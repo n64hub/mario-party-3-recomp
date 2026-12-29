@@ -1,6 +1,6 @@
 // Character mods: characters other people made for Mario Party 3, which a player puts into the character_mods folder
 // beside the saves, one folder each. None comes with this program. The extra characters' files (extra_characters.h) are
-// given to the game here too.
+// given to the game here too, and so is its text with the slips in it put right (text_fixes.h), whatever the options.
 //
 // Such a folder (tools/mods/character_pack.py makes one from a pack, and its header says how) has:
 // - character.json: its name and plays_as, the character (0 Mario to 7 Daisy) it is a skin of, and a description if it has
@@ -49,6 +49,7 @@
 #include "party_extras.h"
 #include "rom_files.h"
 #include "select_labels.h"
+#include "text_fixes.h"
 #ifndef __EMSCRIPTEN__
 #include "../../lib/mario-party-engine/src/netplay/engine_native.h"
 #endif
@@ -439,6 +440,22 @@ namespace {
         return it->second;
     }
 
+    // The place of a group of text with the game's slips in it put right (text_fixes.h), from the one at place, 0 for the
+    // game's own. The same place when it has none.
+    uint32_t fixed_text(mp3_text_fixes::Group which, uint32_t place) {
+        static const std::vector<mp3_text_fixes::Group> groups = mp3_text_fixes::groups();
+        if (std::find(groups.begin(), groups.end(), which) == groups.end()) return place;
+        auto [it, isnew] = made.try_emplace("fixed " + std::to_string(which.strings) + "/" + std::to_string(which.group) +
+            " " + std::to_string(place), place);
+        if (isnew) {
+            const Piece* p = place == 0 ? nullptr : piece_at(place);
+            std::vector<uint8_t> data = mp3_text_fixes::apply(which,
+                p ? p->data : mp3::read_text(recomp::get_rom(), which.strings, which.group));
+            if (!data.empty()) it->second = add_piece(std::move(data));
+        }
+        return it->second;
+    }
+
     // The party's place in parties: its save's place on the cartridge, and its four characters.
     template <typename Character>
     std::pair<int, int> party(uint8_t* rdram, Character character) {
@@ -563,6 +580,9 @@ extern "C" void mp3_mods_boot(uint8_t* rdram) {
     label_place = 0;
     active = false;
     frames = 0;
+    // Before any other piece, so that they have the same places on every PC of an online match: the game keeps the places in
+    // its memory, which has to be the same on all of them.
+    for (const mp3_text_fixes::Group& which : mp3_text_fixes::groups()) fixed_text(which, 0);
     if (started || !mp3_party_extras::characters()) return;
     started = true;
     std::vector<std::filesystem::path> folders;
@@ -879,7 +899,7 @@ extern "C" void mp3_mod_text(uint8_t* rdram, recomp_context* ctx) {
     uint32_t place = active ? extra_text(strings, group) : 0;
     auto it = text.find((uint64_t(strings) << 32) | group);
     if (place == 0 && it != text.end()) place = it->second;
-    ctx->r2 = (gpr)(int32_t)place;
+    ctx->r2 = (gpr)(int32_t)fixed_text({strings, group}, place);
 }
 
 // s32 mp3_mod_size(u32 place): how big the file or group at place is.

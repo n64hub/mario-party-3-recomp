@@ -316,6 +316,7 @@ target_sources(MarioParty3Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/pictures.cpp
     ${CMAKE_SOURCE_DIR}/src/game/retarget.cpp
     ${CMAKE_SOURCE_DIR}/src/game/rom_files.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/text_fixes.cpp
     ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
     ${CMAKE_SOURCE_DIR}/src/game/online_room.cpp
     ${CMAKE_SOURCE_DIR}/src/game/party_extras.cpp

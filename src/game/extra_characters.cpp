@@ -546,29 +546,12 @@ std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, 
     return out;
 }
 
-// A group is a count, its strings' places, and the strings: a length (the letters with the 0 that ends them, and one more),
-// the letters, and zeros to an even size. Letters under 0x20 are colours and other codes. A character's name is a string of
-// its own, in capitals or not, which the game puts into its sentences.
+// Letters under 0x20 are colours and other codes. A character's name is a string of its own, in capitals or not, which the
+// game puts into its sentences.
 std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const Plays& plays) {
     static constexpr const char* NAMES[CHARACTERS] = {
         "Mario", "Luigi", "Peach", "Yoshi", "Wario", "DK", "Waluigi", "Daisy"};
-    auto be32 = [&](size_t at) {
-        return uint32_t(group[at]) << 24 | uint32_t(group[at + 1]) << 16 | uint32_t(group[at + 2]) << 8 | group[at + 3];
-    };
-    if (group.size() < 4) return {};
-    const uint32_t count = be32(0);
-    if (count > (group.size() - 4) / 4) return {};
-    Bytes places, body;
-    bool changed = false;
-    auto put = [](Bytes& to, uint32_t v, int bytes) {
-        while (bytes-- > 0) to.push_back(uint8_t(v >> (8 * bytes)));
-    };
-    put(places, count, 4);
-    for (uint32_t i = 0; i < count; i++) {
-        size_t from = be32(4 + 4 * i), to = i + 1 < count ? be32(8 + 4 * i) : group.size();
-        if (from + 2 > to || to > group.size()) return {};
-        Bytes text(group.begin() + from + 2, std::find(group.begin() + from + 2, group.begin() + to, 0));
-        put(places, 4 + 4 * count + uint32_t(body.size()), 4);
+    return mp3::change_text(group, [&](uint32_t, const Bytes& text) -> std::optional<Bytes> {
         std::string word;
         for (uint8_t b : text) {
             if (b >= 0x20) word += char(b);
@@ -579,23 +562,14 @@ std::vector<uint8_t> mp3_extra::with_names(std::span<const uint8_t> group, const
             if (word == NAMES[chr]) name = CHARACTER[plays[chr]].name;
             if (word == upper(NAMES[chr])) name = upper(CHARACTER[plays[chr]].name);
         }
-        if (name.empty()) {
-            body.insert(body.end(), group.begin() + from, group.begin() + to);
-        } else {
-            changed = true;
-            auto at = std::search(text.begin(), text.end(), word.begin(), word.end());
-            if (at == text.end()) return {};
-            at = text.erase(at, at + word.size());
-            text.insert(at, name.begin(), name.end());
-            put(body, uint32_t(text.size()) + 2, 2);
-            body.insert(body.end(), text.begin(), text.end());
-            body.push_back(0);
-        }
-        while (body.size() % 2) body.push_back(0);
-    }
-    if (!changed) return {};
-    places.insert(places.end(), body.begin(), body.end());
-    return places;
+        if (name.empty()) return std::nullopt;
+        auto at = std::search(text.begin(), text.end(), word.begin(), word.end());
+        if (at == text.end()) return std::nullopt; // codes between its letters
+        Bytes named(text.begin(), at);
+        named.insert(named.end(), name.begin(), name.end());
+        named.insert(named.end(), at + word.size(), text.end());
+        return named;
+    });
 }
 
 // The game's voices are ten lines, each a run of nine sound effects: one of silence and the eight characters' own, in
