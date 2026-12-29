@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <vector>
 
 // Characters the game has but lets nobody be, as players. The game has files for eight (0 Mario to 7 Daisy), and an extra
