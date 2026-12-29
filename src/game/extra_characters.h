@@ -19,6 +19,7 @@ namespace mp3_extra {
     const char* name(int extra);
     const char* description(int extra); // the character select's, after its name: 30 letters with it, and
                                        // a line more for one with no other look
+    bool experimental(int extra); // whether the character select says that of it
 
     // The characters an extra one can play as, the first that nobody in the party is: those whose build its movements can
     // be made from (extra_characters.cpp's BUILD).
