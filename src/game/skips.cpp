@@ -1,5 +1,6 @@
-// The skips of Party Extras, on the General tab: words and scenes left out, each an option that is Original until it is
-// turned on, and greyed out while Party Extras is Off (src/game/party_extras.cpp). None changes how fast the game runs.
+// The skips, on the General tab: words and scenes left out, each an option of its own that is Original until it is
+// turned on. None changes how fast the game runs. A new one says Experimental beside its name until it is well tested
+// (`tested` in its row, set then).
 //
 // - Startup Logos: the boot overlay's process goes straight to its wait, and the opening starts at the title screen
 //   (us.toml).
@@ -13,7 +14,6 @@
 #include <iterator>
 
 #include "recomp.h"
-#include "party_extras.h"
 #include "skips.h"
 #include "../../lib/mario-party-engine/src/netplay/engine_native.h"
 
@@ -25,6 +25,7 @@ namespace {
         const char* name;
         const char* description;
         const char* on; // the choice that isn't Original
+        bool tested;    // well tested in the whole game
         bool match;     // in the match being played
     };
 
@@ -35,40 +36,40 @@ namespace {
          "What comes before the title screen.<br/>"
          "<b>Original:</b> the logos and the opening movie, as on the console. "
          "<b>Skip:</b> the game starts at the title screen.",
-         "Skip", false},
+         "Skip", true, false},
         {"mode_rules", "Mode Rules",
          "Whether you are asked to hear the rules on the way into a mode.<br/>"
          "<b>Original:</b> you are asked first, and the guide introduces the setup. "
          "<b>Skip:</b> Battle Royal, Duel and the Mini-Game Room start as soon as you pick them, and Random Battle and "
          "Game Guy's Room once you say you want to play. The setup opens with how many will play.",
-         "Skip", false},
+         "Skip", true, false},
         {"board_intro", "Board Introduction",
          "What comes before the first turn of a Battle Royal board.<br/>"
          "<b>Original:</b> the board's title, the rules, the dice for the order and the star's place. "
          "<b>Skip:</b> only the star's place, then the first turn, the players in a random order with their 10 coins.",
-         "Skip", false},
+         "Skip", false, false},
         {"quick_bank", "Quick Bank",
          "Passing a Koopa Bank.<br/>"
          "<b>Original:</b> the Koopa stops you and asks. "
          "<b>On:</b> you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever.",
-         "On", false},
+         "On", false, false},
         {"quick_shop", "Quick Shop",
          "Reaching Toad's or Baby Bowser's shop.<br/>"
          "<b>Original:</b> you are greeted, and asked if you want to go in. "
          "<b>On:</b> its items show right away, and you walk past when you have no room, too few coins or it is the last "
          "turn.",
-         "On", false},
+         "On", false, false},
         {"quick_boo", "Quick Boo",
          "Reaching Boo.<br/>"
          "<b>Original:</b> as on the console. "
          "<b>On:</b> Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is "
          "still told how to chase Boo away.",
-         "On", false},
+         "On", false, false},
     };
 
     bool set(const Skip& skip) {
         auto value = recompui::config::get_general_config().get_option_value(skip.key);
-        return mp3_party_extras::on() && static_cast<Choice>(std::get<uint32_t>(value)) == Choice::Skip;
+        return static_cast<Choice>(std::get<uint32_t>(value)) == Choice::Skip;
     }
 
     bool on(int which) {
@@ -79,13 +80,13 @@ namespace {
 
 void mp3_skips::add(recomp::config::Config& general) {
     for (const Skip& skip : skips) {
-        general.add_enum_option(skip.key, skip.name, skip.description,
+        general.add_enum_option(skip.key, std::string(skip.name) + (skip.tested ? "" : " (Experimental)"),
+                                skip.description,
                                 std::vector<recomp::config::ConfigOptionEnumOption>{
                                     {Choice::Original, "Original", "Original"},
                                     {Choice::Skip, skip.on, skip.on},
                                 },
                                 Choice::Original);
-        mp3_party_extras::disable_when_off(general, skip.key);
     }
 }
 
