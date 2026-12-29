@@ -26,6 +26,7 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define QUICK_BOO 8
 
 #define BANK_COINS 5
+#define COINS_LOST_SOUND 0x10A
 #define BANK_TOTAL_FRAMES 45
 #define SHOP_CHEAPEST 5
 #define WINDOW_LEFT_OUT -2
@@ -153,18 +154,21 @@ s32 quick_bank(void) {
     if (coins > 0) {
         GwSystem.bank_coins += coins;
         MBCoinChangeCreate(player, -coins);
-        MBCoinTakeCreate(player, -coins);
+        // All at once: counted off one by one as the player walks on, they were still there to buy a star with on the
+        // space after the bank.
+        MBPlayerCoinAdd(player, -coins);
+        HuAudFXPlay(COINS_LOST_SOUND);
         bank_total_show();
     }
     return TRUE;
 }
 
-// Whether the shop just reached is walked past.
+// Whether the shop just reached is walked past. One called with a Cellular Shopper is not: it says why it sells nothing.
 s32 quick_shop(void) {
     s32 player = GwSystem.current_player_index;
 
     shop_asked = FALSE;
-    return (mp3_skips_on() & QUICK_SHOP) &&
+    return (mp3_skips_on() & QUICK_SHOP) && GwSystem.forceShopHost == 0 &&
            (GwSystem.current_turn == GwSystem.total_turns || MBItemFindEmpty(player) == -1 ||
             GwPlayer[player].coin < SHOP_CHEAPEST);
 }
