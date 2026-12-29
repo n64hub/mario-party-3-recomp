@@ -154,12 +154,12 @@ s32 quick_bank(void) {
     return TRUE;
 }
 
-// Whether the shop just reached is walked past.
+// Whether the shop just reached is walked past. One called with a Cellular Shopper is not: it says why it sells nothing.
 s32 quick_shop(void) {
     s32 player = GwSystem.current_player_index;
 
     shop_asked = FALSE;
-    return (mp3_skips_on() & QUICK_SHOP) &&
+    return (mp3_skips_on() & QUICK_SHOP) && GwSystem.forceShopHost == 0 &&
            (GwSystem.current_turn == GwSystem.total_turns || MBItemFindEmpty(player) == -1 ||
             GwPlayer[player].coin < SHOP_CHEAPEST);
 }
