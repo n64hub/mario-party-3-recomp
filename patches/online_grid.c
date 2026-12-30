@@ -64,7 +64,7 @@ void func_80105FB4_modesel(s32 glove);              // hides it
 void func_801076D0_modesel(s32 window);             // shows a message window
 void func_80107700_modesel(s32 window);             // hides it
 void func_8010788C_modesel(s32 window);             // waits for its message
-s32 func_80107838_modesel(s32 window, s32 cancels, s32 first);  // the choice in it: 0, 1, or -1 for B
+s32 func_80107838_modesel(s32 window, s32 first, s32 stays);  // the choice in it: 0, 1, or -1 for B, unless it stays
 void func_8010DC6C_modesel(s32 place);              // a place's message
 void func_8010EBF8_modesel(void);                   // shows the plate with the mode's name
 void func_8010EC40_modesel(void);                   // hides it
@@ -242,7 +242,7 @@ s32 mp3_online_grid_chosen(s32 place) {
         func_80105FB4_modesel(1);
         message(cannon_question);
         func_8010788C_modesel(0);
-        chosen = func_80107838_modesel(0, 1, 0);
+        chosen = func_80107838_modesel(0, 0, FALSE);
         if (chosen == 0) {
             func_80105F84_modesel(1);
             return FALSE;
