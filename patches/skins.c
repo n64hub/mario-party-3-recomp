@@ -15,7 +15,8 @@
 // in what they wear now.
 //
 // Start opens and closes the bar over the panel (patches/select_bar.c). L, R and Z are its while it is open: the arrows
-// and the Z button around the portraits go, and the stick, A and B are the cursor's as ever.
+// and the Z button around the portraits go, and the stick and A are the cursor's as ever. B closes it too, and only then
+// is the cursor's again, which takes a pick back or leaves the screen.
 //
 // - skins_select_start: the screen opens, with every character without a skin.
 // - skins_buttons: a cursor's pressed buttons, each frame it takes them. What the game goes on with.
@@ -47,6 +48,7 @@ s32 mp3_extra_step(s32 square);
 #define SOUND_MOVE 1
 #define SOUND_PRESS 2
 #define SOUND_NO 4
+#define SOUND_BACK 4 // the game's own for B on this screen
 #define HIDDEN 0x8000
 #define PICTURE 0x140012 // the game's file that a label (mp3_label) is read in place of
 
@@ -464,12 +466,18 @@ u32 skins_buttons(SkinCursor* cursor, u32 buttons) {
         return buttons;
     }
     tile = &cursor->tiles[at];
+    bar = bar_open();
+    if (bar && (buttons & B_PRESSED)) { // closes it, and the game, which would go back, hears of no button
+        bar_press();
+        HuAudFXPlay(SOUND_BACK);
+        labels_stale();
+        buttons = 0;
+    }
     if ((buttons & A_BUTTON) && !squares_closed(at)) {
         labels_hide(tile->group, pad, cursor->places);
         shown[pad] = -1;
         return buttons;
     }
-    bar = bar_open();
     bar_buttons(cursor, buttons);
     if (squares_closed(at)) { // the new characters are off now: up to the game's
         labels_hide(tile->group, pad, cursor->places);
