@@ -26,12 +26,15 @@
 
 #define GRID 5
 
-// The hatch in the scene, and how far over it the glove points (as with the lifts, 20) and the badge floats.
+// The hatch in the scene, how far over it the glove points (as with the lifts, 20), and where on the screen from it, in
+// the game's pixels: the badge over it, so that it shows, and the glove beside the badge.
 #define GRID_X 325.0f
 #define GRID_Y 9.5f
 #define GRID_Z 45.0f
 #define GLOVE_OVER 20.0f
-#define BADGE_OVER 4.0f
+#define GLOVE_X 5
+#define BADGE_X -4
+#define BADGE_Y -14
 
 #define PARTY_MODE 1
 #define SAVED_BOARD 0x16
@@ -44,7 +47,7 @@
 #define BADGE_FRAMES 8 // the first without the light
 #define BADGE_TICKS 3 // each is shown for
 #define BADGE_REST 75 // between two sweeps
-#define BADGE_SCALE 0.5f
+#define BADGE_SCALE 0.4f
 
 // A message window of the mode select's: the window, and the text it was given from memory, freed with the next.
 typedef struct {
@@ -128,8 +131,8 @@ static void badge_step(omObjData* object) {
         badge.frame = frame;
         func_80055024_main(badge.group, 0, badge.pictures[frame], 0);
     }
-    place_on_screen(BADGE_OVER, &x, &y);
-    func_80054904_main(badge.group, 0, x, y);
+    place_on_screen(0.0f, &x, &y);
+    func_80054904_main(badge.group, 0, x + BADGE_X, y + BADGE_Y);
     HuSprAttrReset(badge.group, 0, HIDDEN);
 }
 
@@ -178,6 +181,7 @@ s32 mp3_online_grid_glove(s32 place, s32* x, s32* y) {
         return FALSE;
     }
     place_on_screen(GLOVE_OVER, x, y);
+    *x += GLOVE_X;
     return TRUE;
 }
 
