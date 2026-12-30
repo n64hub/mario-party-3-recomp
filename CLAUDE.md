@@ -107,7 +107,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   draws at 4:3), through lib/mario-party-engine's `src/hud.cpp`, and its hooks in the wipe module draw an iris's, the
   star's and a fade's colour to them too, through its `src/wipe.cpp`. `us.toml` also makes pfDrawFonts's scissors the
   whole screen's (its comment says why). The board's camera stops where the wider picture reaches the map's edge
-  (`patches/background.c` and `patches/duel_background.c`, with the engine's `src/aspect_ratio.cpp`). A map no wider than 320 (a board's opening,
+  (`patches/background.c` and `patches/duel_background.c`, with the engine's `src/aspect_ratio.cpp`). The roll and the steps left
+  stand over the player there too, by as much as the edge holds the camera back (`patches/dice_number.c`). A map no wider than 320 (a board's opening,
   opboard's, 5x5 tiles) keeps black at its sides, the game having nothing beside it to draw, and its 3D and the HUD keep
   inside 4:3 with it (`board_back.c`). So does a scene `patches/widescreen.c` lists as drawn at 4:3 (the boot logos, and a zoomed scene
   at 2D Backgrounds' 4:3), black drawn over the window's sides at each frame's end
