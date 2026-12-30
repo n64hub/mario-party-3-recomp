@@ -298,11 +298,15 @@ namespace {
             mp3::fill(p, box, 0x000000FF);
             mp3::draw(p, {box.x + 1, box.y + 1, box.w - 2, box.h - 2}, head, all);
         }
-        // The corners cut off the box are the picture's own.
-        for (int y = 0; y < h.corner; y++) {
-            for (int x = 0; x < h.corner - y; x++) {
+        // The corners cut off the box are the picture's own, and the head keeps a pixel of black from them as from the box's
+        // sides: Mario Party Trinity takes the greys joined to the rim for the rim, which Belltop's bow is not.
+        const int cut = h.corner ? h.corner + 2 : 0;
+        for (int y = 0; y < cut; y++) {
+            for (int x = 0; x < cut - y; x++) {
                 for (int px : {box.x + x, box.x + box.w - 1 - x}) {
-                    for (int py : {box.y + y, box.y + box.h - 1 - y}) p.set(px, py, theirs.at(px, py));
+                    for (int py : {box.y + y, box.y + box.h - 1 - y}) {
+                        p.set(px, py, x + y < h.corner ? theirs.at(px, py) : 0x000000FF);
+                    }
                 }
             }
         }
