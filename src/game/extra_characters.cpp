@@ -94,7 +94,7 @@ namespace {
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256},
             {19, 305}, {53, 6}},
         {"Belltop", "Starts every duel!\nHe pays the winner in coins.", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
-            BELLTOP, {}, NONE, NONE, NONE, 0.63f, false},
+            BELLTOP, {}, NONE, NONE, NONE, 0.49f, false},
         {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, {340, 372, 46}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
     };
 
