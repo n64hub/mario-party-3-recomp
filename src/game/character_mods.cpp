@@ -721,7 +721,7 @@ extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
     std::vector<std::string> names;
     if (kind == PARTY_NAME) {
         for (int i = 0; i <= party_outfits(); i++) {
-            key += names.emplace_back(i == 0 ? "Off" : looks.party_outfit_name(i)) + "/";
+            key += names.emplace_back(looks.party_outfit_name(i)) + "/";
         }
         name = names[std::clamp(looks.party_outfit(), 0, party_outfits())];
     } else if ((kind >= LEFT && kind <= RIGHT) || kind == STATE) {
