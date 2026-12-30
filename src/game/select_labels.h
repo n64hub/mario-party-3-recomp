@@ -28,6 +28,9 @@ namespace mp3 {
     Label bar_label(std::span<const uint8_t> rom, const std::string& words, const std::vector<std::string>& room = {});
     // ON on green or OFF on grey.
     Label state_label(std::span<const uint8_t> rom, bool on);
+    // The mode select's badge over online play (patches/online_grid.c): NEW! on a shiny green pill. A light sweeps over it
+    // from picture 1 to 7, and picture 0 is without.
+    Label new_badge(std::span<const uint8_t> rom, int picture);
     // The frame of the guide's window on the select, as high as one line of words needs, or two with a rule between them:
     // a side, or 8 pixels between them.
     Label frame_label(std::span<const uint8_t> rom, Part part, int lines);

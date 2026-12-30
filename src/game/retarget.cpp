@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 
+#include "../../lib/mario-party-engine/src/same_math.h"
 #include "model_file.h"
 #include "retarget.h"
 
@@ -60,9 +61,9 @@ namespace {
     }
 
     Turn turn_of(const Vec& degrees) {
-        float sx = std::sin(degrees[0] * DEGREES), cx = std::cos(degrees[0] * DEGREES);
-        float sy = std::sin(degrees[1] * DEGREES), cy = std::cos(degrees[1] * DEGREES);
-        float sz = std::sin(degrees[2] * DEGREES), cz = std::cos(degrees[2] * DEGREES);
+        float sx = mp::same_math::sin(degrees[0] * DEGREES), cx = mp::same_math::cos(degrees[0] * DEGREES);
+        float sy = mp::same_math::sin(degrees[1] * DEGREES), cy = mp::same_math::cos(degrees[1] * DEGREES);
+        float sz = mp::same_math::sin(degrees[2] * DEGREES), cz = mp::same_math::cos(degrees[2] * DEGREES);
         return { { { cy * cz, cy * sz, -sy },
             { sx * sy * cz - cx * sz, sx * sy * sz + cx * cz, sx * cy },
             { cx * sy * cz + sx * sz, cx * sy * sz - sx * cz, cx * cy } } };
@@ -76,11 +77,11 @@ namespace {
         if (std::abs(sy) > 0.9999f) {
             // Straight up or down x and z turn about one axis: z stays where it was.
             float s = sy > 0 ? 1.0f : -1.0f;
-            float x = std::atan2(s * t.m[1][0], t.m[1][1]) / DEGREES + s * want[2];
+            float x = mp::same_math::atan2(s * t.m[1][0], t.m[1][1]) / DEGREES + s * want[2];
             return { near_to(x, want[0]), near_to(s * 90.0f, want[1]), want[2] };
         }
-        Vec a{ std::atan2(t.m[1][2], t.m[2][2]) / DEGREES, std::asin(sy) / DEGREES,
-            std::atan2(t.m[0][1], t.m[0][0]) / DEGREES };
+        Vec a{ mp::same_math::atan2(t.m[1][2], t.m[2][2]) / DEGREES, mp::same_math::asin(sy) / DEGREES,
+            mp::same_math::atan2(t.m[0][1], t.m[0][0]) / DEGREES };
         Vec b{ a[0] + 180.0f, 180.0f - a[1], a[2] + 180.0f };
         float da = 0, db = 0;
         for (int i = 0; i < 3; i++) {

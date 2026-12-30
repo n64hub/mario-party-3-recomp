@@ -6,9 +6,9 @@
 //   buffers, the sound, the threads' stacks and queues), each range with why. The desync checker leaves it out.
 // - The dynamic noise, worked out each frame from game memory: background tiles on their way, the drawing lists and
 //   sprite matrices a window's shape changes, and the heaps' free blocks.
-// - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
-//   the game does, not only what it shows, and Message Box Text writes the boxes' sprite attributes in game memory
-//   (a PC whose differ is refused).
+// - The settings a match plays the host's of, on every PC, to stay in step: Board Movement, Map Scrolling and Character Models change what
+//   the game does, not only what it shows, and Message Box Text writes the boxes' sprite attributes in game memory.
+//   What reads them asks the engine's src/match_settings.h.
 // - The natives patches/netplay.c and us.toml's sprite hooks call, and the play widening us.toml's hooks that move
 //   or hide what stays in game memory read (mp3_play_widening).
 //
@@ -22,9 +22,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include "recomp.h"
@@ -36,7 +34,6 @@ namespace mp_display_list {
 float picture_aspect();  // the engine's src/aspect_ratio.cpp: the window's picture's shape
 }
 
-#include "recompui/config.h"
 #include "engine_native.h"
 #ifdef MP_ROLLBACK_PROOF
 #include "rollback_proof.h"
@@ -326,21 +323,6 @@ void spotlights(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
-std::string value_text(const recomp::config::ConfigValueVariant& value) {
-    return std::visit(
-        [](const auto& v) -> std::string {
-            using T = std::decay_t<decltype(v)>;
-            if constexpr (std::is_same_v<T, std::string>) {
-                return v;
-            } else if constexpr (std::is_arithmetic_v<T>) {
-                return std::to_string(v);
-            } else {
-                return "?";
-            }
-        },
-        value);
-}
-
 // A sprite's matrices differ between PCs with different window shapes (drawing above), and when the game lets a
 // sprite go its bytes stay in the heap and can end up inside another block that its new owner doesn't write
 // (np_test frame 6553: a 0x450 block holding an old sprite's matrices), where they are compared. So as the game kills
@@ -511,17 +493,12 @@ void marioparty::init_netplay() {
         drawing(m, dynamic);
         spotlights(m, dynamic);
     };
-    h.settings = []() {
-        std::vector<std::pair<std::string, std::string>> out;
-        auto& general = recompui::config::get_general_config();
-        for (const char* key : {"board_movement", "map_scrolling", "character_detail", "window_text"}) {
-            out.emplace_back(key, value_text(general.get_option_value(key)));
-        }
-        return out;
-    };
-    // The skips (src/game/skips.cpp) are never a reason to refuse a player: everyone's are the host's.
+    // Never a reason to refuse a player: everyone's are the host's, the skips' (src/game/skips.cpp) too.
     h.options = []() {
         std::vector<mp_netplay::Option> out;
+        for (const char* key : {"board_movement", "map_scrolling", "character_detail", "window_text"}) {
+            out.push_back(mp_netplay::setting_option(key));
+        }
         for (const auto& skip : mp3_skips::values()) {
             out.push_back({skip.key, skip.name, skip.value});
         }

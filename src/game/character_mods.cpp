@@ -697,7 +697,8 @@ extern "C" void mp3_color_step(uint8_t* rdram, recomp_context* ctx) {
 // word for an extra character that is experimental, `chr` its square. From 6 on the pieces of the bar over the panel
 // (patches/select_bar.c): its frame's left side, middle and right side, for `chr` lines, the Start button, the title of
 // the party's outfit and its name, whose picture is as wide for each of them, the title of the new characters, the word
-// when any of them is experimental, and On (`chr` 1) or Off. Gives how wide it is in its own pixels, 0 when there is none.
+// when any of them is experimental, and On (`chr` 1) or Off. 15 is online play's badge on the mode select
+// (patches/online_grid.c), `chr` its picture of eight. Gives how wide it is in its own pixels, 0 when there is none.
 extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     static std::map<std::string, std::pair<uint32_t, int>> labels; // place and width
@@ -705,7 +706,7 @@ extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
     label_place = 0;
     ctx->r2 = 0;
     enum { ARROW_L, ARROW_R, Z, OUTFIT, OUTFIT_NAME, EXPERIMENTAL, LEFT, MIDDLE, RIGHT, START, PARTY_TITLE, PARTY_NAME,
-        NEW_TITLE, NEW_EXPERIMENTAL, STATE, KINDS };
+        NEW_TITLE, NEW_EXPERIMENTAL, STATE, NEW_BADGE, KINDS };
     const bool own = kind == OUTFIT || kind == OUTFIT_NAME;
     if (kind < 0 || kind >= KINDS || (own && outfits(chr) <= 0)) return;
     if ((kind == PARTY_TITLE || kind == PARTY_NAME) && party_outfits() <= 0) return;
@@ -724,7 +725,7 @@ extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
             key += names.emplace_back(looks.party_outfit_name(i)) + "/";
         }
         name = names[std::clamp(looks.party_outfit(), 0, party_outfits())];
-    } else if ((kind >= LEFT && kind <= RIGHT) || kind == STATE) {
+    } else if ((kind >= LEFT && kind <= RIGHT) || kind == STATE || kind == NEW_BADGE) {
         key += std::to_string(chr);
     }
     auto [it, isnew] = labels.try_emplace(key + name);
@@ -742,6 +743,7 @@ extern "C" void mp3_label(uint8_t* rdram, recomp_context* ctx) {
             case PARTY_NAME: l = mp3::bar_label(rom, name, names); break;
             case NEW_TITLE: l = mp3::bar_label(rom, "New Characters"); break;
             case STATE: l = mp3::state_label(rom, chr != 0); break;
+            case NEW_BADGE: l = mp3::new_badge(rom, chr); break;
             case EXPERIMENTAL: case NEW_EXPERIMENTAL: l = mp3::words_label(rom, "", "Experimental"); break;
             default: l = mp3::words_label(rom, kind == OUTFIT ? "Outfit: " : "", name); break;
         }
