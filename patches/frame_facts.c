@@ -251,7 +251,7 @@ RECOMP_PATCH void func_80105A8C_koopa(void) { cursor_sound(&D_80109414_koopa); }
 // The choice is the game's own because the game counts on it. Each sound may only have some of the voices, so a number
 // kept after its sound has ended is safe as long as no sound that shares its voices starts. Motor Rooter keeps the
 // number of each player's motor and sets its volume every frame, by how far the player is from a ring, long after the
-// race's end has faded the motors out. The motors have voices 7 to 9 and the winner's line voice 3. When a new sound
+// race's end has faded the motors out. A duel's motors have voices 7 and 9, the winner's line voice 3. When a new sound
 // got the lowest number not in use, the line got the one a motor had left, and "I'm the best!" played at the loser's
 // distance: faint, or not at all.
 //
