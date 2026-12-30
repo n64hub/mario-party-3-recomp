@@ -88,7 +88,8 @@ namespace {
     const Character CHARACTER[mp3_extra::Count] = {
         {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, {340, 372, 220}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
         {"Battle T", "Ready for a battle!", {10, 40}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, NONE, NONE},
-        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {}, {10, 256}, {19, 305}, {53, 6}},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 275}, {10, 256},
+            {19, 305}, {53, 6}},
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 0}, {10, 256},
             {19, 305}, {53, 6}},
         {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256},
@@ -507,7 +508,7 @@ namespace {
 
 const std::vector<std::vector<int>>& mp3_extra::squares() {
     static const std::vector<std::vector<int>> all = {
-        {ToadBlue, ToadYellow, BattleT}, {BabyBowser, BabyBowserRed, BabyBowserBlue}, {Belltop}};
+        {ToadBlue, ToadYellow, BattleT}, {BabyBowserBlue, BabyBowserRed, BabyBowserPurple}, {Belltop}};
     return all;
 }
 
