@@ -1907,21 +1907,21 @@ before_vram = 0x80111E5C
 text = "{ int mp3_skins_on(void); void squares_places(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r2; squares_places(rdram, &c); ctx->r2 = c.r2; } }"
 
 # The panel behind them (Hu3DModelPosSet's y, and its model in a0; Hu3DModelScaleSet as it opens and once it has) reaches the third row, or the
-# labels under the second.
+# labels under the second, and a party's stands in front of the star under it (z in a3).
 [[patches.hook]]
 func = "func_80111650_msetup"
 before_vram = 0x80111C28
-text = "{ int mp3_skins_on(void); void squares_panel_y(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r6; c.r5 = ctx->r4; squares_panel_y(rdram, &c); ctx->r6 = c.r2; } }"
+text = "{ int mp3_skins_on(void); void squares_panel_y(uint8_t*, recomp_context*); void squares_panel_z(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r6; c.r5 = ctx->r4; squares_panel_y(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r7; squares_panel_z(rdram, &c); ctx->r7 = c.r2; } }"
 
 [[patches.hook]]
 func = "func_8010E52C_msetup"
 before_vram = 0x8010E760
-text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; } }"
+text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); void squares_panel_depth(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; c = *ctx; c.r4 = ctx->r7; squares_panel_depth(rdram, &c); ctx->r7 = c.r2; } }"
 
 [[patches.hook]]
 func = "func_8010E52C_msetup"
 before_vram = 0x8010E86C
-text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; } }"
+text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); void squares_panel_depth(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; c = *ctx; c.r4 = ctx->r7; squares_panel_depth(rdram, &c); ctx->r7 = c.r2; } }"
 
 # Their portraits show, fade in and out and go with the game's.
 [[patches.hook]]
