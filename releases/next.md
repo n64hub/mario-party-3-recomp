@@ -1,0 +1,1 @@
+- **Toadstool Titan's room zooms in on the winner as smoothly as the players in it** ([mario-party-trinity-recomp#801](https://github.com/n64hub/mario-party-trinity-recomp/issues/801)): as the minigame ended, the room moved in steps, 30 a second, while the players standing in it were drawn at the display's rate, so they slid against the floor. They now move together.
