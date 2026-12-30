@@ -92,6 +92,39 @@ namespace {
         return db < da ? b : a;
     }
 
+    // Another way of saying the same turns: x and z half a turn on and y mirrored or not, and whole turns of each. It says a
+    // whole movement's as well as one moment's.
+    struct Said {
+        bool other = false;
+        Vec on{}; // whole turns, in degrees
+
+        float value(float angle, int axis) const {
+            return (other ? axis == 1 ? 180.0f - angle : angle + 180.0f : angle) + on[axis];
+        }
+        float slope(float slope, int axis) const { return other && axis == 1 ? -slope : slope; }
+        bool same() const { return !other && on == Vec{}; }
+    };
+
+    // The one that says `turn` with the angles nearest to `want`, as angles_of picks them.
+    Said nearest(const Vec& turn, const Vec& want) {
+        Said best;
+        float least = 1e9f;
+        for (bool other : { false, true }) {
+            Said said{ other, {} };
+            float far = 0;
+            for (int i = 0; i < 3; i++) {
+                float angle = said.value(turn[i], i);
+                said.on[i] = -360.0f * std::round((angle - want[i]) / 360.0f);
+                far += std::abs(angle + said.on[i] - want[i]);
+            }
+            if (far < least) {
+                least = far;
+                best = said;
+            }
+        }
+        return best;
+    }
+
     enum Kind : uint8_t { MOVE = 0x17, SCALE = 0x1B, TURN = 0x4C };
 
     struct Key {
@@ -543,20 +576,44 @@ std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, c
     Local none = slope(now, now);
     stretches.push_back({ *times.rbegin(), now, none, none });
 
+    // The game goes from one movement to the next by the angles, not the turns, and an arm that has swung right round is where
+    // it began with angles a whole turn on: it would swing back round as the next movement starts (#835 of Mario Party
+    // Trinity). So a movement ends, as it starts, with the angles nearest to the model's own. They change half way, where no
+    // other movement is mixed in, from one key to another of the same time and the same turn: the game never plays what is
+    // between two such keys.
+    size_t half = 0;
+    for (size_t i = 1; i < stretches.size(); i++) {
+        const int middle = *times.rbegin() / 2;
+        if (half == 0 || std::abs(stretches[i].at - middle) < std::abs(stretches[half].at - middle)) {
+            half = i;
+        }
+    }
+
     Motion made;
     made.frames = motion.frames;
     for (size_t i = 0; i < to.size(); i++) {
+        const Said ending = half ? nearest(now.turn[i], to[i].turn) : Said{};
         for (uint8_t kind : { MOVE, TURN }) {
+            const bool changes = kind == TURN && !ending.same();
             for (int axis = 0; axis < 3; axis++) {
                 Track track{ int(i), axis, kind, {} };
-                bool moves = false;
-                for (const Stretch& s : stretches) {
+                for (size_t n = 0; n < stretches.size(); n++) {
+                    const Stretch& s = stretches[n];
                     auto pick = [&](const Local& l) { return (kind == TURN ? l.turn : l.move)[i][axis]; };
                     Key key{ float(s.at), pick(s.start), pick(s.out), pick(s.in) };
-                    moves |= std::abs(key.value - pick(stretches[0].start)) > 0.02f || std::abs(key.out) > 0.02f ||
-                        std::abs(key.in) > 0.02f;
+                    if (changes && n == half) {
+                        track.keys.push_back({ key.at, key.value, 0, 0 });
+                    }
+                    if (changes && n >= half) {
+                        key = { key.at, ending.value(key.value, axis), ending.slope(key.out, axis),
+                            ending.slope(key.in, axis) };
+                    }
                     track.keys.push_back(key);
                 }
+                bool moves = std::any_of(track.keys.begin(), track.keys.end(), [&](const Key& key) {
+                    return std::abs(key.value - track.keys[0].value) > 0.02f || std::abs(key.out) > 0.02f ||
+                        std::abs(key.in) > 0.02f;
+                });
                 if (!moves) {
                     track.keys.resize(1);
                     track.keys[0].out = track.keys[0].in = 0;
