@@ -22,6 +22,7 @@ extern u8 D_801057D8_shared_board;           // the block is shown
 extern s16 D_80100D94_shared_board[3][2];    // where each block's number goes once rolled
 
 void func_800DE9B8_shared_board_000F25D8(s32 player, s32 roll, s32 x, s32 y); // places a number, one digit or two
+void dice_row_place(s32 player); // patches/dice_number.c
 
 // A turn's next block: called as a number leaves its place over the player, for the next block and after the last one.
 RECOMP_PATCH void func_800DBE6C_shared_board(s32 arg0) {
@@ -30,6 +31,10 @@ RECOMP_PATCH void func_800DBE6C_shared_board(s32 arg0) {
     if (dice->omObj != NULL) {
         omDelObj(dice->omObj);
         dice->omObj = NULL;
+    }
+    // @recomp The number goes to its place in the row next, which stands over the player at the map's edges too.
+    if (arg0 != DICE_NOBODY && D_8010570E_shared_board > 1) {
+        dice_row_place(arg0);
     }
     // @recomp The maps again, until this next block is hit.
     if (arg0 != DICE_NOBODY && dice->rollValueIdx + 1 < D_8010570E_shared_board) {
