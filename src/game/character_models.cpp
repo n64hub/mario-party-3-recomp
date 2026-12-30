@@ -98,6 +98,10 @@ extern "C" void mp3_character_models_setup() {
 
 // The file id (dir << 16 | file) DataRead, DataReadTemp or DataReadNum reads in place of the one asked for.
 extern "C" uint32_t mp3_character_model_file(uint8_t* rdram, uint32_t file) {
+    // A match plays by the host's option, from its first file on.
+    if (mp_character_models::match_began()) {
+        swapping = mp_character_models::high();
+    }
     if (mp_character_models::high() != swapping) {
         MEM_H(0, LIST_SIZE_WANTED) = MEM_HU(0, LIST_SIZE_WANTED) | 1;
     }
