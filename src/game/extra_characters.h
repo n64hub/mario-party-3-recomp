@@ -12,7 +12,7 @@
 // from the extra one's own in the player's ROM. No part of them comes with this program.
 namespace mp3_extra {
     // Kept by their numbers in character_skins.txt: a new one goes last.
-    enum Extra { ToadBlue, BattleT, BabyBowser, BabyBowserRed, BabyBowserBlue, Belltop, ToadYellow, Count };
+    enum Extra { ToadBlue, BattleT, BabyBowserPurple, BabyBowserRed, BabyBowserBlue, Belltop, ToadYellow, Count };
 
     // The character select's squares, each with the characters it can be, the first of them until a player changes it.
     const std::vector<std::vector<int>>& squares();
