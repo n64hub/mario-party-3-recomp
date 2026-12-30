@@ -135,9 +135,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (func_800222B0_main).
 - **What shapes a party** is chosen where the party is set up, not on the General tab; an option that isn't about one
   party is an ordinary setting. The character select has a bar over its panel for what is the whole party's
-  (`patches/select_bar.c`), which Start opens and closes. In it Z turns New Characters on and off, Off by default
-  (`src/game/party_extras.cpp`, a hidden option of the General tab), and Mario Party Trinity adds a line for the
-  party's outfit, changed with L and R.
+  (`patches/select_bar.c`), which Start opens, and Start or B closes. In it Z turns New Characters on and off, Off by
+  default (`src/game/party_extras.cpp`, a hidden option of the General tab), and Mario Party Trinity adds a line for
+  the party's outfit, changed with L and R.
 - **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
   game has of the character, the game's movements turned to its joints (`retarget.cpp`;
   a model file has one of its own too, which a scene goes back to: a player's is it standing, so one made for a story

@@ -2,15 +2,15 @@
 // (src/game/character_mods.cpp's mp3_board_outfit: Mario Party Trinity's, themed on a board), and whether the new
 // characters show (mp3_new_characters; patches/extra_squares.c has their squares).
 //
-// It is closed as the select opens, with only the Start button in the middle over the panel. Start opens it and closes it:
-// the button goes to the left as a box in the frame of the guide's opens around it, with a line for each that there is,
-// "Board Outfits:" with the outfit's name between the arrows with L and R in them, and "New Characters" with the Z button
-// and ON or OFF. While it is open L and R change the outfit and Z the new characters (patches/skins.c), and the stick, A
-// and B do what they always do. It is as wide as the longest of the outfits' names needs, whichever it shows. Any player who
-// is still choosing can press them, and only a party's select has it.
+// It is closed as the select opens, with only the Start button in the middle over the panel. Start opens it, and Start
+// or B closes it: the button goes to the left as a box in the frame of the guide's opens around it, with a line for
+// each that there is, "Board Outfits:" with the outfit's name between the arrows with L and R in them, and "New
+// Characters" with the Z button and ON or OFF. While it is open L and R change the outfit and Z the new characters
+// (patches/skins.c), and the stick and A do what they always do. It is as wide as the longest of the outfits' names
+// needs, whichever it shows. Any player who is still choosing can press them, and only a party's select has it.
 //
 // - bar_make: the screen's sprites are made. Whether there is a bar.
-// - bar_press: Start.
+// - bar_press: Start, and B while it is open.
 // - bar_outfit, bar_characters: L and R, and Z, while it is open.
 // - bar_step: each frame, from each cursor.
 // - bar_fade: with the portraits, 0 to 0x100.
