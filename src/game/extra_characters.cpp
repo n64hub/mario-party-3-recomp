@@ -114,12 +114,14 @@ namespace {
         int files_each, first, pictures, pictures_each;
         How how;
         Box box; // where in the picture, all of it for none
+        int corner = 0; // how many pixels of the box's first line, and of its last, a cut corner takes at each end
     };
     const Head HEADS[] = {
         {18, 45, false, 1, 0, 1, 0, How::Black, {}},
         {19, 54, false, 1, 0, 1, 0, How::Black, {}},
         {19, 216, false, 1, 0, 1, 0, How::Head, {}},
-        {19, 263, false, 1, 0, 1, 0, How::Black, {14, 4, 28, 28}},
+        // A player's status box on the board: what is inside the rim of its tile, which is 30 x 30 with its corners cut.
+        {19, 263, false, 1, 0, 1, 0, How::Black, {15, 5, 28, 28}, 3},
         {20, 20, false, 1, 0, 1, 0, How::Black, {}},
         {21, 4, false, 1, 0, 1, 0, How::Black, {}},
         {33, 0, false, 1, 0, 1, 0, How::Head, {}},
@@ -263,6 +265,7 @@ namespace {
         Box box = h.box.w ? h.box : Box{0, 0, p.w, p.h};
         Picture head = cut_out(rom, c, true);
         Box all = mp3::ink(head);
+        const Picture theirs = p;
         if (h.how == How::Whole) {
             Picture whole = cut_out(rom, c, false);
             mp3::fill(p, box, 0);
@@ -294,6 +297,14 @@ namespace {
         } else {
             mp3::fill(p, box, 0x000000FF);
             mp3::draw(p, {box.x + 1, box.y + 1, box.w - 2, box.h - 2}, head, all);
+        }
+        // The corners cut off the box are the picture's own.
+        for (int y = 0; y < h.corner; y++) {
+            for (int x = 0; x < h.corner - y; x++) {
+                for (int px : {box.x + x, box.x + box.w - 1 - x}) {
+                    for (int py : {box.y + y, box.y + box.h - 1 - y}) p.set(px, py, theirs.at(px, py));
+                }
+            }
         }
     }
 
