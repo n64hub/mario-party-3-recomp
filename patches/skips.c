@@ -8,8 +8,9 @@
 //   is where it decides.
 // - Quick Boo: what Boo says besides the two questions is left out. The box that tells a player being robbed how to
 //   chase Boo away stays.
+// - Quick Game Guy: he says one line, on his space or for a Lucky Charm, and his minigames' welcomes are their names.
 //
-// The six Battle Royal boards have their own copies of the three events, with the same messages. None of it changes how
+// The six Battle Royal boards have their own copies of these events, with the same messages. None of it changes how
 // fast the game runs. In an online match every copy goes by the host's options.
 
 #include "patches.h"
@@ -24,6 +25,7 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define QUICK_BANK 2
 #define QUICK_SHOP 4
 #define QUICK_BOO 8
+#define QUICK_GAME_GUY 16
 
 #define BANK_COINS 5
 #define COINS_LOST_SOUND 0x10A
@@ -42,11 +44,19 @@ u32 mp3_skips_on(void); // a bit for each of these
 #define BOO_COINS_FROM_LAST 0x620D
 #define BOO_RESULT_FIRST 0x6210
 #define BOO_RESULT_LAST 0x6214
+#define GAME_GUY_COINS 0x2F00
+#define GAME_GUY_NO_COINS 0x2F01
+#define GAME_GUY_LEAVES 0x2F02
 
 // The game's text codes.
 #define TEXT_CLEAR "\x0B"
 #define TEXT_YELLOW "\x07\x0F"
 #define TEXT_PLAIN "\x16\x19"
+#define TEXT_GREEN "\x05\x0F"
+#define TEXT_FACE "\x1A\x1A\x1A\x1A" // past a window's face
+#define TEXT_COMMA "\x82"
+#define TEXT_BANG "\xC2"
+#define TEXT_WAIT "\x19\xFF" // until A is pressed
 
 extern s16 mbDlgWinId;
 extern s16 D_800D6A48_main;
@@ -189,6 +199,8 @@ s32 quick_message(s32 message) {
     } else if ((skips & QUICK_BOO) && group == BOO_FIRST) {
         out = (message >= BOO_NO_COINS && message <= BOO_COINS_FROM_LAST && message != BOO_FROM_WHOM) ||
               (message >= BOO_RESULT_FIRST && message <= BOO_RESULT_LAST);
+    } else if (skips & QUICK_GAME_GUY) {
+        out = message == GAME_GUY_LEAVES;
     }
     if (out) {
         mbDlgWinId = WINDOW_LEFT_OUT;
@@ -202,4 +214,29 @@ s32 quick_answer(void) {
 
     shop_asked = TRUE;
     return answer;
+}
+
+// The words a box opens with: a shorter message for some, and the message itself for the rest.
+s32 quick_words(s32 message) {
+    u32 skips = mp3_skips_on();
+
+    if ((skips & QUICK_GAME_GUY) && message == GAME_GUY_COINS) {
+        return (s32)(TEXT_CLEAR TEXT_FACE "All your coins are at stake" TEXT_BANG TEXT_WAIT);
+    }
+    if ((skips & QUICK_GAME_GUY) && message == GAME_GUY_NO_COINS) {
+        return (s32)(TEXT_CLEAR TEXT_FACE "No coins" TEXT_COMMA " no game" TEXT_BANG TEXT_WAIT);
+    }
+    return message;
+}
+
+// The welcome of one of Game Guy's minigames (0 to 3, in their overlays' order), or 0 for its own.
+s32 game_guy_welcome(s32 game) {
+    static char* const names[] = {
+        TEXT_CLEAR TEXT_GREEN "Roulette" TEXT_PLAIN TEXT_BANG TEXT_WAIT,
+        TEXT_CLEAR TEXT_GREEN "Lucky 7" TEXT_PLAIN TEXT_BANG TEXT_WAIT,
+        TEXT_CLEAR TEXT_GREEN "Magic Boxes" TEXT_PLAIN TEXT_BANG TEXT_WAIT,
+        TEXT_CLEAR TEXT_GREEN "Sweet Surprise" TEXT_PLAIN TEXT_BANG TEXT_WAIT,
+    };
+
+    return (mp3_skips_on() & QUICK_GAME_GUY) ? (s32)names[game] : 0;
 }

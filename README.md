@@ -124,9 +124,9 @@ Party recomps. Each is Original by default, which plays as the console does:
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 
-Six more there leave out words and scenes, each Original until you turn it on: **Startup Logos**, **Mode Rules**,
-**Board Introduction**, **Quick Bank**, **Quick Shop** and **Quick Boo**. A new one says Experimental beside its name
-until it is well tested. An online match goes by its host's.
+Seven more there leave out words and scenes, each Original until you turn it on: **Startup Logos**, **Mode
+Rules**, **Board Introduction**, **Quick Bank**, **Quick Shop**, **Quick Boo** and **Quick Game Guy**. A new one
+says Experimental beside its name until it is well tested. An online match goes by its host's.
 
 A party's character select can have a third row with **new characters**: Toad, Baby Bowser and Belltop, made from what
 your own copy of the game has of them. Press Start there to open the bar at the top, then Z to turn New Characters on

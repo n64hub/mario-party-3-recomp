@@ -486,6 +486,30 @@
       }
     },
     {
+      "id": "quick_game_guy",
+      "label": "Quick Game Guy (Experimental)",
+      "help": "What Game Guy says, on his space or for a Lucky Charm. Original: his speeches, and a welcome to his minigame. On: one line that all your coins are at stake, or that you have none, and the minigame's name for its welcome.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_game_guy": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_game_guy": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_game_guy": "\"Original\""
+      }
+    },
+    {
       "id": "party_extras",
       "label": "Party Extras",
       "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, each marked Experimental there until it is well tested. An online match has the game's own characters. Off: the party as on the console.",

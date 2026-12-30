@@ -2107,17 +2107,69 @@ text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ct
 [[patches.hook]]
 func = "MBDlgWinExecY"
 before_vram = 0x800EC4E4
-text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; }"
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
 
 [[patches.hook]]
 func = "MBDlgWinCreate"
 before_vram = 0x800EC628
-text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; }"
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
 
 [[patches.hook]]
 func = "MBDlgWinInsertCreateY"
 before_vram = 0x800EC70C
-text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; }"
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
+
+# Quick Game Guy (patches/skips.c). A Lucky Charm's words are in a box each board opens by its own function, a1 the
+# message, which nothing else uses. After them, the welcomes of his four minigames, a1.
+[[patches.hook]]
+func = "func_8010A3B8_ChillyWaters"
+before_vram = 0x8010A3B8
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_80109F1C_w02"
+before_vram = 0x80109F1C
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010A1C8_w03"
+before_vram = 0x8010A1C8
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_80109F58_w04"
+before_vram = 0x80109F58
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_80109960_w05"
+before_vram = 0x80109960
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_8010B748_w06"
+before_vram = 0x8010B748
+text = "{ void quick_message(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_message(rdram, &asked); if (asked.r2 != 0) return; } { void quick_words(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = ctx->r5; quick_words(rdram, &asked); ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_80107104_game_guys_roulette"
+before_vram = 0x8010714C
+text = "{ void game_guy_welcome(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = 0; game_guy_welcome(rdram, &asked); if (asked.r2 != 0) ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_80106370_game_guys_lucky_7"
+before_vram = 0x801063D0
+text = "{ void game_guy_welcome(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = 1; game_guy_welcome(rdram, &asked); if (asked.r2 != 0) ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_80107020_game_guys_magic_boxes"
+before_vram = 0x80107084
+text = "{ void game_guy_welcome(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = 2; game_guy_welcome(rdram, &asked); if (asked.r2 != 0) ctx->r5 = asked.r2; }"
+
+[[patches.hook]]
+func = "func_80106594_game_guys_sweet_surprise"
+before_vram = 0x801065F8
+text = "{ void game_guy_welcome(uint8_t*, recomp_context*); recomp_context asked = *ctx; asked.r4 = 3; game_guy_welcome(rdram, &asked); if (asked.r2 != 0) ctx->r5 = asked.r2; }"
 
 [[patches.hook]]
 func = "MBDlgWinClose"
