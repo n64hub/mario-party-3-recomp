@@ -2205,3 +2205,14 @@ text = "if ((int16_t)ctx->r4 == -2) return;"
 func = "func_8005E1D8_main"
 before_vram = 0x8005E1D8
 text = "if ((int16_t)ctx->r4 == -2) { void quick_answer(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_answer(rdram, &asked); ctx->r2 = asked.r2; return; }"
+
+# Bowser Toss (overlay 0x34) lays its arena each frame in func_8010A908: the castle's gate and tower, then five pieces
+# of wall and ground past them from x 955.7, a piece every 704.5, moved on as a half's view (its x at 0x800D54F8, 12
+# bytes a half) flies along them. While the view stands at its starting x (0x800D6ABC) it hides all five, as a 4:3
+# picture ends at the gate's tower: a wider one showed sky and no ground past the tower until the throw. In a picture
+# wider than 4:3 they stand from the start, where the throw's first frame puts them. The shape is the one the game
+# plays by, since a hidden model's flag stays in its memory. (Mario Party Trinity #831)
+[[patches.hook]]
+func = "func_8010A908_bowser_toss"
+before_vram = 0x8010AA7C
+text = "{ float mp3_play_widening(void); if (mp3_play_widening() > 1.0f) { c1cs = 0; } }"
