@@ -1159,6 +1159,19 @@ func = "func_80106514_tidal_toss"
 before_vram = 0x8010658C
 text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } reach; reach.u = (uint32_t)ctx->r6; reach.f *= mp3_play_widening(); ctx->r6 = (gpr)(int32_t)reach.u; }"
 
+# The battle minigame results' Goomba past a wide window's sides (src/game/netplay.cpp, mp3_play_widening): he swings
+# in at one top corner, drops the players' coins and out at the other, waits there a second, and swings back to
+# throw a leftover coin to one of them. The swing's ends are 728 to 739 from the middle, just past 4:3's sides (657: the
+# camera is 1840 away and sees 30 degrees), so a wider window showed him hang in its corner while he waits, and appear
+# and vanish there (n64hub/mario-party-trinity-recomp#805). Past the outermost players (450), where he drops nothing
+# more, he is moved further out, more the further he is, so that each end is as far past the window's own side. The
+# swing's own x, which times the coins, is the caller's and stays. At 4:3 the same. func_80107B5C_mgresultbattle puts
+# him and his parachute at x (f12).
+[[patches.hook]]
+func = "func_80107B5C_mgresultbattle"
+before_vram = 0x80107B5C
+text = "{ float mp3_play_widening(void); float x = ctx->f12.fl; float past = ((x < 0.0f ? -x : x) - 450.0f) / 278.0f; if (past > 0.0f) { float out = 657.4f * (mp3_play_widening() - 1.0f) * past * past; ctx->f12.fl = x + (x < 0.0f ? -out : out); } }"
+
 # A board's models to the window's edges (src/game/netplay.cpp, mp3_play_widening): each
 # frame a board model (a player, a coin, a gate, a prop) is hidden while its middle is off the screen, more than 50
 # past 4:3's sides (x below -50 or above 370 of MBCamera3Dto2D's 320), so a wider window showed it pop in and out
