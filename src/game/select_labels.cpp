@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 
 #include "pictures.h"
 #include "rom_files.h"
@@ -173,6 +174,53 @@ mp3::Label mp3::state_label(std::span<const uint8_t> rom, bool on) {
     put_plain(word, rom, font, on ? "ON" : "OFF", 0, 0, on ? WHITE : OFF_WORD, 0);
     const Box in = ink(word);
     draw(p, {(p.w - in.w) / 2, (p.h - in.h) / 2, in.w, in.h}, word, in);
+    return file_of(rom, p);
+}
+
+mp3::Label mp3::new_badge(std::span<const uint8_t> rom, int picture) {
+    const std::vector<uint8_t> font = read_file(rom, 0, 0x2C);
+    if (font.empty()) return {};
+    constexpr int W = 80, H = 40, SIZE = 2;
+    constexpr float RIM = 1.5f, EDGE = 4.0f; // the dark rim, and the white edge inside it, from the outside
+    Picture p(W, H);
+    auto blend = [](uint32_t a, uint32_t b, float t) {
+        uint32_t out = 255;
+        for (int shift = 8; shift < 32; shift += 8) {
+            const float from = float(a >> shift & 255), to = float(b >> shift & 255);
+            out |= uint32_t(from + (to - from) * std::clamp(t, 0.0f, 1.0f) + 0.5f) << shift;
+        }
+        return out;
+    };
+    // The light: a slanted band whose middle goes from past the left end to past the right one.
+    const float band = picture <= 0 ? -1000.0f : -10.0f + 100.0f * float(picture - 1) / 6;
+    auto lit = [&](uint32_t c, int x, int y) {
+        const float away = std::abs(float(x) + 0.4f * float(y - H / 2) - band);
+        return away < 9 ? blend(c, WHITE, 0.95f * (1 - away / 9)) : c;
+    };
+    constexpr float R = H / 2.0f - 1; // the pill's round ends
+    for (int y = 0; y < H; y++) {
+        for (int x = 0; x < W; x++) {
+            const float px = float(x) + 0.5f, py = float(y) + 0.5f - H / 2.0f;
+            const float dx = px - std::clamp(px, R + 1, W - R - 1), in = R - std::sqrt(dx * dx + py * py);
+            if (in < 0) continue;
+            uint32_t c = 0x06480FFF;
+            if (in >= EDGE) {
+                const float down = (py + R) / (2 * R);
+                c = down < 0.5f ? blend(0xD4FF52FF, 0x35EF2AFF, down * 2) : blend(0x35EF2AFF, 0x04A324FF, down * 2 - 1);
+                if (in >= EDGE + 2 && py < -2) c = blend(c, WHITE, 0.55f * (-py) / R + 0.15f); // the gloss
+                c = lit(c, x, y);
+            } else if (in >= RIM) {
+                c = WHITE;
+            }
+            p.set(x, y, c);
+        }
+    }
+    const std::string words = "NEW!";
+    int at = (W - width_of(rom, words) * SIZE) / 2;
+    for (char c : words) {
+        put_letter(p, font, code_of(c), at, (H - GLYPH_H * SIZE) / 2, SIZE, WHITE);
+        at += width_of(rom, {1, c}) * SIZE;
+    }
     return file_of(rom, p);
 }
 

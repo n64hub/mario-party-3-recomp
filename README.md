@@ -115,6 +115,26 @@ who plays which, open the menu (Esc), and on Controls press Assign players, then
 key) in the players' order, and Confirm; after, the keyboard stays player 1's unless a player was given it. As on a
 console, a player without a pad is the computer's, and who else the computer plays is the game's own setting.
 
+## Online play (experimental)
+
+Two to four people play together over the internet, each on their own computer. It is new and has been played by few
+people so far: when something goes wrong in it, please open an
+[issue](https://github.com/n64hub/mario-party-3-recomp/issues).
+
+- Choose **Online Play** on the start menu or, in Party Mode, the red grid in the ground.
+- One player hosts with a room code and sends it to the others, who join with it. The match starts from the room when
+  everyone is ready. Most home routers need no setup. Two strict ones may not reach each other: the game then says so,
+  and the host can forward a port on theirs and be joined by address.
+- Everyone needs the same version of the game and the same mods; the room says what differs. Settings may differ. The
+  few that change the game itself (Board Movement, Map Scrolling, Character Models, Message Box Text and the skips on
+  the General tab) are the host's for everyone while the match lasts, and your own again after it. Window, graphics,
+  frame rate and sound are each player's own.
+- A press takes effect once it has reached everyone, so the delay grows with the distance between you. The game keeps
+  it as short as the connection allows. A wired connection helps.
+- Everyone plays on a copy of the host's save. No one's own save changes.
+- The players' computers connect straight to each other, so the others in your room can see your internet address.
+  Play with people you trust, and give the code only to them.
+
 ## Options
 
 The menu (Esc) holds the settings, and its General tab ends with two for the boards, the same in each of the Mario
@@ -157,6 +177,10 @@ Thanks to [jajdp](https://github.com/jajdp), [91-cell](https://github.com/91-cel
 [clintosfan](https://github.com/clintosfan) for testing it and reporting what they found, from minigames and boards
 squeezed or stretched in a wide window to sprites and wipes drawn wrong and a crash after the players are chosen.
 clintosfan also sent fixes for several of them.
+
+Online play is built from [drwienerful](https://github.com/drwienerful)'s netplay for Mario Party 3.
+[emmabyte](https://github.com/emmabyte) proposed online play for Mario Party, built its first version and wrote parts
+of the engine it runs on.
 
 ## License
 

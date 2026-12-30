@@ -40,8 +40,8 @@ headers threads need) and open `MarioParty3Recompiled.html` in Chrome or Firefox
 ## Online play
 
 The page carries the engine's online play, over WebRTC data channels (`lib/mario-party-engine/docs/netplay.md`, In a
-browser, says how), and like the desktop program shows it only to a tester. A page can't listen on a port, so its rooms
-are by room code only, and it has no default mailbox to pass one through: Online shows once the page's address asks for
+browser, says how), but unlike the desktop program shows it only to a tester. A page can't listen on a port, so its rooms
+are by room code only, and it has no default mailbox to pass one through: Online shows, in the start menu and in the game, once the page's address asks for
 it and names an ntfy server that takes a page's requests, `MarioParty3Recompiled.html?MPNET_ONLINE=1&MPNET_MAILBOX=<url>`
 (the engine's `tools/netplay/mailbox_server.py` is a stand-in for a test on one machine). Every `MPNET_` setting goes in
 the address the same way. The page is linked with `-Wl,--build-id`: a room compares that id, so only pages of the same

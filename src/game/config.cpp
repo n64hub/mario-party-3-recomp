@@ -22,6 +22,7 @@
 #include "../../lib/mario-party-engine/src/rewind.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
 #include "../../lib/mario-party-engine/src/background_colors.h"
+#include "../../lib/mario-party-engine/src/match_settings.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "../../lib/mario-party-engine/src/window_text.h"
 #include "marioparty3.h"
@@ -44,8 +45,10 @@ namespace {
 
 extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    auto value = recompui::config::get_graphics_config().get_option_value(bg_2d_option);
-    ctx->r2 = (static_cast<Bg2DMode>(std::get<uint32_t>(value)) == Bg2DMode::ZoomToFill) ? 1 : 0;
+    auto value = std::get<uint32_t>(recompui::config::get_graphics_config().get_option_value(bg_2d_option));
+    // The host's in an online match that lists it (the combined program's, whose guests' zoom writes game memory).
+    value = mp_match_setting(bg_2d_option, value);
+    ctx->r2 = (static_cast<Bg2DMode>(value) == Bg2DMode::ZoomToFill) ? 1 : 0;
 }
 
 void marioparty::init_config() {
