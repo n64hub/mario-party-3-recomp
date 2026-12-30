@@ -114,7 +114,8 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 # scales from 2 down, each shrinking a little every game frame, were paired with a look-alike now and then, and one
 # was drawn sliding in from another's place (#295). Its intro flies the four Lakitus in, each a sprite in strips (a
 # picture 56 by 56) on a cloud and with a number, all three growing together for about 45 game frames, and all three
-# are paired and glide together: RT64 pairs a sprite's strips at another scale too. Until it did, all but the sky's
+# are paired and glide together: RT64 pairs a sprite's strips at another scale too, and the number, which moves twice
+# its own height a game frame, by its key (N64Recomp-browser v0.373.0). Until it did, all but the sky's
 # clouds were unpaired at each new scale (mp_hud_rescaled_start), and the fly-in stepped at the game's frame rate
 # (n64hub/mario-party-trinity-recomp#895).
 # Its scale across goes to mp_hud_sprite_scale too: a board's title card (a picture 226 wide) overshoots to about 1.6
