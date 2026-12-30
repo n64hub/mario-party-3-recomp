@@ -12,6 +12,7 @@
 
 #include "patches.h"
 #include "extra_squares.h"
+#include "game/camera.h"
 
 s32 mp3_looks(s32 chr, s32 colors);
 s32 mp3_extras(void);
@@ -33,6 +34,9 @@ void mp3_extras_play(u8* characters, s32 cancelled);
 #define BOX_ROOM 6 // down that all of it goes for the bar over it (patches/select_bar.c)
 #define PANEL_SCALE 1.2f // the game's own
 #define ROW_STEPS 12 // frames that the row takes to come and go
+// Where the panel stands in place of PANEL_Z. The star's tip reaches up behind the third row, at a z of -254 to about -120
+// there, in front of the game's panel, and the guide beside it stands at 197, over the panel's corner.
+#define PANEL_NEAR_Z -20.0f
 #define PANEL_WIDE 1.04f // its width with outfits to pick, for the arrows beside the portraits at its sides
 
 extern s16 D_8011A938_msetup; // what the characters are for
@@ -54,6 +58,8 @@ static s16 screen_group;
 static f32 panel_grows; // of its height, 0 for the game's own panel
 static f32 panel_wide; // 1 for the game's own
 static f32 panel_y;
+static f32 panel_z;
+static f32 panel_near = 1.0f; // of its distance from the camera and of its size, 1 for the game's own
 static s32 panel_down; // pixels
 
 typedef union {
@@ -71,8 +77,10 @@ s32 squares_party(void) {
 }
 
 // The panel for as much of the row as there is. It keeps its top where it was, but for panel_down: its middle goes down by
-// half of what it grows.
+// half of what it grows. It comes nearer along the camera's own lines, as much smaller as it is nearer: the picture of it
+// stays the same, and what stands between the two places is behind it.
 static void panel_measure(void) {
+    Vec* eye = &gCameraList[0].pos;
     Vec at = { 0.0f, PANEL_Y, PANEL_Z };
     Vec2f high, low;
     f32 grows = panel_wide > 1.0f ? LABEL_ROOM : 0.0f;
@@ -83,6 +91,13 @@ static void panel_measure(void) {
     Hu3DCam3DToScreen(0, &at, &low);
     panel_y = PANEL_Y - (panel_down + grows / 2.0f) * 100.0f / (low.y - high.y);
     panel_grows = PANEL_STRETCH * grows / row_height;
+    panel_z = PANEL_Z;
+    panel_near = 1.0f;
+    if (squares_party() && eye->z > PANEL_NEAR_Z) {
+        panel_near = (eye->z - PANEL_NEAR_Z) / (eye->z - PANEL_Z);
+        panel_y = eye->y + (panel_y - eye->y) * panel_near;
+        panel_z = PANEL_NEAR_Z;
+    }
 }
 
 static void portraits_fade(s32 dims) {
@@ -242,8 +257,10 @@ void squares_step(void) {
         row += row < to ? 1 : -1;
         panel_measure();
         if (panel >= 0) {
-            Hu3DModelPosSet(panel, 0.0f, panel_y, PANEL_Z);
-            Hu3DModelScaleSet(panel, PANEL_SCALE * panel_wide, PANEL_SCALE * (1.0f + panel_grows), PANEL_SCALE);
+            f32 scale = PANEL_SCALE * panel_near;
+
+            Hu3DModelPosSet(panel, 0.0f, panel_y, panel_z);
+            Hu3DModelScaleSet(panel, scale * panel_wide, scale * (1.0f + panel_grows), scale);
         }
         portraits_fade(1);
     }
@@ -296,15 +313,22 @@ u32 squares_panel_y(u32 given, s32 model) {
 
     panel = model;
     y.value = panel_y;
-    return panel_grows > 0.0f || panel_down ? y.bits : given;
+    return panel_grows > 0.0f || panel_down || panel_near < 1.0f ? y.bits : given;
 }
 
-// The panel's scale up and down, `given` the one across.
+u32 squares_panel_z(u32 given) {
+    Bits z;
+
+    z.value = panel_z;
+    return panel_near < 1.0f ? z.bits : given;
+}
+
+// The panel's scale up and down, `given` the game's, which is the same all three ways.
 u32 squares_panel_scale(u32 given) {
     Bits scale;
 
     scale.bits = given;
-    scale.value *= 1.0f + panel_grows;
+    scale.value *= panel_near * (1.0f + panel_grows);
     return scale.bits;
 }
 
@@ -313,7 +337,16 @@ u32 squares_panel_width(u32 given) {
     Bits scale;
 
     scale.bits = given;
-    scale.value *= panel_wide;
+    scale.value *= panel_near * panel_wide;
+    return scale.bits;
+}
+
+// And front to back.
+u32 squares_panel_depth(u32 given) {
+    Bits scale;
+
+    scale.bits = given;
+    scale.value *= panel_near;
     return scale.bits;
 }
 
@@ -399,6 +432,7 @@ void squares_close(void) {
     panel = -1;
     panel_grows = 0.0f;
     panel_wide = 1.0f;
+    panel_near = 1.0f;
     panel_down = 0;
     bar_close();
     skins_close();
