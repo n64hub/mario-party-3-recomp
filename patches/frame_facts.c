@@ -12,7 +12,8 @@
 // - A screen change waits for the sound (func_80000DF0_main), a song's end (func_800034D8_main, with the frames the
 //   game started songs on) and "is this sound effect playing?" (func_800078F8_main) answer from the facts.
 // - A new sound effect's voice (func_80007064_main, func_8004AC5C_main) is a stand-in number the game keeps, chosen
-//   from the facts, and the functions that take a voice number translate it back to the one the sound thread gave.
+//   from the facts by the game's own rule, and the functions that take a voice number translate it back to the one the
+//   sound thread gave.
 // - Five random helpers seed from the frame count instead of the CPU's clock, and the three copies of the cursor sound's
 //   timer count game frames instead of screen refreshes.
 //
@@ -242,18 +243,26 @@ RECOMP_PATCH void func_80105A8C_koopa(void) { cursor_sound(&D_80109414_koopa); }
 // the voice it got, which the game keeps to change or stop it, and indexes its own tables by (a volume in
 // D_800CE218_main, the fades func_8004D094_main runs each frame while func_800078F8_main says it plays). Which voice
 // is free depends on which sounds the sound thread has already ended. Here the game gets a stand-in number from 0 to
-// D_800A1910_main-1, the lowest not in use: playing at the frame's start (the facts), or started since. The real voice
-// is kept with it, and each function that takes a voice number gives the real one to the sound thread. A stand-in
-// whose sound has ended, or never got a voice, is passed over; -1 still means every voice. These are all the game's
-// functions that take one.
+// D_800A1910_main-1, chosen as the game chooses the voice (voice_choose) but by what is in use by the facts: playing at
+// the frame's start, or started since. The real voice is kept with it, and each function that takes a voice number
+// gives the real one to the sound thread. A stand-in whose sound has ended, or never got a voice, is passed over; -1
+// still means every voice. These are all the game's functions that take one.
+//
+// The choice is the game's own because the game counts on it. Each sound may only have some of the voices, so a number
+// kept after its sound has ended is safe as long as no sound that shares its voices starts. Motor Rooter keeps the
+// number of each player's motor and sets its volume every frame, by how far the player is from a ring, long after the
+// race's end has faded the motors out. The motors have voices 7 to 9 and the winner's line voice 3. When a new sound
+// got the lowest number not in use, the line got the one a motor had left, and "I'm the best!" played at the loser's
+// distance: faint, or not at all.
 //
 // A sound started again while it plays starts again in the same voice: the console gave the game that voice's number
-// once more, and here a new stand-in for it. The older stand-ins still reach the voice, as the console's numbers did,
-// but are no longer in use: only the latest start on a voice counts in the facts. Were they all in use, a sound started
-// each frame would fill every stand-in, and the next taken in turn would be one the game still keeps. Game Guy's
-// Roulette starts its shell's spin five frames running and keeps the last stand-in, and starts the tick each time the
-// shell passes a space: the ticks filled the stand-ins a second into the spin, the game's was handed to a tick, and
-// its pitch bends and its stop as the shell rests went to the tick while the spin played on through the results.
+// once more, and here the same stand-in, or a new one if the sound may have more voices. The older stand-ins still
+// reach the voice, as the console's numbers did, but are no longer in use: only the latest start on a voice counts in
+// the facts. Were they all in use, a sound started each frame would fill every stand-in, and the next taken in turn
+// would be one the game still keeps. Game Guy's Roulette starts its shell's spin five frames running and keeps the last
+// stand-in, and starts the tick each time the shell passes a space: the ticks filled the stand-ins a second into the
+// spin, the game's was handed to a tick, and its pitch bends and its stop as the shell rests went to the tick while the
+// spin played on through the results.
 //
 // The real voice and its start are this PC's own: its sound thread gave them, and another PC's may have given others.
 // They only reach this PC's voices and make its own facts, so online play neither compares nor repairs them (a repair
@@ -266,7 +275,7 @@ NETPLAY_STATE static s16 sound_of[VOICES];
 NETPLAY_STATE static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                              NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                              NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
-// With every stand-in in use, the next is taken in turn.
+// With no stand-in to choose, the next is taken in turn.
 NETPLAY_STATE static s32 next_taken;
 
 static s32 voice_count(void) {
@@ -318,21 +327,76 @@ static s32 voice_in_use(s32 v) {
     return (facts & FACT_VOICE(v)) || (started[v] != NEVER && facts_from <= started[v] + 1);
 }
 
-static s32 voice_new(s32 real, s32 id) {
+// Sound id's entry in the sound effects' table, NULL for none: +0x1 its rank, +0x9 how many voices on each player's are
+// from the last player's (the low four bits), +0xA the voices it may have, a bit each. The table is the ROM's.
+static u8* sound_entry(s32 id) {
+    u8* m = func_8000704C_main();
+    return m == NULL || id < 0 || id >= *(s16*)(m + 0x28) ? NULL : (*(u8***)(m + 0xC))[id];
+}
+
+// The stand-in for sound id, started for player (from 1, 0 for none), as func_800072A4_main chooses a voice: of those
+// the sound may have, the lowest not in use, else the one of another sound no higher in rank that started first, else
+// the one of the same sound that started first. When the game would find none, any stand-in not in use, else the next
+// in turn: the facts can be a frame late, and the sound may have got a voice after all.
+static s32 voice_choose(s32 id, s32 player, s32 n) {
+    u8* sound = sound_entry(id);
+    u32 may = 0;
+    s32 v, other = -1, same = -1;
+
+    if (sound != NULL) {
+        may = *(u16*)(sound + 0xA);
+        if (player != 0) {
+            may <<= ((player - 1) * (sound[0x9] & 0xF)) & 31;
+        }
+    }
+    for (v = 0; v < n; v++) {
+        if (!(may & (1u << v))) {
+            continue;
+        }
+        if (!voice_in_use(v)) {
+            return v;
+        }
+        if (sound_of[v] == id) {
+            if (same < 0 || started[v] < started[same]) {
+                same = v;
+            }
+        } else {
+            u8* playing = sound_entry(sound_of[v]);
+            if ((playing == NULL || sound[0x1] >= playing[0x1]) && (other < 0 || started[v] < started[other])) {
+                other = v;
+            }
+        }
+    }
+    if (other >= 0) {
+        return other;
+    }
+    if (same >= 0) {
+        return same;
+    }
+    for (v = 0; v < n; v++) {
+        if (!voice_in_use(v)) {
+            return v;
+        }
+    }
+    v = next_taken;
+    next_taken = (next_taken + 1) % n;
+    return v;
+}
+
+static s32 voice_new(s32 real, s32 id, s32 player) {
     u8* m = func_8000704C_main();
     s32 v, n = voice_count();
+
     if (n == 0) {
         return real;
     }
-    for (v = 0; v < n && voice_in_use(v); v++) {
+    v = voice_choose(id, player, n);
+    // A sound that got no voice as it was already playing in this one leaves the stand-in to the one that plays.
+    if (real >= 0 || sound_of[v] != id) {
+        real_of[v] = real;
+        start_of[v] = real >= 0 && m != NULL ? VOICE_START(m, real) : 0;
     }
-    if (v == n) {
-        v = next_taken;
-        next_taken = (next_taken + 1) % n;
-    }
-    real_of[v] = real;
     sound_of[v] = id;
-    start_of[v] = real >= 0 && m != NULL ? VOICE_START(m, real) : 0;
     started[v] = frame_now;
     return v;
 }
@@ -379,7 +443,8 @@ static s32 voice_start(s32 id, StartOptions* options) {
     if (options->pitch != 0) {
         options->flags |= START_PITCH;
     }
-    v = voice_new(func_80007080_main(id, options->flags != 0 ? options : NULL), id);
+    v = voice_new(func_80007080_main(id, options->flags != 0 ? options : NULL), id,
+                  (options->flags & START_PLAYER) ? options->player : 0);
     if (prc_zero_dead_stack) {
         clear_below_start();
     }
