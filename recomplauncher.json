@@ -510,6 +510,30 @@
       }
     },
     {
+      "id": "quick_doors",
+      "label": "Quick Doors (Experimental)",
+      "help": "Reaching a locked door on a board. Original: you are told about it each time. On: without a Skeleton Key nothing is said, and with one you are only asked whether to use it.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "quick_doors": "\"Original\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "quick_doors": "\"On\""
+          }
+        }
+      ],
+      "defaults": {
+        "quick_doors": "\"Original\""
+      }
+    },
+    {
       "id": "party_extras",
       "label": "Party Extras",
       "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, each marked Experimental there until it is well tested. An online match has the game's own characters. Off: the party as on the console.",
