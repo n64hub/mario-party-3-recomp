@@ -9,9 +9,10 @@
 //   Not while the whole party wears an outfit either. The extra characters' squares (patches/extra_squares.c) that can be
 //   more than one of them do the same, outfit or not.
 // - with an extra character that isn't well tested yet, "Experimental" under it, where another has its outfit's name.
-// The guide's window has the game's own words, and for a skin or an extra character its name and who it is. A character
-// another player has already taken stays as it was taken, but for the party's outfit: another one has all the game's
-// portraits read again, in what they wear now.
+// On a party's select the guide's window has the game's own words for the character, and for a skin or an extra
+// character its name and who it is; on any other it keeps what the game has in it. A character another player has
+// already taken stays as it was taken, but for the party's outfit: another one has all the game's portraits read again,
+// in what they wear now.
 //
 // Start opens and closes the bar over the panel (patches/select_bar.c). L, R and Z are its while it is open: the arrows
 // and the Z button around the portraits go, and the stick, A and B are the cursor's as ever.
@@ -403,7 +404,12 @@ static void guide_tell_extra(s32 extra) {
     func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
 }
 
+// Only on a party's select: what the game says of a character is about a board's items. Anywhere else (the Mini-Game
+// Room, a duel) its guide says what to choose the whole time.
 static void tell(s32 at) {
+    if (!squares_party()) {
+        return;
+    }
     if (at >= TILES) {
         guide_tell_extra(at - TILES);
     } else {

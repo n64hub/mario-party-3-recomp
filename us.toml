@@ -745,26 +745,50 @@ func = "func_8010ADB0_vine_with_me"
 before_vram = 0x8010CEA0
 text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010ADB0); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
-# Toadstool Titan's zoom on its winner drawn where the game puts it, as Vine With Me's is above. Its room is a picture,
-# not 3D: func_8010AD8C_toadstool_titan(left, top, right, bottom) draws the part of it inside that rectangle of the
-# screen across the whole screen, as texture rectangles through gMainGfxPos (0x800D1FF4), and its caller passes the
-# four floats at 0x8010EDA4 (left, top, right, bottom), truncated. As the minigame ends that rectangle closes in on the
-# winner, its size changing every game frame. RT64 paired one of the picture's rectangles with the frame before's and
-# drew it between the two sizes in the frames between the game's, and the rest at the new one, so a black line ran
-# down beside the winner's name, a black line across meeting it, and the pipes and bricks stood apart across them.
-# The function's span of the list is unpaired from the frame before while the rectangle's size, its width and height as
-# the caller truncates them, changes: a hook at its start, and one at its one return.
+# Toadstool Titan's room drawn uncut as it shakes and as it zooms on the winner, as Vine With Me's is above. The room is
+# a picture, not 3D: func_8010AD8C_toadstool_titan(left, top, right, bottom) draws it over that rectangle of the screen
+# as 8 by 6 texture rectangles through gMainGfxPos (0x800D1FF4), and its caller passes the four floats at 0x8010EDA4
+# (left, top, right, bottom), truncated.
+# As a player hits the wall the rectangle moves a few pixels to and fro every game frame, its size the same, for the
+# game frames the byte at 0x8010F5F4 counts down. The game cuts the pieces reaching past the screen's left or top edge
+# there, at another texel each game frame, so in a wide window, where the zoom below draws them in view, RT64 left some
+# unpaired and drew the rest between the game's frames: the room came apart into squares with black between them
+# (n64hub/mario-party-trinity-recomp#801). Drawn uncut (mp_hud_uncut_start, mp_hud_uncut_end), each piece pairs with
+# itself, and the room moves as one.
+# As the minigame ends the rectangle closes in on the winner, its size changing every game frame, and the function
+# leaves out a piece as soon as it is wholly off the screen. In the frames between the game's, the room partway between
+# the two sizes, that left nothing at the side the piece went out by, a black strip down it. So every piece is drawn,
+# on the screen or off it: the two branches that skip one (past the right or bottom edge at 0x8010B124, past the left
+# or top at 0x8010B138) are never taken, and each piece's rectangle, just written at 0x8010B474, is given the edges
+# worked out for it before they are cut at 0 (quarter pixels: left r10, top r8, right r7, bottom r9) and its first
+# texel, 40 a column (r11) and 40 a row (r13), by mp_hud_uncut_rect. Never more than the 48 it draws all game.
 # In a wide window at 2D Backgrounds' Zoom to Fill the room is zoomed with the scene (patches/widescreen.c's
-# zoomed_scenes) by mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end, after the unpairing, as the 3D is.
+# zoomed_scenes) by mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end, after both, as the 3D is.
+# A hook at the function's start, one at each of those three places, and one at its one return.
 [[patches.hook]]
 func = "func_8010AD8C_toadstool_titan"
 before_vram = 0x8010AD8C
-text = "{ void mp_hud_rescaled_start(uint8_t*, gpr, uint32_t); mp_hud_rescaled_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010AD8C); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800D1FF4); void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010AD8C); }"
+
+[[patches.hook]]
+func = "func_8010AD8C_toadstool_titan"
+before_vram = 0x8010B124
+text = "ctx->r3 = 0;"
+
+[[patches.hook]]
+func = "func_8010AD8C_toadstool_titan"
+before_vram = 0x8010B138
+text = "ctx->r2 = 0;"
+
+[[patches.hook]]
+func = "func_8010AD8C_toadstool_titan"
+before_vram = 0x8010B474
+text = "{ void mp_hud_uncut_rect(uint8_t*, gpr, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t); mp_hud_uncut_rect(rdram, (gpr)(int32_t)0x800D1FF4, (int32_t)ctx->r10, (int32_t)ctx->r8, (int32_t)ctx->r7, (int32_t)ctx->r9, (int32_t)ctx->r11 * 40 * 32, (int32_t)ctx->r13 * 40 * 32); }"
 
 [[patches.hook]]
 func = "func_8010AD8C_toadstool_titan"
 before_vram = 0x8010B4CC
-text = "{ void mp_hud_rescaled_end(uint8_t*, gpr, uint32_t, uint32_t); union { uint32_t u; float f; } v[4]; for (int i = 0; i < 4; i++) { v[i].u = (uint32_t)MEM_W(i * 4, (gpr)(int32_t)0x8010EDA4); } uint32_t w = (uint32_t)((int32_t)v[2].f - (int32_t)v[0].f), h = (uint32_t)((int32_t)v[3].f - (int32_t)v[1].f); mp_hud_rescaled_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010AD8C, (w << 16) | (h & 0xFFFF)); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x8010AD8C); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 # Picking Panic's halves drawn uncut as they move (lib/mario-party-engine/src/hud.cpp, mp_hud_uncut_start,
 # mp_hud_uncut_end and mp_hud_uncut_split), as Vine With Me's are above. The minigame draws each team's half as texture
@@ -1158,6 +1182,19 @@ text = "{ float mp3_play_widening(void); ctx->f4.d *= (double)mp3_play_widening(
 func = "func_80106514_tidal_toss"
 before_vram = 0x8010658C
 text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } reach; reach.u = (uint32_t)ctx->r6; reach.f *= mp3_play_widening(); ctx->r6 = (gpr)(int32_t)reach.u; }"
+
+# The battle minigame results' Goomba past a wide window's sides (src/game/netplay.cpp, mp3_play_widening): he swings
+# in at one top corner, drops the players' coins and out at the other, waits there a second, and swings back to
+# throw a leftover coin to one of them. The swing's ends are 728 to 739 from the middle, just past 4:3's sides (657: the
+# camera is 1840 away and sees 30 degrees), so a wider window showed him hang in its corner while he waits, and appear
+# and vanish there (n64hub/mario-party-trinity-recomp#805). Past the outermost players (450), where he drops nothing
+# more, he is moved further out, more the further he is, so that each end is as far past the window's own side. The
+# swing's own x, which times the coins, is the caller's and stays. At 4:3 the same. func_80107B5C_mgresultbattle puts
+# him and his parachute at x (f12).
+[[patches.hook]]
+func = "func_80107B5C_mgresultbattle"
+before_vram = 0x80107B5C
+text = "{ float mp3_play_widening(void); float x = ctx->f12.fl; float past = ((x < 0.0f ? -x : x) - 450.0f) / 278.0f; if (past > 0.0f) { float out = 657.4f * (mp3_play_widening() - 1.0f) * past * past; ctx->f12.fl = x + (x < 0.0f ? -out : out); } }"
 
 # A board's models to the window's edges (src/game/netplay.cpp, mp3_play_widening): each
 # frame a board model (a player, a coin, a gate, a prop) is hidden while its middle is off the screen, more than 50
