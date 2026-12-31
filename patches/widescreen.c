@@ -45,6 +45,9 @@ s32 mp3_map_line(void);
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
 
+// The widest the scene's 3D is drawn (board_back_scene_widest), for the board's map view to put back.
+static f32 scene_widest = 0.0f;
+
 // The line of the 4:3 screen the zoomed scene is zoomed about (zoom_centres, below), in quarter pixels as a viewport's
 // are: the screen's middle unless the scene names another.
 static s32 scene_centre_y = 240 * 2;
@@ -758,6 +761,7 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_scene_pieces(zoomed_pieces);
     camera_view_split_right_bare(overlay == 0x33);
     recomp_hud_picture_sides(SIDES_BLACK);
+    scene_widest = widest;
     board_back_scene_widest(widest);
     recomp_picture_overscan(edges[0], edges[1], edges[2], edges[3]);
 }
@@ -831,6 +835,7 @@ extern u16 D_80105212_shared_board; // the board's paths (MBMasuLinkNumGet's)
 
 // Whether a map view is open and zoomed, and its marks' places for mp3_map_view: how many, then an x and a y each.
 static s32 map_open = FALSE;
+static s32 map_4x3 = FALSE; // open with its picture kept at 4:3
 static s16 map_marks_at[1 + ARRAY_COUNT(D_80102708_shared_board) * 2];
 
 // The line the open map view is zoomed about, for this window's shape.
@@ -886,6 +891,9 @@ void widescreen_map_view(s32 marks) {
     }
     map_marks_at[0] = 0;
     if (!recomp_bg_zoom_2d()) {
+        // The picture stays at 4:3, so the spaces' camera does too: widened, it drew them beside the paths.
+        map_4x3 = TRUE;
+        board_back_scene_widest(4.0f / 3.0f);
         mp3_map_view(marks, 0, SPLIT_H, map_marks_at);
         return;
     }
@@ -934,6 +942,10 @@ void widescreen_map_view(s32 marks) {
 
 // The map view has closed, the screen black: us.toml's other hook in MBMapFullMain.
 void widescreen_map_view_end(void) {
+    if (map_4x3) {
+        map_4x3 = FALSE;
+        board_back_scene_widest(scene_widest);
+    }
     map_open = FALSE;
     scene_zoomed = 0.0f;
     recomp_hud_scene_zoom(0.0f);
