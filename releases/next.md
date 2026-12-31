@@ -1,0 +1,1 @@
+- **The web page's sound no longer cuts out for an instant.** In Firefox, the page's music and voices could drop out for 5 to 30 ms several times a minute. The page now keeps a little more sound ready, so a short hold in the browser isn't heard. The Windows and Linux builds are as they were.

@@ -276,20 +276,27 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
     queue_audio(samples_to_queue, num_bytes_to_queue);
 }
 
+// The frames queued, at the game's rate. Mario Party Trinity reads it too, for its guests' own osAiGetLength.
+size_t queued_game_frames() {
+    return static_cast<size_t>(get_queued_audio_bytes() / (output_channels * sizeof(float)) * sample_rate / output_sample_rate);
+}
+
 // What osAiGetLength reads: the frames queued, less a retrace's worth, so that the game makes enough to cover a late
-// one.
+// one. The game's audio manager makes a full buffer each retrace until this reads more than one and 184 frames, so the
+// queue is that deep plus what is taken off here.
+// A page takes off three retraces, as Mario Party 1 and 2 do everywhere: its audio thread and the game's wait on the
+// browser's for 5-30 ms now and then, and with one retrace off, the queue was down to about 23 ms before each buffer
+// and ran dry in them, in Firefox several times a minute. Two more retraces are 33 ms, which leaves the queue below
+// the 100 ms from which queue_samples drops samples.
 size_t get_frames_remaining() {
-    constexpr float buffer_offset_frames = 1.0f;
-    uint64_t buffered_byte_count = get_queued_audio_bytes();
-    buffered_byte_count = buffered_byte_count * 2 * sample_rate / output_sample_rate / output_channels;
-    uint32_t frames_per_vi = (sample_rate / 60);
-    if (buffered_byte_count > (buffer_offset_frames * bytes_per_frame * frames_per_vi)) {
-        buffered_byte_count -= (buffer_offset_frames * bytes_per_frame * frames_per_vi);
-    }
-    else {
-        buffered_byte_count = 0;
-    }
-    return static_cast<uint32_t>(buffered_byte_count / bytes_per_frame);
+#ifdef __EMSCRIPTEN__
+    constexpr size_t offset_retraces = 3;
+#else
+    constexpr size_t offset_retraces = 1;
+#endif
+    size_t queued = queued_game_frames();
+    size_t offset = offset_retraces * (sample_rate / 60);
+    return queued > offset ? queued - offset : 0;
 }
 
 void update_audio_converter() {
