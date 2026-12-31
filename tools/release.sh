@@ -196,6 +196,8 @@ publish)
         [ "$(cat "$f.booted" 2> /dev/null)" = "$(sha256sum "$f" | cut -d' ' -f1)" ] ||
             { echo "$f hasn't booted as it is now: run tools/release.sh boot on its OS first" >&2; exit 1; }
     done
+    # Windows and Linux players of one version play together: made from the same sources and the same built patches.
+    bash lib/mario-party-engine/tools/netplay/same_game_code.sh "${files[@]}" || exit 1
     pdb="out/$name-windows-x64.pdb"
     [ "$(cat "$pdb.commit" 2> /dev/null)" = "$commit" ] || { echo "no $pdb from $commit: run tools/release.sh windows" >&2; exit 1; }
     # It names no folder of a machine (CMakeLists.txt maps them away), which would name its account: not this checkout's.

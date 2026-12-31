@@ -1724,13 +1724,12 @@ text = "{ int mp_fast_forward_fade_frames(int); ctx->r5 = (gpr)(int32_t)mp_fast_
 
 # A song's start (patches/frame_facts.c, "Has the song stopped?"): func_8000332C_main(song, options) picks the song
 # player (s0) from the song's table or the options, and has just set its state to 3 here. frame_facts_song_started
-# notes the frame and the volume the options (s1) ask for, the patch itself, recompiled (RecompiledPatches): after this
-# the function only clears the busy halfword through s2 and returns s0, so a0, a1 and the patch's own use of the other
-# caller-saved registers change nothing.
+# notes the frame, the patch itself, recompiled (RecompiledPatches): after this the function only clears the busy
+# halfword through s2 and returns s0, so a0 and the patch's own use of the other caller-saved registers change nothing.
 [[patches.hook]]
 func = "func_8000332C_main"
 before_vram = 0x800034A4
-text = "{ void frame_facts_song_started(uint8_t*, recomp_context*); ctx->r4 = ctx->r16; ctx->r5 = ctx->r17; frame_facts_song_started(rdram, ctx); }"
+text = "{ void frame_facts_song_started(uint8_t*, recomp_context*); ctx->r4 = ctx->r16; frame_facts_song_started(rdram, ctx); }"
 
 # A song's stop (the same): func_80003A70_main(h) stops song player h, every player with h < 0, setting a playing one's
 # state to 2. frame_facts_song_stopped notes the frame, on every PC whether the song still played here or not. Hooked
@@ -1741,11 +1740,12 @@ before_vram = 0x80003A70
 text = "{ void frame_facts_song_stopped(uint8_t*, recomp_context*); gpr h = ctx->r4; frame_facts_song_stopped(rdram, ctx); ctx->r4 = h; }"
 
 # A song's volume (the same file, "How loud is the song?"): func_800036E8_main(h, volume) sets song player h's, every
-# player's with h < 0. Hooked at the function's first instruction, so a0 and a1, which it still reads, are kept.
+# player's with h < 0. frame_facts_song_volume keeps it for the game to read back. Hooked at the function's first
+# instruction, so only a0 and a1, which the function still reads, are kept across the call.
 [[patches.hook]]
 func = "func_800036E8_main"
 before_vram = 0x800036E8
-text = "{ void frame_facts_song_volume(uint8_t*, recomp_context*); gpr h = ctx->r4, v = ctx->r5; frame_facts_song_volume(rdram, ctx); ctx->r4 = h; ctx->r5 = v; }"
+text = "{ void frame_facts_song_volume(uint8_t*, recomp_context*); gpr h = ctx->r4, volume = ctx->r5; frame_facts_song_volume(rdram, ctx); ctx->r4 = h; ctx->r5 = volume; }"
 
 # Ridiculous Relay's course (omovl 0x07), the pictures func_80106D4C_ridiculous_relay and func_80108DE8_ridiculous_relay
 # draw as rectangles in their own code, is zoomed with its 3D in a wide window at 2D Backgrounds' Zoom to Fill
