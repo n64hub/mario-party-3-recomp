@@ -80,10 +80,10 @@ void match_party_frame(void) {
 
 // @recomp Both kinds of board clear this flag once a turn, before its first player moves and after the game's own save
 // (MBMain, func_800FD6F4_name_81), and the board's start does for a new party. It is still set on the turn a party
-// was taken up in, which the engine has already.
+// was taken up in: the engine has that one already when the party came from it, not when it came from a save.
 RECOMP_PATCH void GWBoardFlagClear(s32 flag) {
     if (flag == CONTINUED && omovl != boardcall && omovl != duelcall && !(GwSystem.playMode & PLAY_STORY) &&
-        GWBoardFlagCheck(CONTINUED) == 0) {
+        (GWBoardFlagCheck(CONTINUED) == 0 || !party_kept)) {
         keep_party();
     }
     GwSystem.data_flags[flag / 8] &= ~(1 << flag % 8);
