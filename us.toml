@@ -1375,6 +1375,42 @@ func = "func_80107B5C_mgresultbattle"
 before_vram = 0x80107B5C
 text = "{ float mp3_play_widening(void); float x = ctx->f12.fl; float past = ((x < 0.0f ? -x : x) - 450.0f) / 278.0f; if (past > 0.0f) { float out = 657.4f * (mp3_play_widening() - 1.0f) * past * past; ctx->f12.fl = x + (x < 0.0f ? -out : out); } }"
 
+# Last 5 Turns' guest past a wide window's sides (src/game/netplay.cpp, mp3_play_widening): whoever joins the host
+# (overlay 0x51: Bowser in Baby Bowser's show, func_80106100_last5, and the one in the other, func_80106768_last5)
+# stands from the scene's start at x 750 (the first float at 0x80107480), just past 4:3's right side, runs in from there
+# to x 150 when he is called, and back there at the end, where he runs on the spot until the scene closes. A wider window
+# showed him wait there through the whole opening, and his tail there after he had left
+# (n64hub/mario-party-trinity-recomp#920). The spot is moved out by as much as the picture is wider, which keeps every
+# part of him that was past 4:3's side past the window's: func_801073B0_last5 sets up the scene's camera, before either
+# show starts, and the overlay's data is loaded anew each time. At 4:3 the same.
+[[patches.hook]]
+func = "func_801073B0_last5"
+before_vram = 0x801073B0
+text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } x; x.f = 750.0f * mp3_play_widening(); MEM_W(0, (gpr)(int32_t)0x80107480) = (int32_t)x.u; }"
+
+# ... and his runs in and out as much longer as they are farther, so he runs at the game's own speed: the frames the
+# mover just made will take (MBPlayerPosMoveCreate, its process in v0, its data at 0x8C, the frames at 0x1C), which it
+# reads once it first runs. The shows wait for both runs to end. Bowser's, in and out, then the other show's.
+[[patches.hook]]
+func = "func_80106100_last5"
+before_vram = 0x80106344
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
+
+[[patches.hook]]
+func = "func_80106100_last5"
+before_vram = 0x80106628
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
+
+[[patches.hook]]
+func = "func_80106768_last5"
+before_vram = 0x80106AD0
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
+
+[[patches.hook]]
+func = "func_80106768_last5"
+before_vram = 0x80106F54
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
+
 # A board's models to the window's edges (src/game/netplay.cpp, mp3_play_widening): each
 # frame a board model (a player, a coin, a gate, a prop) is hidden while its middle is off the screen, more than 50
 # past 4:3's sides (x below -50 or above 370 of MBCamera3Dto2D's 320), so a wider window showed it pop in and out
