@@ -1,4 +1,4 @@
-// The roll and the steps left, over the player at a map's edges too.
+// The roll, the steps left and an item handed over, over the player at a map's edges too.
 //
 // The game puts the number at the screen's middle, 24 up at zoom 1 (func_800DB884 makes it, func_800DAF1C keeps it
 // there each frame), as its camera stands on the player. Near the map's edge the camera is held back (MBBackPosClamp),
@@ -6,6 +6,10 @@
 // stayed. Here it moves off the middle by as much as the edge holds the camera back from the player, which is nothing
 // wherever the camera reaches them. The rest of both functions is the game's. The row a Mushroom's numbers wait in moves
 // the same way (dice_row_place, called by patches/dice_maps.c).
+//
+// An item shown over the player is a sprite the game puts at (160, 90) by the same reasoning: a shop's, its Item Bag and
+// each item knocked out of it, a hidden block's and the one a computer player gets for an Item minigame not shown.
+// us.toml's hooks call item_over_player right after the game has placed each, to move it off the middle as the number.
 
 #include "patches.h"
 #include "game/board.h"
@@ -40,8 +44,9 @@ static void camera_target(Vec* pos, Vec2f* target) {
     target->y += halfH - (halfH / D_80101250_shared_board);
 }
 
-// How far off the screen's middle the map's edges leave the player.
-static void number_shift(s32 player, s32* x, s32* y) {
+// How far off the screen's middle the map's edges leave the player. Weak: the combined program's boards have their own
+// scale, and so their own of this.
+__attribute__((weak)) void player_edge_shift(s32 player, s32* x, s32* y) {
     Vec2f target;
     Vec2f held;
     f32 scale = D_8010341C_shared_board * D_80101250_shared_board;
@@ -54,7 +59,7 @@ static void number_shift(s32 player, s32* x, s32* y) {
 }
 
 static void number_place(s32 player, s32* x, s32* y) {
-    number_shift(player, x, y);
+    player_edge_shift(player, x, y);
     *x += 160;
     *y += 120 - (s32)(MBCameraZoomGet() * 24.0f);
 }
@@ -66,11 +71,20 @@ void dice_row_place(s32 player) {
     s32 y;
     s32 i;
 
-    number_shift(player, &x, &y);
+    player_edge_shift(player, &x, &y);
     for (i = 0; i < 3; i++) {
         D_80100D94_shared_board[i][0] = row[i][0] + x;
         D_80100D94_shared_board[i][1] = row[i][1] + y;
     }
+}
+
+// An item's sprite, the game's (160, y), over the player (-1: whose turn it is).
+void item_over_player(s32 group, s32 player, s32 y) {
+    s32 dx;
+    s32 dy;
+
+    player_edge_shift(player < 0 ? GwSystem.current_player_index : player, &dx, &dy);
+    func_80054904_main(group, 0, 160 + dx, y + dy);
 }
 
 static s32 on_screen(f32 pos2d[2]) {
