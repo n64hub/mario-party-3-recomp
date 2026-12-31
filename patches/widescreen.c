@@ -130,16 +130,21 @@ static s32 unzoomed_pole = FALSE;
 // How far that pole slides from the screen's middle as the winners' half grows over the screen, as it is drawn, in the
 // console's pixels. The game slides it 178 pixels (POLE_SLIDE quarters), at 4:3 all but its last 2 past the screen's
 // side, where a TV hid them; a zoomed scene's side is further out, where the pole stopped short of it, a purple line
-// down the window beside the winners (mario-party-trinity-recomp#371). It slides to 2 pixels past that side instead.
+// down the window beside the winners (mario-party-trinity-recomp#371). It slides until the players' heads are past that
+// side instead: they are drawn on the pole's sides, up to 3 pixels out from them, POLE_HEADS with room for a wider one
+// (2 pixels past the side left a strip of Donkey Kong's head there, mario-party-trinity-recomp#996).
 #define POLE_SLIDE (178 * 4)
+#define POLE_HEADS 8
 static f32 pole_travel(void) {
-    return SPLIT_W / 2 * scene_zoom() + POLE_HALF + 2;
+    return SPLIT_W / 2 * scene_zoom() + POLE_HALF + POLE_HEADS;
 }
 
 // A half's edge at its pole's side, side -1 for the left half's right edge and 1 for the right half's left edge,
 // moved toward the middle as far as the zoom moves it out (camera_view_split_scissor draws an edge as far from the
-// window's centre as zoomed from the screen's middle), so that it lands under the pole, at its side or a fraction of a
-// pixel past it; an edge at the screen's side as it is. Once a half has won, the pole slides over the other (at t from
+// window's centre as zoomed from the screen's middle), so that it lands under the pole, 1 to 3 pixels in from its side:
+// at the side itself (15 pixels zoomed 1.33 times, 20) RT64 rounded the left half's edge down to a window's pixel short
+// of the pole, a flickering black line down the pole's left side (mario-party-trinity-recomp#996); an edge at the
+// screen's side as it is. Once a half has won, the pole slides over the other (at t from
 // 0 to 1): the game takes that half's edge from the pole's outer side to the screen's side (138 pixels on), under the
 // pole from one side of it to the other, and the winners' edge after the pole to the other side of the screen (180 on).
 // Each is as far along under the pole as it is drawn (pole_travel), the losing half's closed at the screen's side:
@@ -158,7 +163,7 @@ static s32 pole_edge(s32 edge, s32 side) {
         return edge;
     }
     if (out == 0.0f) {
-        return SPLIT_W / 2 + side * (s32)(POLE_HALF / zoom + 0.99f);
+        return SPLIT_W / 2 + side * ((s32)(POLE_HALF / zoom) - 1);
     }
     // How far out from the middle, toward the half's own side, the edge is drawn, and where that is before the zoom.
     lost = out > 0.0f;

@@ -1663,6 +1663,12 @@ func = "func_800260F0_main"
 before_vram = 0x80029F74
 text = "{ void mp_model_tiles_end(uint8_t*, gpr, gpr, gpr); mp_model_tiles_end(rdram, (gpr)(int32_t)0x800D1FF4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D0440), (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D5308)); }"
 
+# func_80022660_main builds a model: what is known of the last one's textures is not this one's.
+[[patches.hook]]
+func = "func_80022660_main"
+before_vram = 0x80022660
+text = "{ void mp_model_tiles_model(void); mp_model_tiles_model(); }"
+
 # func_80022660_main, the model loader, builds each part's display list from the address in s4 and copies it to the
 # part's own memory (a1) before it builds the next, at three bcopy calls: mp_model_tiles_copied follows a clamped
 # tile to its copy, so a texture drawn as two parts (RESULTS' rank boxes, a top and a bottom half) has the top half's
