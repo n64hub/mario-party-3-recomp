@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cassert>
+#include <algorithm>
 #include <vector>
 #include <array>
 #include <string>
@@ -216,7 +217,31 @@ static void queue_audio(const float* samples, uint32_t byte_count) {
 }
 #endif
 
+#ifdef __EMSCRIPTEN__
+// How many retraces of the queue a page's osAiGetLength leaves out (get_frames_remaining), so how deep the queue is kept.
+constexpr uint32_t page_queue_retraces = 3;
+
+// A hold longer than the queue runs it dry, and the game takes about a second to make it deep again. The boot has two
+// such holds 0.3 s apart, the first in its silence and the second as its first music starts, which broke up. So while
+// what the game plays is silent, silence fills the queue at once: nothing is heard but the next sound, up to 50 ms late.
+static void fill_queue_in_silence(const int16_t* audio_data, size_t sample_count) {
+    constexpr int silent = 32; // of 32768, -60 dB
+    size_t target = page_queue_retraces * output_sample_rate / 60;
+    size_t queued = n64recomp_browser::audio::queued_frames();
+    if (queued >= target || !std::all_of(audio_data, audio_data + sample_count,
+            [](int16_t sample) { return sample > -silent && sample < silent; })) {
+        return;
+    }
+    static std::vector<float> silence;
+    silence.assign((target - queued) * output_channels, 0.0f);
+    n64recomp_browser::audio::queue(silence.data(), target - queued);
+}
+#endif
+
 void queue_samples(int16_t* audio_data, size_t sample_count) {
+#ifdef __EMSCRIPTEN__
+    fill_queue_in_silence(audio_data, sample_count);
+#endif
     uint64_t cur_queued_microseconds = get_queued_audio_bytes() / (output_channels * sizeof(float)) * 1000000 / output_sample_rate;
 
     static std::vector<float> swap_buffer;
@@ -276,20 +301,27 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
     queue_audio(samples_to_queue, num_bytes_to_queue);
 }
 
+// The frames queued, at the game's rate. Mario Party Trinity reads it too, for its guests' own osAiGetLength.
+size_t queued_game_frames() {
+    return static_cast<size_t>(get_queued_audio_bytes() / (output_channels * sizeof(float)) * sample_rate / output_sample_rate);
+}
+
 // What osAiGetLength reads: the frames queued, less a retrace's worth, so that the game makes enough to cover a late
-// one.
+// one. The game's audio manager makes a full buffer each retrace until this reads more than one and 184 frames, so the
+// queue is that deep plus what is taken off here.
+// A page takes off three retraces, as Mario Party 1 and 2 do everywhere: its audio thread and the game's wait on the
+// browser's for 5-30 ms now and then, and with one retrace off, the queue was down to about 23 ms before each buffer
+// and ran dry in them, in Firefox several times a minute. Two more retraces are 33 ms, which leaves the queue below
+// the 100 ms from which queue_samples drops samples.
 size_t get_frames_remaining() {
-    constexpr float buffer_offset_frames = 1.0f;
-    uint64_t buffered_byte_count = get_queued_audio_bytes();
-    buffered_byte_count = buffered_byte_count * 2 * sample_rate / output_sample_rate / output_channels;
-    uint32_t frames_per_vi = (sample_rate / 60);
-    if (buffered_byte_count > (buffer_offset_frames * bytes_per_frame * frames_per_vi)) {
-        buffered_byte_count -= (buffer_offset_frames * bytes_per_frame * frames_per_vi);
-    }
-    else {
-        buffered_byte_count = 0;
-    }
-    return static_cast<uint32_t>(buffered_byte_count / bytes_per_frame);
+#ifdef __EMSCRIPTEN__
+    constexpr size_t offset_retraces = page_queue_retraces;
+#else
+    constexpr size_t offset_retraces = 1;
+#endif
+    size_t queued = queued_game_frames();
+    size_t offset = offset_retraces * (sample_rate / 60);
+    return queued > offset ? queued - offset : 0;
 }
 
 void update_audio_converter() {
