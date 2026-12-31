@@ -130,10 +130,13 @@ static s32 unzoomed_pole = FALSE;
 // How far that pole slides from the screen's middle as the winners' half grows over the screen, as it is drawn, in the
 // console's pixels. The game slides it 178 pixels (POLE_SLIDE quarters), at 4:3 all but its last 2 past the screen's
 // side, where a TV hid them; a zoomed scene's side is further out, where the pole stopped short of it, a purple line
-// down the window beside the winners (mario-party-trinity-recomp#371). It slides to 2 pixels past that side instead.
+// down the window beside the winners (mario-party-trinity-recomp#371). It slides until the players' heads are past that
+// side instead: they are drawn on the pole's sides, up to 3 pixels out from them, POLE_HEADS with room for a wider one
+// (2 pixels past the side left a strip of Donkey Kong's head there, mario-party-trinity-recomp#996).
 #define POLE_SLIDE (178 * 4)
+#define POLE_HEADS 8
 static f32 pole_travel(void) {
-    return SPLIT_W / 2 * scene_zoom() + POLE_HALF + 2;
+    return SPLIT_W / 2 * scene_zoom() + POLE_HALF + POLE_HEADS;
 }
 
 // A half's edge at its pole's side, side -1 for the left half's right edge and 1 for the right half's left edge,
