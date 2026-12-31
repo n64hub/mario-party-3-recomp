@@ -443,6 +443,7 @@ static s32 voice_new(s32 real, s32 id, s32 player) {
 // with them, and no deeper than they went, a process's stack being small: 0xE0 bytes for func_80007080_main (0x50, and
 // 0x90 for func_800072A4_main or for func_800076B8_main with func_8000810C_main and func_80006CD4_main), 0x28 for
 // func_80006CD4_main and func_8000793C_main. Neither may be inlined: their own frame is the stack they clear.
+// Nor may voice_started, which holds the real voice.
 extern u32 prc_zero_dead_stack;
 
 #define CLEAR_STACK_BELOW(name, size)                 \
@@ -453,7 +454,8 @@ extern u32 prc_zero_dead_stack;
             below[i] = 0;                             \
         }                                             \
     }
-CLEAR_STACK_BELOW(clear_below_start, 0xE0)
+// voice_started's own frame too (0x48 bytes), which keeps the voice across voice_new.
+CLEAR_STACK_BELOW(clear_below_start, 0x48 + 0xE0)
 CLEAR_STACK_BELOW(clear_below_message, 0x28)
 
 // How a sound effect starts, the decomp's UnkAudStruct (src/audio.c): flags say which of the others hold.
@@ -470,14 +472,18 @@ typedef struct {
 // @recomp An extra character speaks with its own voice and not with that of the one it plays as.
 extern s32 mp3_extra_voice(s32 id, s32* pitch);
 
+static __attribute__((noinline)) s32 voice_started(s32 id, StartOptions* options) {
+    return voice_new(func_80007080_main(id, options->flags != 0 ? options : NULL), id,
+                     (options->flags & START_PLAYER) ? options->player : 0);
+}
+
 static s32 voice_start(s32 id, StartOptions* options) {
     s32 v;
     id = mp3_extra_voice(id, &options->pitch);
     if (options->pitch != 0) {
         options->flags |= START_PITCH;
     }
-    v = voice_new(func_80007080_main(id, options->flags != 0 ? options : NULL), id,
-                  (options->flags & START_PLAYER) ? options->player : 0);
+    v = voice_started(id, options);
     if (prc_zero_dead_stack) {
         clear_below_start();
     }
