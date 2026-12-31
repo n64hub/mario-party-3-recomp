@@ -407,6 +407,52 @@ func = "func_80105AD8_koopa"
 before_vram = 0x80106944
 text = "{ if ((int32_t)MEM_W(0x4C, ctx->r19) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r19, (int32_t)MEM_W(0x50, ctx->r19)); } }"
 
+# The names the hand isn't on, in the minigame roulette's list, a duel's two (ovl_81) and the Bowser Event's. Each name is
+# a text window whose background is hidden (func_8005BEE0_main(window, 0)), but its letters' soft edges were still mixed
+# with that background's color (func_8005FBF8_main(window, 0x40, 0x40, 0x80)), so blue-grey specks stood round every
+# one. Where a list has just hidden the background, as it is made and at each step, mp3_name_edges_hide
+# (src/game/recomp_api.cpp) hides the edges with it; func_8005FBF8_main makes them again for the name on the green bar.
+# The list's entry is in s1 or s0, its window's number an s16 at its start.
+[[patches.hook]]
+func = "MBMgCallListExec_000F295C"
+before_vram = 0x800DF2D4
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_800DD9EC_name_81"
+before_vram = 0x800DDF80
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r16)); }"
+
+[[patches.hook]]
+func = "func_800DE4D0_name_81"
+before_vram = 0x800DEA74
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r16)); }"
+
+[[patches.hook]]
+func = "func_80105AD8_koopa"
+before_vram = 0x80106160
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r16)); }"
+
+[[patches.hook]]
+func = "MBMgCallListCreate"
+before_vram = 0x800DFE28
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_800DF594_name_81"
+before_vram = 0x800DF7B8
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_800DFBF4_name_81"
+before_vram = 0x800DFE3C
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_80107190_koopa"
+before_vram = 0x80107364
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
 # The item a player uses carried out of their panel by their character's hand (hud.cpp, mp_hud_item_at and
 # mp_hud_hand_read). MBStatusItemPosSet(player, item, x, y) moves item number item, member item + 2 of the panel's
 # group (its members' addresses from 0x10), whose place in the group is two floats at 0x48. The hand is the picture
@@ -2331,6 +2377,112 @@ text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ct
 func = "func_8010C9EC_w06"
 before_vram = 0x8010C9EC
 text = "{ void quick_shop(uint8_t*, recomp_context*); recomp_context asked = *ctx; quick_shop(rdram, &asked); if (asked.r2 != 0) { return; } }"
+
+# Items over the player at a map's edges too (patches/dice_number.c), each hooked where the game has just put its sprite,
+# whose group is in $s0, at the screen's middle.
+# - A shop's, in each Battle Royal board's own copy of it: the item bought (the Item Bag too), one out of the bag as it
+#   is made and as it rises, its height in $s2.
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010C094
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010C444
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "MB1Ev_ShopMasu"
+before_vram = 0x8010C4AC
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = (gpr)(int16_t)saved.r18; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010BBFC
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010BFAC
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B1C8_w02"
+before_vram = 0x8010C014
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = (gpr)(int16_t)saved.r18; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010C16C
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010C51C
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B734_w03"
+before_vram = 0x8010C584
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = (gpr)(int16_t)saved.r18; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010BC34
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010BFE4
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010B1FC_w04"
+before_vram = 0x8010C04C
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = (gpr)(int16_t)saved.r18; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B640
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010B9F0
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010AC0C_w05"
+before_vram = 0x8010BA58
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = (gpr)(int16_t)saved.r18; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D424
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D7D4
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_8010C9EC_w06"
+before_vram = 0x8010D83C
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = (gpr)(int16_t)saved.r18; item_over_player(rdram, ctx); *ctx = saved; }"
+
+# - The item a computer player gets for an Item minigame not shown.
+[[patches.hook]]
+func = "MBMain_0011069C"
+before_vram = 0x800FE714
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = (gpr)(int32_t)-1; ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
+
+# - A hidden block's, for the player its process ($s1) is about.
+[[patches.hook]]
+func = "func_800DDE3C_shared_board_000F1A5C"
+before_vram = 0x800DE07C
+text = "{ void item_over_player(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = saved.r16; ctx->r5 = MEM_W(0, saved.r17); ctx->r6 = 90; item_over_player(rdram, ctx); *ctx = saved; }"
 
 # - The messages: a1 in the three functions that open a box. One left out leaves -2 as the last box opened (mbDlgWinId),
 #   which the functions that go on with it, and the two for its choice, stop at.
