@@ -126,6 +126,22 @@ extern "C" uint32_t mp3_character_model_file(uint8_t* rdram, uint32_t file) {
     return file;
 }
 
+extern "C" void mp_hud_hand_read(uint8_t* rdram, int32_t player);
+
+// s32 mp3_data_read_file(s32 file): the file DataRead reads for the one asked for (above), noted for the hand in a
+// player's window where it is one (mp_hud_hand_read). us.toml's hook on DataRead calls it, and so does a patch that
+// replaces DataRead (Mario Party Trinity's), which has no hooks.
+extern "C" void mp3_data_read_file(uint8_t* rdram, recomp_context* ctx) {
+    constexpr uint32_t HANDS = 0x6A; // dir 0's eight hands, a character each
+    uint32_t file = mp3_character_model_file(rdram, (uint32_t)ctx->r4);
+    int8_t player = (int8_t)MEM_B(0, (gpr)(int32_t)0x800CD067);
+    if ((file >= HANDS) && (file < HANDS + 8) && (player >= 0) && (player < 4) &&
+        (MEM_BU(player * 0x38 + 3, (gpr)(int32_t)0x800D1108) == file - HANDS)) {
+        mp_hud_hand_read(rdram, player);
+    }
+    ctx->r2 = (gpr)(int32_t)file;
+}
+
 // The texture name HmfAnimCreate and func_80032694_main look for in place of the one asked for: a character's low model's face is the high
 // one's.
 extern "C" gpr mp3_character_face_name(uint8_t* rdram, gpr name) {
