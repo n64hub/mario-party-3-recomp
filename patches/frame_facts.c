@@ -11,6 +11,7 @@
 //   (frame_facts_agreed, called by patches/netplay.c).
 // - A screen change waits for the sound (func_80000DF0_main), a song's end (func_800034D8_main, with the frames the
 //   game started songs on) and "is this sound effect playing?" (func_800078F8_main) answer from the facts.
+// - A song's volume (func_800037C4_main) is the one the game's own thread has given it, not the sound thread's.
 // - A new sound effect's voice (func_80007064_main, func_8004AC5C_main) is a stand-in number the game keeps, chosen
 //   from the facts by the game's own rule, and the functions that take a voice number translate it back to the one the
 //   sound thread gave.
@@ -147,12 +148,14 @@ RECOMP_PATCH s32 func_80000DF0_main(void) {
 NETPLAY_STATE static u32 song_started[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
 NETPLAY_STATE static u32 song_stopped[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
 NETPLAY_STATE static u8 song_stopped_last[SONG_PLAYERS]; // the later of the two is the stop (both can be one frame's)
+NETPLAY_STATE static s8 song_volume[SONG_PLAYERS] = { 127, 127, 127, 127 }; // see "How loud is the song?"
 
 // From us.toml's hook in func_8000332C_main, once it has set player h's state to 3.
 void frame_facts_song_started(s32 h) {
     if (h >= 0 && h < SONG_PLAYERS) {
         song_started[h] = frame_now;
         song_stopped_last[h] = 0;
+        song_volume[h] = 127;
     }
 }
 
@@ -186,6 +189,36 @@ RECOMP_PATCH u32 func_800034D8_main(s32 h) {
         return (h == 1 && (facts & FACT_SONG_1_AT_4)) ? 4 : 3;
     }
     return 0;
+}
+
+// ---- How loud is the song? ----
+// Song player h's volume, 0 to 127. The game sets it (func_800036E8_main), but the sound thread sets it too: to 127 as it
+// comes to load a song the game started, unless the game has set one since. Until then the game read the volume of the
+// song before. A board's start runs its song's fade in only when it reads less than 127, and the fades in and out start
+// from what they read, so the game went on differently by how soon this PC's sound thread got to the song. Here the
+// volume is what it comes to once the sound thread has: 127 from the song's start (us.toml's hook in
+// func_8000332C_main), then what the game sets (its hook in func_800036E8_main, every player with h < 0).
+
+// From us.toml's hook in func_800036E8_main.
+void frame_facts_song_volume(s32 h, s32 volume) {
+    s32 i;
+    for (i = 0; i < SONG_PLAYERS; i++) {
+        if (h < 0 || h == i) {
+            song_volume[i] = volume;
+        }
+    }
+}
+
+// @recomp
+RECOMP_PATCH s32 func_800037C4_main(s16 h) {
+    u8* a = func_800025B4_main();
+    if (a == NULL) {
+        return 0;
+    }
+    if (h < 0 || h >= SONG_PLAYERS) {
+        return *(s8*)(*(u8**)a + h * 0x34 + 0x2F);
+    }
+    return song_volume[h];
 }
 
 // ---- Random helpers ----
