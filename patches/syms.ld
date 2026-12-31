@@ -60,3 +60,5 @@ mp3_new_characters = 0x8F0000D8;
 mp3_map_view = 0x8F0000DC;
 mp3_data_read_file = 0x8F0000E0;
 mp3_map_line = 0x8F0000E4;
+mp_netplay_turn_saved = 0x8F0000E8;
+mp_netplay_go_on = 0x8F0000EC;
