@@ -1739,6 +1739,14 @@ func = "func_80003A70_main"
 before_vram = 0x80003A70
 text = "{ void frame_facts_song_stopped(uint8_t*, recomp_context*); gpr h = ctx->r4; frame_facts_song_stopped(rdram, ctx); ctx->r4 = h; }"
 
+# A song's volume (the same file, "How loud is the song?"): func_800036E8_main(h, volume) sets song player h's, every
+# player's with h < 0. frame_facts_song_volume keeps it for the game to read back. Hooked at the function's first
+# instruction, so only a0 and a1, which the function still reads, are kept across the call.
+[[patches.hook]]
+func = "func_800036E8_main"
+before_vram = 0x800036E8
+text = "{ void frame_facts_song_volume(uint8_t*, recomp_context*); gpr h = ctx->r4, volume = ctx->r5; frame_facts_song_volume(rdram, ctx); ctx->r4 = h; ctx->r5 = volume; }"
+
 # Ridiculous Relay's course (omovl 0x07), the pictures func_80106D4C_ridiculous_relay and func_80108DE8_ridiculous_relay
 # draw as rectangles in their own code, is zoomed with its 3D in a wide window at 2D Backgrounds' Zoom to Fill
 # (patches/widescreen.c's zoomed_scenes) by mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end around each: a
