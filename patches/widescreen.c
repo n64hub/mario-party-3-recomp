@@ -138,8 +138,10 @@ static f32 pole_travel(void) {
 
 // A half's edge at its pole's side, side -1 for the left half's right edge and 1 for the right half's left edge,
 // moved toward the middle as far as the zoom moves it out (camera_view_split_scissor draws an edge as far from the
-// window's centre as zoomed from the screen's middle), so that it lands under the pole, at its side or a fraction of a
-// pixel past it; an edge at the screen's side as it is. Once a half has won, the pole slides over the other (at t from
+// window's centre as zoomed from the screen's middle), so that it lands under the pole, 1 to 3 pixels in from its side:
+// at the side itself (15 pixels zoomed 1.33 times, 20) RT64 rounded the left half's edge down to a window's pixel short
+// of the pole, a flickering black line down the pole's left side (mario-party-trinity-recomp#996); an edge at the
+// screen's side as it is. Once a half has won, the pole slides over the other (at t from
 // 0 to 1): the game takes that half's edge from the pole's outer side to the screen's side (138 pixels on), under the
 // pole from one side of it to the other, and the winners' edge after the pole to the other side of the screen (180 on).
 // Each is as far along under the pole as it is drawn (pole_travel), the losing half's closed at the screen's side:
@@ -158,7 +160,7 @@ static s32 pole_edge(s32 edge, s32 side) {
         return edge;
     }
     if (out == 0.0f) {
-        return SPLIT_W / 2 + side * (s32)(POLE_HALF / zoom + 0.99f);
+        return SPLIT_W / 2 + side * ((s32)(POLE_HALF / zoom) - 1);
     }
     // How far out from the middle, toward the half's own side, the edge is drawn, and where that is before the zoom.
     lost = out > 0.0f;
