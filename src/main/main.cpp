@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cassert>
+#include <algorithm>
 #include <vector>
 #include <array>
 #include <string>
@@ -216,7 +217,31 @@ static void queue_audio(const float* samples, uint32_t byte_count) {
 }
 #endif
 
+#ifdef __EMSCRIPTEN__
+// How many retraces of the queue a page's osAiGetLength leaves out (get_frames_remaining), so how deep the queue is kept.
+constexpr uint32_t page_queue_retraces = 3;
+
+// A hold longer than the queue runs it dry, and the game takes about a second to make it deep again. The boot has two
+// such holds 0.3 s apart, the first in its silence and the second as its first music starts, which broke up. So while
+// what the game plays is silent, silence fills the queue at once: nothing is heard but the next sound, up to 50 ms late.
+static void fill_queue_in_silence(const int16_t* audio_data, size_t sample_count) {
+    constexpr int silent = 32; // of 32768, -60 dB
+    size_t target = page_queue_retraces * output_sample_rate / 60;
+    size_t queued = n64recomp_browser::audio::queued_frames();
+    if (queued >= target || !std::all_of(audio_data, audio_data + sample_count,
+            [](int16_t sample) { return sample > -silent && sample < silent; })) {
+        return;
+    }
+    static std::vector<float> silence;
+    silence.assign((target - queued) * output_channels, 0.0f);
+    n64recomp_browser::audio::queue(silence.data(), target - queued);
+}
+#endif
+
 void queue_samples(int16_t* audio_data, size_t sample_count) {
+#ifdef __EMSCRIPTEN__
+    fill_queue_in_silence(audio_data, sample_count);
+#endif
     uint64_t cur_queued_microseconds = get_queued_audio_bytes() / (output_channels * sizeof(float)) * 1000000 / output_sample_rate;
 
     static std::vector<float> swap_buffer;
@@ -290,7 +315,7 @@ size_t queued_game_frames() {
 // the 100 ms from which queue_samples drops samples.
 size_t get_frames_remaining() {
 #ifdef __EMSCRIPTEN__
-    constexpr size_t offset_retraces = 3;
+    constexpr size_t offset_retraces = page_queue_retraces;
 #else
     constexpr size_t offset_retraces = 1;
 #endif
