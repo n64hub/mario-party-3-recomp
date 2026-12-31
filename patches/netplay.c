@@ -32,6 +32,8 @@ extern u32 prc_zero_dead_stack;
 // patches/frame_facts.c.
 u32 frame_facts_here(void);
 void frame_facts_agreed(u32 agreed, u32 age);
+// patches/match_party.c.
+void match_party_frame(void);
 
 extern u8 D_800CE2D0_main[4 * 8];
 extern u8 D_800D5418_main[4 * 8];
@@ -219,6 +221,7 @@ RECOMP_PATCH s16 FlushController(void) {
         take_local_readings(io);
         gNumOfControllers = match_controllers(io);
         most = READS;
+        match_party_frame();
     }
     frame++;
 
