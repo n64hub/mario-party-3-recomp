@@ -132,8 +132,9 @@ people so far: when something goes wrong in it, please open an
 - A press takes effect once it has reached everyone, so the delay grows with the distance between you. The game keeps
   it as short as the connection allows. A wired connection helps.
 - Everyone plays on a copy of the host's save. No one's own save changes.
-- The players' computers connect straight to each other, so the others in your room can see your internet address.
-  Play with people you trust, and give the code only to them.
+- The players' computers connect straight to each other, so the others in your room can see your internet address: your
+  home's (IPv4) and, where your provider has it, your computer's own (IPv6). Play with people you trust, and give the
+  code only to them.
 
 ## Options
 
