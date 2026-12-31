@@ -407,6 +407,52 @@ func = "func_80105AD8_koopa"
 before_vram = 0x80106944
 text = "{ if ((int32_t)MEM_W(0x4C, ctx->r19) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r19, (int32_t)MEM_W(0x50, ctx->r19)); } }"
 
+# The names the hand isn't on, in the minigame roulette's list, a duel's two (ovl_81) and the Bowser Event's. Each name is
+# a text window whose background is hidden (func_8005BEE0_main(window, 0)), but its letters' soft edges were still mixed
+# with that background's color (func_8005FBF8_main(window, 0x40, 0x40, 0x80)), so blue-grey specks stood round every
+# one. Where a list has just hidden the background, as it is made and at each step, mp3_name_edges_hide
+# (src/game/recomp_api.cpp) hides the edges with it; func_8005FBF8_main makes them again for the name on the green bar.
+# The list's entry is in s1 or s0, its window's number an s16 at its start.
+[[patches.hook]]
+func = "MBMgCallListExec_000F295C"
+before_vram = 0x800DF2D4
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_800DD9EC_name_81"
+before_vram = 0x800DDF80
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r16)); }"
+
+[[patches.hook]]
+func = "func_800DE4D0_name_81"
+before_vram = 0x800DEA74
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r16)); }"
+
+[[patches.hook]]
+func = "func_80105AD8_koopa"
+before_vram = 0x80106160
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r16)); }"
+
+[[patches.hook]]
+func = "MBMgCallListCreate"
+before_vram = 0x800DFE28
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_800DF594_name_81"
+before_vram = 0x800DF7B8
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_800DFBF4_name_81"
+before_vram = 0x800DFE3C
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
+[[patches.hook]]
+func = "func_80107190_koopa"
+before_vram = 0x80107364
+text = "{ void mp3_name_edges_hide(uint8_t*, int32_t); mp3_name_edges_hide(rdram, MEM_H(0, ctx->r17)); }"
+
 # The item a player uses carried out of their panel by their character's hand (hud.cpp, mp_hud_item_at and
 # mp_hud_hand_read). MBStatusItemPosSet(player, item, x, y) moves item number item, member item + 2 of the panel's
 # group (its members' addresses from 0x10), whose place in the group is two floats at 0x48. The hand is the picture

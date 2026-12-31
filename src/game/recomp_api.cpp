@@ -689,3 +689,18 @@ extern "C" void mp_messy_item(uint8_t* rdram, gpr sprite) {
         mp_hud_sprite_behind(rdram, 1);
     }
 }
+
+// us.toml's hooks where a list hides the background of a name the hand isn't on (window, a TextWindow's number). The
+// window keeps its 16 colors at its start and its sprites' group at 0x6C, and member 1 of the group, the text, is drawn
+// with a copy of them (func_8005FBF8_main makes it: at 0xC of the sprite's 0x84). Colors 9 to 15 are the letters' soft
+// edges, each a letter's color mixed with the background's; with no background they are left out (the alpha bit).
+extern "C" void mp3_name_edges_hide(uint8_t* rdram, int32_t window) {
+    gpr win = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CC69C) + window * 0x27C;
+    gpr group = (gpr)(int32_t)MEM_W(MEM_H(0x6C, win) * 4, (gpr)(int32_t)0x800CDD70);
+    gpr text = (gpr)(int32_t)MEM_W(0x10 + 1 * 4, group);
+    gpr drawn = (gpr)(int32_t)MEM_W(0xC, (gpr)(int32_t)MEM_W(0x84, text));
+    for (int32_t color = 9; color < 16; color++) {
+        MEM_H(color * 2, win) &= ~1;
+        MEM_H(color * 2, drawn) &= ~1;
+    }
+}

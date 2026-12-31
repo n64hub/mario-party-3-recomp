@@ -1,0 +1,1 @@
+- **The names in the minigame list are clean.** Every name the hand wasn't on had blue-grey specks round its letters. They are gone, in the Bowser Event's list and the duel boards' lists too. Reported by clintosfan ([Trinity's #981](https://github.com/n64hub/mario-party-trinity-recomp/issues/981)).
