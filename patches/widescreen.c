@@ -11,10 +11,12 @@
 // piece's widened 3D ends; any other split screen stays inside 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
+#include "game/board.h"
 #include "game/camera.h"
 #include "rt64_extended_gbi.h"
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
+#include "overlays/ovl_80_shared_board/FA250.h"
 
 extern s16 D_800D418E_main;
 extern Gfx D_800A09C8_main[];
@@ -24,6 +26,7 @@ extern s32 D_800A0AE8_main[][2];
 
 s32 recomp_camera_list_ends(void);
 f32 mp_aspect_ratio(void);
+f32 mp_play_aspect_ratio(void);
 f32 mp_hud_share(void);
 s32 recomp_bg_zoom_2d(void);
 void recomp_hud_scene_zoom(f32 widest);
@@ -31,6 +34,8 @@ void recomp_hud_scene_centre(s32 line);
 void recomp_hud_scene_pattern(s32 width);
 void recomp_hud_scene_pieces(s32 on);
 void recomp_hud_picture_sides(s32 sides);
+void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
+s32 mp3_map_line(void);
 
 // What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
 // the screen with its edges carried out to the window's.
@@ -292,6 +297,12 @@ RECOMP_PATCH void func_80012640_main(s16 camIndex, Gfx** dispList) {
     // A scene of split_scenes' whole screen 1 pixel short of its side (split_edges) widened as the whole screen.
     split = split_edges(camera, &left, &right);
     view = camera_view_widened(left, right);
+    // @recomp A 4:3 picture keeps the border's scissor as the game has it (camera_view_scissor), so RT64 narrows the
+    // camera's viewport to 4:3 itself, and a projection narrowed for the window too was narrowed twice: with 2D
+    // Backgrounds at 4:3 the spaces on a board's map view stood beside its paths, drawn 0.75 times as wide at 16:9.
+    if (view && (left != 0) && board_back_4x3()) {
+        view = FALSE;
+    }
     if (!view && split && split_piece(left, right)) {
         view = CAMERA_VIEW_SPLIT;
     }
@@ -792,4 +803,147 @@ void widescreen_board_ceremony(void) {
     scene_centre_y = SPLIT_H * 2;
     recomp_hud_scene_centre(0);
     board_back_scene_widest(0.0f);
+}
+
+// A board's map view (Z before a roll: MBMapFullMain) draws the whole board as a picture of the screen's size, with the
+// spaces and the marks (the Star, Boo) placed on it for 4:3. In a wider window the picture is zoomed to fill it (2D
+// Backgrounds, patches/background.c), and all that stands on it by the same zoom: the spaces as the 3D they are, the
+// marks as pieces of the scene's picture and the players' lines to where they then are (src/game/map_view.cpp). Zoomed
+// alone, the picture left the spaces beside its paths (mario-party-trinity-recomp#911). The zoom stops where the spaces
+// and marks would reach past the window's top and bottom, and is about a line that keeps them all in it, and the marks
+// off the players' names where it can (mp3_map_line).
+#define MAP_SPACE_MARGIN 6  // a space's half height on the map, and a little
+#define MAP_MARK_MARGIN 13  // a mark's
+#define MAP_LINES_LEAST 90  // the lines a 32:9 window shows at its whole zoom
+#define MAP_LINES_16_9 180  // the lines a 16:9 window shows at its
+#define MAP_LINES_GIVEN 8   // how many more a map may reach, its margins given up, for a 16:9 window to be filled
+#define MAP_KIND_NONE -1
+#define MAP_KIND_STAR 0xB    // drawn as two sprites, its picture and its glow
+#define MAP_MARK_FRONT 0     // over the names (1) and their lines (2)
+
+// EB2F0.c's marks: a kind (its picture in D_801007A0), the object it stands at or else a place, and a shift on the
+// screen.
+typedef struct MapMark {
+    s8 kind;
+    Object* obj;
+    char unk_08[4];
+    s16 shift_x;
+    s16 shift_y;
+    Vec pos;
+} MapMark;
+
+extern MapMark D_80102708_shared_board[32];
+extern u16 D_80105212_shared_board; // the board's paths (MBMasuLinkNumGet's)
+
+// Whether a map view is open and zoomed, and its marks' places for mp3_map_view: how many, then an x and a y each.
+static s32 map_open = FALSE;
+static s16 map_marks_at[1 + ARRAY_COUNT(D_80102708_shared_board) * 2];
+
+// The line the open map view is zoomed about, for this window's shape.
+static s32 map_centre(void) {
+    s32 line = mp3_map_line();
+
+    scene_centre_y = line * 4;
+    recomp_hud_scene_centre(line);
+    return line;
+}
+
+// How much the open map view is zoomed and about which line; 0 while none is open.
+f32 widescreen_map_zoom(f32* line) {
+    if (!map_open) {
+        return 0.0f;
+    }
+    *line = map_centre();
+    return scene_zoom();
+}
+
+static void map_reach(f32 y, f32 margin, f32* top, f32* bottom) {
+    if ((y < 0.0f) || (y > SPLIT_H)) {
+        return;
+    }
+    if (y - margin < *top) {
+        *top = y - margin;
+    }
+    if (y + margin > *bottom) {
+        *bottom = y + margin;
+    }
+}
+
+// The map view has placed its marks, the screen still black: us.toml's hook in MBMapFullMain, with its marks' group.
+// Wider than 4:3 a mark goes over the names, where the zoom may bring one to the other. That order is the game's own
+// state, so it is by the shape the game plays by (the engine's docs/netplay.md, Window shapes in a match).
+void widescreen_map_view(s32 marks) {
+    f32 top = SPLIT_H, bottom = 0.0f;
+    f32 at[2];
+    s32 sprite = 0;
+    s32 i, j;
+
+    if (mp_play_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
+        for (i = 0; i < ARRAY_COUNT(D_80102708_shared_board); i++) {
+            s32 kind = D_80102708_shared_board[i].kind;
+
+            if (kind > MAP_KIND_NONE) {
+                HuSprPriSet(marks, sprite, MAP_MARK_FRONT);
+                sprite += (kind == MAP_KIND_STAR) ? 2 : 1;
+            } else {
+                sprite++;
+            }
+        }
+    }
+    map_marks_at[0] = 0;
+    if (!recomp_bg_zoom_2d()) {
+        mp3_map_view(marks, 0, SPLIT_H, map_marks_at);
+        return;
+    }
+    for (i = 0; i < D_80105212_shared_board; i++) {
+        for (j = 0; j < MBMasuLinkNumGet(i); j++) {
+            MBCamera3Dto2D(&MBMasuGet(MBMasuLinkMasuIdGet(i, j))->coords, at);
+            map_reach(at[1], MAP_SPACE_MARGIN, &top, &bottom);
+        }
+    }
+    for (i = 0; i < ARRAY_COUNT(D_80102708_shared_board); i++) {
+        MapMark* mark = &D_80102708_shared_board[i];
+
+        if (mark->kind > MAP_KIND_NONE) {
+            MBCamera3Dto2D((mark->obj != NULL) ? &mark->obj->coords : &mark->pos, at);
+            at[0] += mark->shift_x;
+            at[1] += mark->shift_y;
+            map_reach(at[1], MAP_MARK_MARGIN, &top, &bottom);
+            j = map_marks_at[0]++;
+            map_marks_at[1 + j * 2] = at[0];
+            map_marks_at[2 + j * 2] = at[1];
+        }
+    }
+    if (bottom - top < MAP_LINES_LEAST) {
+        top = (top + bottom - MAP_LINES_LEAST) / 2;
+        bottom = top + MAP_LINES_LEAST;
+    }
+    if (top < 0.0f) {
+        top = 0.0f;
+    }
+    if (bottom > SPLIT_H) {
+        bottom = SPLIT_H;
+    }
+    if ((bottom - top > MAP_LINES_16_9) && (bottom - top <= MAP_LINES_16_9 + MAP_LINES_GIVEN)) {
+        top = (top + bottom - MAP_LINES_16_9) / 2;
+        bottom = top + MAP_LINES_16_9;
+    }
+    // Whole lines, as mp3_map_view has them.
+    top = (s32)top;
+    bottom = (s32)bottom;
+    map_open = TRUE;
+    scene_zoomed = SPLIT_W / (bottom - top);
+    recomp_hud_scene_zoom(scene_zoomed);
+    mp3_map_view(marks, top, bottom, map_marks_at);
+    map_centre();
+}
+
+// The map view has closed, the screen black: us.toml's other hook in MBMapFullMain.
+void widescreen_map_view_end(void) {
+    map_open = FALSE;
+    scene_zoomed = 0.0f;
+    recomp_hud_scene_zoom(0.0f);
+    scene_centre_y = SPLIT_H * 2;
+    recomp_hud_scene_centre(0);
+    mp3_map_view(-1, 0, SPLIT_H, map_marks_at);
 }

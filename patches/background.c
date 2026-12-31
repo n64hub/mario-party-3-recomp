@@ -102,6 +102,7 @@ f32 mp_aspect_ratio(void);
 // (the window's own out of one), for what stays in the game's memory (its docs/netplay.md, Window shapes in a match).
 f32 mp_play_aspect_ratio(void);
 s32 recomp_bg_zoom_2d(void);
+f32 widescreen_map_zoom(f32* line);
 // patches/netplay.c: online play's noise mask follows the loader (loader 0, a board's).
 void netplay_loader_started(s32 loader);
 void netplay_loader_drained(s32 loader);
@@ -572,9 +573,12 @@ RECOMP_PATCH void func_800E86CC_shared_board_000FC2EC(Gfx** game_gfx, s32 arg1, 
         s32 bg_width = D_80101248_shared_board->unk8 * TILE_WIDTH;
         f32 aspect = mp_aspect_ratio();
         if ((bg_width > 0) && (bg_width <= 320) && recomp_bg_zoom_2d() && (aspect > (4.0f / 3.0f) + 0.01f)) {
-            f32 zoom_factor = aspect / (4.0f / 3.0f);
+            // The map view's picture by the zoom of the spaces and marks on it (patches/widescreen.c).
+            f32 line = 120.0f;
+            f32 map_zoom = widescreen_map_zoom(&line);
+            f32 zoom_factor = (map_zoom > 0.0f) ? map_zoom : aspect / (4.0f / 3.0f);
             bg_left += (160.0f / bg_scale) * (1.0f - (1.0f / zoom_factor));
-            bg_top += (120.0f / bg_scale) * (1.0f - (1.0f / zoom_factor));
+            bg_top += (line / bg_scale) * (1.0f - (1.0f / zoom_factor));
             bg_scale *= zoom_factor;
         }
         board_back_view(gfx, bg_left, bg_top, bg_scale, (D_80102DC0_shared_board & 0x10) != 0, bg_width);

@@ -175,10 +175,13 @@ text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*);
 # STRENGTH, MISCHIEF and COURAGE off at the window's top and bottom, the stamps off their slots; stretched over a
 # window of a scene not zoomed, its round slots were ovals (#485). The castle behind those scenes is a sprite 320 by
 # 240 too, zoomed with their 3D: it has bit 0x4000 of its flags at 0x24 set, the card not.
+# In a board's map view, the players' lines and the marks go to where the zoomed map has them (src/game/map_view.cpp's
+# mp3_map_sprite_start and mp3_map_sprite_end; below, MBMapFullMain): the marks to mp_hud_sprite_behind, the lines by
+# their fields, moved for the draw.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); { int32_t held_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((((held_ov >= 0x6B) && (held_ov <= 0x6F)) || (held_ov == 0x7A)) && (MEM_HU(0x4, frame) == 320) && (MEM_HU(0x6, frame) == 240) && (((uint32_t)MEM_W(0x24, s) & 0x4000) == 0)) { void mp_hud_sprite_held(uint8_t*, int32_t); mp_hud_sprite_held(rdram, 1); } } } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); void mp_bowser_toss_sky_start(uint8_t*, gpr, gpr); mp_bowser_toss_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E) || (((ov == 0x4F) || (ov == 0x62)) && (data != 0) && (MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 80) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 120))) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } if (ov == 0x12) { void mp_etch_outline(uint8_t*, gpr); mp_etch_outline(rdram, s); } if (ov == 0x1D) { void mp_messy_item(uint8_t*, gpr); mp_messy_item(rdram, s); } } void mp_hud_sprite_list(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_list(rdram, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D1FF8), MEM_HU(0, (gpr)(int32_t)0x800D5306) * 8, (int32_t)MEM_W(0, (gpr)(int32_t)0x800D20AC)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_piece_float(uint8_t*, gpr); mp_hud_sprite_piece_float(rdram, s + 8); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); { int32_t lift_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((lift_ov == 0x1C) || (lift_ov == 0x78)) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } } }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); { int32_t held_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((((held_ov >= 0x6B) && (held_ov <= 0x6F)) || (held_ov == 0x7A)) && (MEM_HU(0x4, frame) == 320) && (MEM_HU(0x6, frame) == 240) && (((uint32_t)MEM_W(0x24, s) & 0x4000) == 0)) { void mp_hud_sprite_held(uint8_t*, int32_t); mp_hud_sprite_held(rdram, 1); } } } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); void mp_bowser_toss_sky_start(uint8_t*, gpr, gpr); mp_bowser_toss_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E) || (((ov == 0x4F) || (ov == 0x62)) && (data != 0) && (MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 80) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 120))) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } if (ov == 0x12) { void mp_etch_outline(uint8_t*, gpr); mp_etch_outline(rdram, s); } if (ov == 0x1D) { void mp_messy_item(uint8_t*, gpr); mp_messy_item(rdram, s); } } void mp3_map_sprite_start(uint8_t*, gpr); mp3_map_sprite_start(rdram, s); void mp_hud_sprite_list(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_list(rdram, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D1FF8), MEM_HU(0, (gpr)(int32_t)0x800D5306) * 8, (int32_t)MEM_W(0, (gpr)(int32_t)0x800D20AC)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_piece_float(uint8_t*, gpr); mp_hud_sprite_piece_float(rdram, s + 8); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); { int32_t lift_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((lift_ov == 0x1C) || (lift_ov == 0x78)) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } } }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -207,7 +210,7 @@ text = "{ gpr mp_hud_sprite_scissor(uint8_t*, gpr); ctx->r17 = mp_hud_sprite_sci
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800589B8
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); void mp_popgun_house_end(uint8_t*, gpr); mp_popgun_house_end(rdram, ctx->r21); void mp_fowl_sky_end(uint8_t*, gpr); mp_fowl_sky_end(rdram, ctx->r21); void mp_bowser_toss_sky_end(uint8_t*, gpr); mp_bowser_toss_sky_end(rdram, ctx->r21); }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); void mp_popgun_house_end(uint8_t*, gpr); mp_popgun_house_end(rdram, ctx->r21); void mp_fowl_sky_end(uint8_t*, gpr); mp_fowl_sky_end(rdram, ctx->r21); void mp_bowser_toss_sky_end(uint8_t*, gpr); mp_bowser_toss_sky_end(rdram, ctx->r21); void mp3_map_sprite_end(uint8_t*); mp3_map_sprite_end(rdram); }"
 
 # func_800589F4_main draws a sprite's strips, each a texture rectangle (gSPTextureRectangle), from float edges it takes
 # whole pixels of: its left and right (f6 and f8) before its strips, at 0x80059364, and each strip's top (f24) and
@@ -481,13 +484,33 @@ func = "func_80111A34_w06"
 before_vram = 0x80111A34
 text = "{ void mp_hud_item_carry(uint8_t*, int32_t, float, float); int32_t p = (int32_t)ctx->r4; int32_t i = (int32_t)ctx->r5; if (p >= 0 && p < 4 && i >= 0 && i < 3) { int16_t g = MEM_H(0xA, (gpr)(int32_t)0x801057E0 + p * 0x6C); gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); gpr s = (gpr)(int32_t)MEM_W(0x10 + (i + 2) * 4, group); union { int32_t w; float f; } x, y, to_x, to_y; x.w = MEM_W(0x48, s); y.w = MEM_W(0x4C, s); to_x.w = MEM_W(0, ctx->r7); to_y.w = MEM_W(4, ctx->r7); mp_hud_item_carry(rdram, p, to_x.f - x.f, to_y.f - y.f); } }"
 
+# A board's map view (MBMapFullMain: Z before a roll) in a window wider than 4:3, all three hooks while the screen is
+# black. With its marks placed (their group's object in fp), the patch widescreen_map_view zooms it, its spaces and
+# marks together; with the players' names placed (their group's object in s6), mp3_map_names (src/game/map_view.cpp)
+# has the HUD draw them at the window's sides; closed, widescreen_map_view_end ends the zoom before the board's own
+# background is back.
+[[patches.hook]]
+func = "MBMapFullMain_000EBB7C"
+before_vram = 0x800D832C
+text = "{ void widescreen_map_view(uint8_t*, recomp_context*); ctx->r4 = MEM_H(0xA, ctx->r30); widescreen_map_view(rdram, ctx); }"
+
+[[patches.hook]]
+func = "MBMapFullMain_000EBB7C"
+before_vram = 0x800D84D4
+text = "{ void mp3_map_names(uint8_t*, gpr); mp3_map_names(rdram, ctx->r22); }"
+
+[[patches.hook]]
+func = "MBMapFullMain_000EBB7C"
+before_vram = 0x800D85F0
+text = "{ void widescreen_map_view_end(uint8_t*, recomp_context*); widescreen_map_view_end(rdram, ctx); }"
+
 # Character Models (src/game/character_models.cpp): DataRead, DataReadTemp and DataReadNum(file, ...) read a character's
 # high detail model in place of its low or medium one, and the high one's face animation for the low one's, in a scene
-# set up with the option at High Detail. DataRead's hook then goes on with the hand above.
+# set up with the option at High Detail. DataRead's hook (mp3_data_read_file) then goes on with the hand above.
 [[patches.hook]]
 func = "DataRead"
 before_vram = 0x80009C10
-text = "{ uint32_t mp3_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp3_character_model_file(rdram, (uint32_t)ctx->r4); void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int8_t p = (int8_t)MEM_B(0, (gpr)(int32_t)0x800CD067); if (file >= 0x6A && file <= 0x71 && p >= 0 && p < 4 && MEM_BU(p * 0x38 + 3, (gpr)(int32_t)0x800D1108) == file - 0x6A) mp_hud_hand_read(rdram, p); }"
+text = "{ void mp3_data_read_file(uint8_t*, recomp_context*); mp3_data_read_file(rdram, ctx); ctx->r4 = ctx->r2; }"
 
 # Character Models: a scene setting its 3D up (func_800222B0_main) has its models swapped or not by the option from
 # then, and HmfAnimCreate(model, data, 0, name), which makes a face's animation, and func_80032694_main(model, anim, 0,
@@ -1351,6 +1374,42 @@ text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } reach; r
 func = "func_80107B5C_mgresultbattle"
 before_vram = 0x80107B5C
 text = "{ float mp3_play_widening(void); float x = ctx->f12.fl; float past = ((x < 0.0f ? -x : x) - 450.0f) / 278.0f; if (past > 0.0f) { float out = 657.4f * (mp3_play_widening() - 1.0f) * past * past; ctx->f12.fl = x + (x < 0.0f ? -out : out); } }"
+
+# Last 5 Turns' guest past a wide window's sides (src/game/netplay.cpp, mp3_play_widening): whoever joins the host
+# (overlay 0x51: Bowser in Baby Bowser's show, func_80106100_last5, and the one in the other, func_80106768_last5)
+# stands from the scene's start at x 750 (the first float at 0x80107480), just past 4:3's right side, runs in from there
+# to x 150 when he is called, and back there at the end, where he runs on the spot until the scene closes. A wider window
+# showed him wait there through the whole opening, and his tail there after he had left
+# (n64hub/mario-party-trinity-recomp#920). The spot is moved out by as much as the picture is wider, which keeps every
+# part of him that was past 4:3's side past the window's: func_801073B0_last5 sets up the scene's camera, before either
+# show starts, and the overlay's data is loaded anew each time. At 4:3 the same.
+[[patches.hook]]
+func = "func_801073B0_last5"
+before_vram = 0x801073B0
+text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } x; x.f = 750.0f * mp3_play_widening(); MEM_W(0, (gpr)(int32_t)0x80107480) = (int32_t)x.u; }"
+
+# ... and his runs in and out as much longer as they are farther, so he runs at the game's own speed: the frames the
+# mover just made will take (MBPlayerPosMoveCreate, its process in v0, its data at 0x8C, the frames at 0x1C), which it
+# reads once it first runs. The shows wait for both runs to end. Bowser's, in and out, then the other show's.
+[[patches.hook]]
+func = "func_80106100_last5"
+before_vram = 0x80106344
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
+
+[[patches.hook]]
+func = "func_80106100_last5"
+before_vram = 0x80106628
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
+
+[[patches.hook]]
+func = "func_80106768_last5"
+before_vram = 0x80106AD0
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
+
+[[patches.hook]]
+func = "func_80106768_last5"
+before_vram = 0x80106F54
+text = "{ float mp3_play_widening(void); gpr move = (gpr)(int32_t)MEM_W(0x8C, ctx->r2); float times = (750.0f * mp3_play_widening() - 150.0f) / 600.0f; MEM_W(0x1C, move) = (int32_t)((float)(int32_t)MEM_W(0x1C, move) * times + 0.5f); }"
 
 # A board's models to the window's edges (src/game/netplay.cpp, mp3_play_widening): each
 # frame a board model (a player, a coin, a gate, a prop) is hidden while its middle is off the screen, more than 50

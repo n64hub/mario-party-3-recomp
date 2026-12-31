@@ -57,3 +57,6 @@ mp3_board_outfit = 0x8F0000CC;
 mp3_skips_on = 0x8F0000D0;
 mp3_wide_text = 0x8F0000D4;
 mp3_new_characters = 0x8F0000D8;
+mp3_map_view = 0x8F0000DC;
+mp3_data_read_file = 0x8F0000E0;
+mp3_map_line = 0x8F0000E4;
