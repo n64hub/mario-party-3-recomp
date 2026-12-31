@@ -89,7 +89,7 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800ce1a0, 0x800ce1b8, -1, "D_800CE1A0_main, the controller and EEPROM (SI) queue"),
         noise(0x800bcd00, 0x800bcd80, -1, "the SI queue's buffer"),
         noise(0x800d1220, 0x800d1238, -1, "D_800D1220_main, the SI request queue"),
-        noise(0x800b1848, 0x800b1880, -1, "gSwapChainMesgQueue and gSwapChainInitMesg"),
+        noise(0x800b1848, 0x800b1960, -1, "gSwapChainMesgQueue and its 64 messages, gSwapChainInitMesg"),
         noise(0x800b1960, 0x800b1998, -1, "gMesgQueue and gMesgQueueInitMesg"),
         noise(0x800bcd80, 0x800bce00, -1, "gMesgQueue's buffer"),
         noise(0x800d2094, 0x800d2098, -1,
