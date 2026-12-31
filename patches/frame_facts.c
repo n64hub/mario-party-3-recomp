@@ -11,6 +11,7 @@
 //   (frame_facts_agreed, called by patches/netplay.c).
 // - A screen change waits for the sound (func_80000DF0_main), a song's end (func_800034D8_main, with the frames the
 //   game started songs on) and "is this sound effect playing?" (func_800078F8_main) answer from the facts.
+// - A song's volume (func_800037C4_main) answers with what the game asked for, not what the sound thread has set yet.
 // - A new sound effect's voice (func_80007064_main, func_8004AC5C_main) is a stand-in number the game keeps, chosen
 //   from the facts by the game's own rule, and the functions that take a voice number translate it back to the one the
 //   sound thread gave.
@@ -148,11 +149,17 @@ NETPLAY_STATE static u32 song_started[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEV
 NETPLAY_STATE static u32 song_stopped[SONG_PLAYERS] = { NEVER, NEVER, NEVER, NEVER };
 NETPLAY_STATE static u8 song_stopped_last[SONG_PLAYERS]; // the later of the two is the stop (both can be one frame's)
 
+// The volume each song player has, as the game's thread sets it (see "How loud is the song?").
+#define FULL_VOLUME 0x7F
+#define SONG_HAS_VOLUME 4u // in a song's options (+0x0): start at the volume at +0xC
+NETPLAY_STATE static s8 song_volume[SONG_PLAYERS] = { FULL_VOLUME, FULL_VOLUME, FULL_VOLUME, FULL_VOLUME };
+
 // From us.toml's hook in func_8000332C_main, once it has set player h's state to 3.
-void frame_facts_song_started(s32 h) {
+void frame_facts_song_started(s32 h, u32* options) {
     if (h >= 0 && h < SONG_PLAYERS) {
         song_started[h] = frame_now;
         song_stopped_last[h] = 0;
+        song_volume[h] = (options != NULL && (options[0] & SONG_HAS_VOLUME)) ? (s8)options[3] : FULL_VOLUME;
     }
 }
 
@@ -186,6 +193,32 @@ RECOMP_PATCH u32 func_800034D8_main(s32 h) {
         return (h == 1 && (facts & FACT_SONG_1_AT_4)) ? 4 : 3;
     }
     return 0;
+}
+
+// ---- How loud is the song? ----
+// Song player h's volume. The game sets it on its own thread: as it starts a song with a volume of its own
+// (func_8000332C_main) and with func_800036E8_main. A song started without one is set to full by the sound thread, when
+// it gets to it, and until then the volume is whatever that memory held. A board asks as it opens, a few frames after
+// its song's start, and fades the song in if it is below full (MBStart), so that fade ran on one PC and not on another,
+// and the boards' processes parted: seen as a match went on after the host's return. Here the answer is the volume the
+// game asked for, full for a song it started without one.
+
+// From us.toml's hook at func_800036E8_main's start: player h's, every player's with h < 0.
+void frame_facts_song_volume(s32 h, s32 volume) {
+    s32 i;
+    for (i = 0; i < SONG_PLAYERS; i++) {
+        if (h < 0 || h == i) {
+            song_volume[i] = (s8)volume;
+        }
+    }
+}
+
+// @recomp
+RECOMP_PATCH s32 func_800037C4_main(s16 h) {
+    if (func_800025B4_main() == NULL) {
+        return 0;
+    }
+    return (h >= 0 && h < SONG_PLAYERS) ? song_volume[h] : FULL_VOLUME;
 }
 
 // ---- Random helpers ----
