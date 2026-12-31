@@ -99,6 +99,8 @@
 0c087009 00000cff fcffffff fffcf279 0003540b
 # Recorded by tools/record_shaders.sh --add at main 6267d33 with tools/banks.js: drawn on the way to a board.
 0c087009 00000cff fcffffff fffcf279 0ccb540b
+# Missed by plays of chrome test build: page-sound-queue 277e2f1, chrome test build: page-sound-queue cf01f00.
+005049d9 00080cbf fcff97ff ff2dfeff 0ccb540c
 section chilly
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
