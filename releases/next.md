@@ -1,0 +1,1 @@
+- **Character voices and sound effects are at their right pitch again.** In v0.2.173 they could play slowed and distorted, every time the game was started, while the music was normal. Reported by clintosfan ([#703](https://github.com/n64hub/mario-party-3-recomp/issues/703)).
