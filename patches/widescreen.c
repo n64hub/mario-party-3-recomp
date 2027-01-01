@@ -41,7 +41,7 @@ void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
 void mp3_scene_sides(u16* textures, s32 widest, s32 line);
 void crowd_cover_sides(void);
-// game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not, and whether they
+// game_guy_curtains.c's: the scene that starts has the curtains at a wide window's sides, or not, and whether they
 // are over the sprites in front of its 3D.
 void game_guy_curtains_hang(s32 overlay, s32 curtains, s32 in_front);
 
@@ -742,7 +742,7 @@ static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
 //   off its bottom.
 static const u8 zoomed_piece_scenes[] = { 0x0F };
 
-// The scenes drawn at 4:3 whole, with red stage curtains over the window's sides past it (game_guy_curtains.c): rooms
+// The scenes drawn at 4:3 whole, with stage curtains over the window's sides past it (game_guy_curtains.c): rooms
 // made for 4:3, their 3D or their picture ending at its sides, with nothing at their top or bottom a zoom can cut. At
 // 2D Backgrounds' Original the sides are black.
 // - 0x0B, Eatsa Pizza: a painting of the screen's size, the plate on a wooden table, its sides cutting off two bottles,
@@ -756,7 +756,8 @@ static const u8 zoomed_piece_scenes[] = { 0x0F };
 // - 0x1E, Picture Imperfect: a picture of the screen's size, the portrait and the panels round it, with the players on
 //   pipes at its corners. Zoomed to 1.55 it lost the picture's top border and the pipes' feet (the same issue).
 // - 0x27, Pipe Cleaners: a tiled wall of the screen's size behind the quarters' pipes. Zoomed to 1.55 it lost the
-//   wall's top and bottom bands, the players' A and B pads at the window's edges (the same issue).
+//   wall's top and bottom bands, the players' A and B pads at the window's edges (the same issue). Its curtains are the
+//   blue ones of Hide and Sneak's stage (#689).
 // - 0x3B, Winner's Wheel: a stage whose wall and floor end at 4:3's sides, the wheel's star near its top and the
 //   player's button at its bottom. Zoomed to 1.78 it lost the star's tip and the button's base (Mario Party Trinity
 //   #1099). It opens close up on the wheel, and the curtains part as its camera moves back.
