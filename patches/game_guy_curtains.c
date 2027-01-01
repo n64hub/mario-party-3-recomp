@@ -34,8 +34,9 @@
 // own texture, two pleats mirrored to a panel with a black outline down both sides and the gold hem at the bottom, and
 // its panels side by side from 4:3's side out. One panel fills a 16:9 window's side, its outer outline just past the
 // window, where it would be a black line down the window's edge.
-// A darker cloth hangs behind the hem, where the fringe is cut out, and a soft shadow falls from the inner edge on the
-// picture's first pixels.
+// A darker cloth hangs behind the hem, where the fringe is cut out. They stand before a dim brick wall (#702): a soft
+// shadow falls from their inner edge on the picture, its end short of the pipes, and their cloth is muted and darker
+// towards a 16:9 window's sides, both as Eatsa Pizza's are. Their inner edge is the cloth's, without the outline.
 //
 // Eatsa Pizza's stand on a painting of a dim wooden table that cuts off two bottles, a fork and a pizza cutter at its
 // sides (Mario Party Trinity #1125). They hang TABLE_IN pixels further in than the other scenes', so that the four end
@@ -102,19 +103,19 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 #define STRAIGHT_EDGE 1.5f
 #define STRAIGHT_PLEAT 28.8f
 #define STRAIGHT_PLEATS 18
+// Where its texture's cloth starts, past its outline, in thirty-seconds of a texel.
+#define STRAIGHT_OUTLINE (3 * 32 + 16)
 // A column's vertices: the cloth at the top, at the hem's top and at the screen's bottom, and the one behind the hem.
 #define STRAIGHT_ROWS 5
 #define STRAIGHT_HEM_TOP 210
 // Its texture's rows to its fringe's end.
 #define STRAIGHT_HEM_ROWS 31
-// The commands of both sides: a load of vertices and three quads a pleat, then the shadows' state, their load and quad a
-// side, and the end.
-#define STRAIGHT_COMMANDS (SIDES * (STRAIGHT_PLEATS * 4 + 2) + 4)
-// The shadow on the picture: how wide, and how dark at the curtain, out of 255.
-#define SHADOW 6.0f
-#define SHADOW_ALPHA 110
-// Eatsa Pizza: how far in its curtains hang, how grey and how bright their cloth is, in 256ths, the shadow they throw on
-// the table, and the dark over them, none at 4:3's side and the most from 16:9's side out.
+// The commands of both sides: a load of vertices and three quads a pleat, then the shadows' state, a load and two quads
+// for a side's shadow and for its dark, and the end.
+#define STRAIGHT_COMMANDS (SIDES * (STRAIGHT_PLEATS * 4 + 6) + 4)
+// Eatsa Pizza: how far in its curtains hang, and, as Pipe Cleaners' too, how grey and how bright their cloth is, in
+// 256ths, the shadow they throw on the picture, and the dark over them, none at 4:3's side and the most from 16:9's side
+// out.
 #define PIZZA 0x0B
 #define TABLE_IN 4.0f
 #define TABLE_GREY 36
@@ -139,7 +140,7 @@ static s32 sewn; // whether the mesh and the lists are made
 static u16 cloth[CLOTH * CLOTH] __attribute__((aligned(8)));
 static Vtx mesh[SIDES][COLUMNS][ROWS];
 static Vtx straight_mesh[SIDES][STRAIGHT_PLEATS + 1][STRAIGHT_ROWS];
-static Vtx shadow_mesh[SIDES][4];
+static Vtx shadow_mesh[SIDES][TABLE_COLUMNS * 2];
 static Vtx table_shadow[SIDES][TABLE_COLUMNS][ROWS];
 static Vtx table_dark[SIDES][TABLE_COLUMNS * 2];
 static Gfx ready[80];
@@ -153,7 +154,7 @@ static Mtx units;
 static Mtx parted[FRAMES][SIDES];
 static Vp viewport = { { { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 }, { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 } } };
 
-// A colour's channel in Eatsa Pizza's cloth, given how light the colour is.
+// A colour's channel in Eatsa Pizza's cloth and Pipe Cleaners', given how light the colour is.
 static s32 muted(s32 channel, s32 light) {
     return (channel * (256 - TABLE_GREY) + light * TABLE_GREY) / 256 * TABLE_BRIGHT / 256;
 }
@@ -205,7 +206,7 @@ static void read_cloth(s32 file, s32 id) {
             s32 green = c[1];
             s32 blue = c[2];
 
-            if (table) {
+            if (table || straight) {
                 s32 light = (red * 77 + green * 150 + blue * 29) / 256;
 
                 red = muted(red, light);
@@ -315,7 +316,18 @@ static void set_vertex(Vtx* v, s32 side, f32 out, s32 y, s32 s, s32 t, s32 light
     v->v.cn[3] = alpha;
 }
 
-// The blue curtains of both sides and their shadows.
+// A shadow's or a dark's two strips from the screen's top to its bottom, its columns' vertices in pairs.
+static Gfx* draw_strips(Gfx* gfx, Vtx* columns) {
+    gSPVertex(gfx++, columns, TABLE_COLUMNS * 2, 0);
+    gSP2Triangles(gfx++, 0, 1, 3, 0, 0, 3, 2, 0);
+    gSP2Triangles(gfx++, 2, 3, 5, 0, 2, 5, 4, 0);
+    return gfx;
+}
+
+// How dark the shadow on the picture is at its columns, out from the cloth's edge.
+static const u8 fading[TABLE_COLUMNS] = { TABLE_SHADOW_ALPHA, TABLE_SHADOW_ALPHA * 3 / 10, 0 };
+
+// The blue curtains of both sides, their shadows and the dark over them.
 static void sew_straight(void) {
     Gfx* gfx = straight_draw;
     s32 side;
@@ -325,8 +337,9 @@ static void sew_straight(void) {
         for (column = 0; column <= STRAIGHT_PLEATS; column++) {
             Vtx* v = straight_mesh[side][column];
             f32 out = STRAIGHT_PLEAT * (f32)column - STRAIGHT_EDGE;
-            // The outline at a panel's sides, half a texel in, and the dark fold between its two pleats.
-            s32 s = (column & 1) ? (CLOTH * 32 - 16) : 16;
+            // The outline at a panel's sides, half a texel in, and the dark fold between its two pleats. The inner edge
+            // starts past the outline, which would be a hard black line between the cloth and its shadow.
+            s32 s = (column == 0) ? STRAIGHT_OUTLINE : ((column & 1) ? (CLOTH * 32 - 16) : 16);
             s32 light = (column == 0) ? 150 : 255;
 
             set_vertex(&v[0], side, out, 0, s, 0, light, 255);
@@ -341,17 +354,19 @@ static void sew_straight(void) {
             gSP2Triangles(gfx++, 0, 5, 6, 0, 0, 6, 1, 0);
             gSP2Triangles(gfx++, 1, 6, 7, 0, 1, 7, 2, 0);
         }
-        set_vertex(&shadow_mesh[side][0], side, -STRAIGHT_EDGE, 0, 0, 0, 0, SHADOW_ALPHA);
-        set_vertex(&shadow_mesh[side][1], side, -STRAIGHT_EDGE, SCREEN_H, 0, 0, 0, SHADOW_ALPHA);
-        set_vertex(&shadow_mesh[side][2], side, -STRAIGHT_EDGE - SHADOW, 0, 0, 0, 0, 0);
-        set_vertex(&shadow_mesh[side][3], side, -STRAIGHT_EDGE - SHADOW, SCREEN_H, 0, 0, 0, 0);
+        for (column = 0; column < TABLE_COLUMNS; column++) {
+            f32 out = -STRAIGHT_EDGE - TABLE_SHADOW * (f32)column / (f32)(TABLE_COLUMNS - 1);
+
+            set_vertex(&shadow_mesh[side][column * 2], side, out, 0, 0, 0, 0, fading[column]);
+            set_vertex(&shadow_mesh[side][column * 2 + 1], side, out, SCREEN_H, 0, 0, 0, fading[column]);
+        }
     }
     gDPPipeSync(gfx++);
     gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
     gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
     for (side = 0; side < SIDES; side++) {
-        gSPVertex(gfx++, shadow_mesh[side], 4, 0);
-        gSP2Triangles(gfx++, 0, 1, 3, 0, 0, 3, 2, 0);
+        gfx = draw_strips(gfx, shadow_mesh[side]);
+        gfx = draw_strips(gfx, table_dark[side]);
     }
     gSPEndDisplayList(gfx++);
 }
@@ -359,7 +374,6 @@ static void sew_straight(void) {
 // Eatsa Pizza's curtains: a side's shadow on the table, from the cloth's inner edge in, then the curtains over it, then
 // the dark over them.
 static void sew_table(void) {
-    static const u8 fading[TABLE_COLUMNS] = { TABLE_SHADOW_ALPHA, TABLE_SHADOW_ALPHA * 3 / 10, 0 };
     static const f32 dark_at[TABLE_COLUMNS] = { TABLE_DARK_FROM, TABLE_DARK_TO, FAR };
     s32 side;
     s32 row;
@@ -400,9 +414,7 @@ static void sew_table(void) {
         gDPPipeSync(gfx++);
         gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
-        gSPVertex(gfx++, table_dark[side], TABLE_COLUMNS * 2, 0);
-        gSP2Triangles(gfx++, 0, 1, 3, 0, 0, 3, 2, 0);
-        gSP2Triangles(gfx++, 2, 3, 5, 0, 2, 5, 4, 0);
+        gfx = draw_strips(gfx, table_dark[side]);
         gSPEndDisplayList(gfx++);
     }
 }
