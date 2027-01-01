@@ -498,7 +498,6 @@ typedef struct {
 // where the game puts it. Zoomed about the screen's middle, 1.78 shows lines 30 to 210 of 240, 1.62 lines 21 to 219,
 // 1.55 lines 17 to 223, 1.5 lines 13 to 227 and 1.45 lines 10 to 230 (zoom_centres, below, for those zoomed about
 // another line). Each was played at 16:9 and 32:9 against the build before it:
-// - 0x05, Crazy Cogs, 1.78: the floor's bolted top and bottom edges past the cog panel.
 // - 0x07, Ridiculous Relay, 1.5: the blue band at the course's top and the waves at its bottom; the racers in the sky,
 //   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
 //   top.
@@ -590,7 +589,7 @@ typedef struct {
 // mp_bowser_toss_sky_start and mp_bowser_toss_sky_end), and its wall stands past the gate's tower from the start
 // (us.toml's hook on func_8010A908_bowser_toss).
 static const ShortScene zoomed_scenes[] = {
-    { 0x05, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
+    { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
@@ -638,12 +637,15 @@ static const SceneCentre zoom_centres[] = {
 //   hide it as at 4:3. Zoomed 1.78 times about line 180 it lost the rock's top over the hiding places and the
 //   curtains above it (#462); left to fill the window, its picture was stretched 2.67 times as wide at 32:9, the
 //   forest past the curtains with the black above it, which 4:3 keeps behind the drape.
+// - 0x05, Crazy Cogs, 0, none: its floor is drawn on to the window's sides by a patch of its own (crazy_cogs.c). Zoomed
+//   to fill 1.78 it lost the screw at its top, the top of the blue cog and the lowest screws (Mario Party Trinity
+//   #1029).
 typedef struct {
     u8 overlay;
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x06, 31 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x1A, 1.45f }, { 0x20, 1.8f }, { 0x26, 1.8f },
