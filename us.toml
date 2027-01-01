@@ -1375,7 +1375,7 @@ func = "func_800222B0_main"
 before_vram = 0x8002239C
 text = "{ void display_lists_grow(uint8_t*, recomp_context*); ctx->r4 = (gpr)(int32_t)0x800D1F38; ctx->r5 = MEM_BU(0, (gpr)(int32_t)0x800D1FF0); ctx->r6 = (gpr)(int32_t)0x800D5306; display_lists_grow(rdram, ctx); }"
 
-# The red curtains at a wide window's sides in the scenes of patches/widescreen.c's curtain_scenes
+# The curtains at a wide window's sides in the scenes of patches/widescreen.c's curtain_scenes
 # (patches/game_guy_curtains.c).
 # func_80054658_main draws the sprites in front of the 3D, after it, and draws nothing in a frame that has none: from its
 # start, the address of the display list's pointer in a0, the curtains are over the stage and under those sprites, and
