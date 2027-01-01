@@ -39,6 +39,7 @@ void recomp_hud_picture_sides(s32 sides);
 void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
 void mp3_scene_sides(u16* textures, s32 widest, s32 line);
+void eatsa_pizza_sides(void);
 // game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not.
 void game_guy_curtains_hang(s32 curtains);
 
@@ -511,15 +512,11 @@ typedef struct {
 //   on it (func_801089B4_thwomp_pull) is the score and stays at 4:3's size, as the countdown over it does: zoomed, the
 //   heads started under the window's bottom (#476) and the flag rose under the countdown.
 // - 0x09, River Raiders, 1.78: the river's banks at the top and bottom.
-// - 0x0B, Eatsa Pizza, 1.55: the table's edges over and under the plate. The pizza is two 2D pictures, each half the
-//   screen's width, which the engine zooms as pieces of the scene's picture: left as a picture as wide as the screen
-//   is drawn behind a scene, a 32:9 window drew each half out to its side, about twice as wide as the zoomed scene.
 // - 0x0F, Picking Panic, 1.78: a strip off the top and bottom of each team's half, each half zoomed about its own
 //   middle (zoomed_piece_scenes). The halves' scenes are zoomed by the hooks on func_80107A48_picking_panic and
 //   func_80109C00_picking_panic, but for each team's fruit counter (us.toml), which stays at 4:3's size: zoomed, the
 //   upper half's went up past the window's top, cut in half. In a window wider than 4:3 each counter is drawn at the
 //   window's left edge, over its half's trees, as far in as it is from 4:3's right (mp_hud_side_span_start, #477).
-// - 0x11, Puddle Paddle, 1.55 about line 160 (zoom_centres): the sand board's rocky top edge, and a strip of its bottom.
 // - 0x12, Etch 'n' Catch, 1.78: the crayons over the notebook and the desk under it, and the Toad outlines with them
 //   (us.toml's hook on func_800579E4_main, #461).
 // - 0x13, Log Jam, 1.78: the sky's top and the grass's front. The hills and the grass are pictures the screen's width
@@ -590,8 +587,8 @@ typedef struct {
 // mp_bowser_toss_sky_start and mp_bowser_toss_sky_end), and its wall stands past the gate's tower from the start
 // (us.toml's hook on func_8010A908_bowser_toss).
 static const ShortScene zoomed_scenes[] = {
-    { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
-    { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.45f }, { 0x16, 1.78f },
+    { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f },
+    { 0x0F, 1.78f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.45f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
     { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
@@ -601,8 +598,6 @@ static const ShortScene zoomed_scenes[] = {
 // stay in view is nearer one edge than the other: that line stays where it is, and the zoom cuts less off the side
 // it is nearer, more off the other (recomp_hud_scene_centre). Zoomed by z (the widest over 4:3) about line c, the
 // window shows lines c - c / z to c + (240 - c) / z; to show lines a to b, c is a * z / (z - 1), b following from it.
-// - 0x11, Puddle Paddle: the players' rafts down to the sand board's bottom. About line 160, 1.55 shows lines 22 to
-//   229.
 // - 0x14, Slot Synch: the house's roof from line 0, and the players' feet down to about 207. About line 1, 1.45 shows
 //   lines 0 to 221; about the middle 1.78 showed 30 to 210.
 // - 0x1E, Picture Imperfect: the top quarters' ! buttons from line 12, the bottom players on their pipes down to about
@@ -625,7 +620,7 @@ typedef struct {
 } SceneCentre;
 
 static const SceneCentre zoom_centres[] = {
-    { 0x11, 160 }, { 0x14, 1 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 },
+    { 0x14, 1 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 },
     { 0x6D, 60 }, { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
 };
 
@@ -643,6 +638,9 @@ static const SceneCentre zoom_centres[] = {
 // - 0x05, Crazy Cogs, 0, none: its floor is drawn on to the window's sides by a patch of its own (crazy_cogs.c). Zoomed
 //   to fill 1.78 it lost the screw at its top, the top of the blue cog and the lowest screws (Mario Party Trinity
 //   #1029).
+// - 0x0B, Eatsa Pizza, 0, none: the wooden table round the plate goes on into shadow, in pieces of the picture by a
+//   table of its own (eatsa_pizza.c, recomp_hud_scene_patches). Zoomed to 1.55 it lost the plate's top and bottom, with
+//   black beside it in a wider window (Mario Party Trinity #1037).
 // - 0x39, Tick Tock Hop, 0: the clock's wooden case goes on to the window's sides along its own lines
 //   (tick_tock_hop_sides.c). Zoomed to 1.78 it lost the top of the 12 and the bottom of the 6, and the stars there
 //   (mario-party-trinity-recomp#1024).
@@ -651,7 +649,7 @@ typedef struct {
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x39, 0 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x39, 0 } };
 
 // The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
 // than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
@@ -804,6 +802,9 @@ void widescreen_overlay(s32 overlay) {
     }
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
+    if ((overlay == 0x0B) && (scene_zoomed > 0.0f)) {
+        eatsa_pizza_sides();
+    }
     scene_centre_y = SPLIT_H * 2;
     line = 0;
     for (i = 0; i < sizeof(zoom_centres) / sizeof(zoom_centres[0]); i++) {

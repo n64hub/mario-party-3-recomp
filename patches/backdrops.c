@@ -63,6 +63,11 @@
 //   so the walls reach a window's sides at any width, the clouds and the boards repeating at their own size. They are
 //   the room's own faces, in the model's own draw, so whatever light or dimming the room gets they get too. The floor's
 //   front edge lies under the picture's bottom, so it needs nothing.
+// - 0x11, Puddle Paddle: the sand round the pool (0x320000's attribute 0), one level sheet from the pool's rim out to
+//   four corners, x 2095 either way at the back and 1175 at the front, where a 1.55 picture ended at the front two.
+//   Its four corners, the only ones further than 1600 from the pool's middle (the rim's furthest is 1315), go out to
+//   three times their x and one and a half times their z, y kept, so the sand still meets the rim; its grains go on at
+//   their own size. In z because its far edge was in view: the screen's top 4 lines were black over it, at 4:3 too.
 // - 0x52, the Mushroom Genie's flight: the tunnel of light round it (0x1301F6), two octagonal tubes one inside the
 //   other (attributes 1 and 2) along z, drawn 4 times their size by a camera of its own at z 5000 with a 100 degree
 //   view. Both end at z 1000 (4000 as drawn), where the inner one is just wider than a 4:3 picture, so a wider window
@@ -97,6 +102,7 @@ enum {
     PICK_Z,     // the corners whose z (in the model's units, after its scale) is `value`
     PICK_X_OUT, // the corners further than `value` from x 0, out from it straight along x by their own x times the
                 // gain, their texture by the face's own rate across x (PICK_X_SCALE for those corners alone)
+    PICK_FAR_X_OUT, // PICK_FAR's corners, moved as PICK_X_OUT's are, and along z by their own z times `axis`'s first
 };
 
 // Which of the attribute's texture clamps become mirrors, or repeats.
@@ -110,9 +116,9 @@ typedef struct {
     u8 pick;    // which corners (PICK_*)
     u8 wrap;    // which of the attribute's clamps become mirrors (MIRROR_*) or repeats (REPEAT_S)
     f32 value;  // PICK_T's t, PICK_Y's y, PICK_Z's z, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's
-                // distance, PICK_X_OUT's distance in x
+                // and PICK_FAR_X_OUT's distance, PICK_X_OUT's distance in x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
-    f32 axis[2]; // PICK_Z_FLARE's axis, its x and y; PICK_X_BETWEEN's other end in x
+    f32 axis[2]; // PICK_Z_FLARE's axis, its x and y; PICK_X_BETWEEN's other end in x; PICK_FAR_X_OUT's gain along z
 } Widening;
 
 static const Widening widenings[] = {
@@ -143,6 +149,7 @@ static const Widening widenings[] = {
     { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
     { 0x3B0000, 4, PICK_X, REPEAT_S, -625.0f, 1.0f },
     { 0x3B0000, 5, PICK_X, FALSE, -625.0f, 1.0f },
+    { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 2.0f, { 0.5f, 0.0f } },
     { 0x1301F6, 1, PICK_Z, FALSE, 1000.0f, 0.064f },
     { 0x1301F6, 2, PICK_Z, FALSE, 1000.0f, 0.064f },
 };
@@ -311,9 +318,9 @@ static void widen(u8* data, s32 file) {
             if ((wd->attr >= 0) && (attr != wd->attr)) {
                 continue;
             }
-            if ((wd->pick == PICK_X_SCALE) || (wd->pick == PICK_X_OUT)) {
-                // The face's texture coordinates' rate across x, from its first three corners in its plane: x and
-                // whichever of y and z it spans more of.
+            if ((wd->pick == PICK_X_SCALE) || (wd->pick == PICK_X_OUT) || (wd->pick == PICK_FAR_X_OUT)) {
+                // The face's texture coordinates' rates across x and across o, from its first three corners in its plane:
+                // x and whichever of y and z, o, it spans more of.
                 s32 o = ((hi[1] - lo[1]) > (hi[2] - lo[2])) ? 1 : 2;
                 f32 ax = pos[1][0] - pos[0][0];
                 f32 ao = pos[1][o] - pos[0][o];
@@ -321,24 +328,31 @@ static void widen(u8* data, s32 file) {
                 f32 bo = pos[2][o] - pos[0][o];
                 f32 det = ax * bo - bx * ao;
                 f32 rate[2] = { 0.0f, 0.0f };
+                f32 rate_o[2] = { 0.0f, 0.0f };
 
                 if ((det > 1e-3f) || (det < -1e-3f)) {
                     for (j = 0; j < 2; j++) {
                         f32 du = rdf(corner[1] + 4 + 4 * j) - rdf(corner[0] + 4 + 4 * j);
                         f32 dv = rdf(corner[2] + 4 + 4 * j) - rdf(corner[0] + 4 + 4 * j);
                         rate[j] = (du * bo - dv * ao) / det;
+                        rate_o[j] = (dv * ax - du * bx) / det;
                     }
                 }
                 for (k = 0; k < c; k++) {
                     f32 dx = pos[k][0] * wd->gain;
+                    f32 dz = ((wd->pick == PICK_FAR_X_OUT) && (o == 2)) ? pos[k][2] * wd->axis[0] : 0.0f;
 
                     if ((wd->pick == PICK_X_OUT) && (pos[k][0] <= wd->value) && (pos[k][0] >= -wd->value)) {
                         continue;
                     }
+                    if ((wd->pick == PICK_FAR_X_OUT) &&
+                        ((pos[k][0] * pos[k][0] + pos[k][2] * pos[k][2]) <= (wd->value * wd->value))) {
+                        continue;
+                    }
                     if (nuv < MOVES) {
                         uvs[nuv].corner = corner[k];
-                        uvs[nuv].d[0] = rate[0] * dx;
-                        uvs[nuv].d[1] = rate[1] * dx;
+                        uvs[nuv].d[0] = rate[0] * dx + rate_o[0] * dz;
+                        uvs[nuv].d[1] = rate[1] * dx + rate_o[1] * dz;
                         nuv++;
                     }
                     i = (u16)rd16(corner[k]);
@@ -352,7 +366,7 @@ static void widen(u8* data, s32 file) {
                         moves[count].widening = w;
                         moves[count].d[0] = dx;
                         moves[count].d[1] = 0.0f;
-                        moves[count].d[2] = 0.0f;
+                        moves[count].d[2] = dz;
                         count++;
                     }
                 }
