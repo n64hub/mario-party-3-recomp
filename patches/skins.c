@@ -398,17 +398,32 @@ static u8* text_put(u8* to, const char* text) {
     return to;
 }
 
-// The text with the marks the game's letters have places of their own for.
+// The letter's place in the game's font, which has its marks at places of their own. What is not in it is a space: the
+// game draws most other places below the digits as pictures of buttons, and stops where one isn't loaded.
+static u8 letter_place(char letter) {
+    switch (letter) {
+        case '-': return 0x3D;
+        case '\'': return 0x5C;
+        case ':': return 0x7B;
+        case ',': return 0x82;
+        case '.': return 0x85;
+        case '!': return 0xC2;
+        case '?': return 0xC3;
+    }
+    return (letter >= '0' && letter <= '9') || (letter >= 'A' && letter <= 'Z') || (letter >= 'a' && letter <= 'z')
+        ? (u8)letter : ' ';
+}
+
 static u8* words_put(u8* to, const char* text) {
-    for (; *text != 0; text++) {
-        *to++ = *text == ',' ? 0x82 : *text == '.' ? 0x85 : *text == '\'' ? 0x5C : *text == '!' ? 0xC2 : (u8)*text;
+    while (*text != 0) {
+        *to++ = letter_place(*text++);
     }
     *to = 0;
     return to;
 }
 
 void guide_say(const char* colour, const char* name, const char* between, const char* description) {
-    u8* to = text_put(text_put(text_put(guide_text, TEXT_CLEAR), colour), name);
+    u8* to = words_put(text_put(text_put(guide_text, TEXT_CLEAR), colour), name);
 
     words_put(text_put(text_put(to, between), TEXT_PLAIN), description);
     func_8005B43C_main(D_8011A890_msetup, (s32)guide_text, -1, -1);
