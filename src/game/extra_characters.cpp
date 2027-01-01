@@ -17,7 +17,8 @@
 // - movements of single minigames and scenes, in three directories all characters share (SHARED_MOVES).
 // - pictures and textures of its head and its name (HEADS), one file a character, by its number, or one sheet.
 // - models of single minigames that its head is a part of, or all of it (PIECES), one file a character.
-// - its club in Chip Shot Challenge (CLUB_FIRST), one file a character.
+// - things of its colour in single minigames (THINGS), one file a character: a ball, a plane, a golf club (which is of its
+//   size too, CLUB_FIRST).
 //
 // An extra character has a model and a few movements. The others are those of the game's players made over for its build
 // (retarget.h). The rest of what it lacks is made too: a hand to carry things with, shut eyes, a picture of it (models.h).
@@ -112,10 +113,27 @@ namespace {
             {53, 3}},
     };
 
+    // The two colours each is known by: what a thing of its own has most of, and what goes with that. Mario Party Trinity has
+    // the same in the minigames of the first two games (its docs/decisions.md, 106), but for Belltop, whose first colour is
+    // his yellow there and his crimson here, where yellow is Daisy's. They are its own in every party, whoever it plays as.
+    // And the colour of its hands, which have no gloves.
+    struct Colours {
+        uint32_t first, second, hand; // 0xRRGGBBAA
+    };
+    constexpr Colours COLOURS[mp3_extra::Count] = {
+        {0xF5F8FFFF, 0x0B54E6FF, 0xF2B58CFF}, // Toad's white, with the blue of his spots
+        {0x24F2C2FF, 0xF75C19FF, 0xF2B58CFF}, // Battle T's turquoise, with his orange
+        {0x620E8CFF, 0xF2AD24FF, 0xF2B130FF}, // a Baby Bowser's shell, with his skin: purple,
+        {0x8C0E1BFF, 0xF2AD24FF, 0xF2B130FF}, // red
+        {0x1B48B2FF, 0xF2AD24FF, 0xF2B130FF}, // and blue
+        {0xCC1448FF, 0xF2D61DFF, 0xF2C89DFF}, // Belltop
+        {0xF5F8FFFF, 0xF2BC0CFF, 0xF2B58CFF}, // Toad's white, with yellow
+    };
+
     enum class How {
         Head, // the head alone, on nothing
         Black, // the head on black
-        Badge, // the head on the colour that is around the one there
+        Badge, // the head on the colour that is around the one there, or on its own
         Whole, // all of it, on nothing
         Ring, // the head in front of a red ring
         Name, // the name, on nothing
@@ -129,6 +147,7 @@ namespace {
         How how;
         Box box; // where in the picture, all of it for none
         int corner = 0; // how many pixels of the box's first line, and of its last, a cut corner takes at each end
+        float ground = 0; // how much of its own colour a badge has for its ground, the rest white. 0: the ground there
     };
     const Head HEADS[] = {
         {18, 45, false, 1, 0, 1, 0, How::Black, {}},
@@ -145,18 +164,18 @@ namespace {
         {19, 469, false, 1, 0, 1, 0, How::Name, {}},
         {29, 31, false, 1, 0, 1, 0, How::Name, {}},
         {24, 8, false, 0, 0, 3, 3, How::Black, {3, 3, 26, 26}},
-        {28, 2, false, 0, 0, 1, 1, How::Badge, {}},
+        {28, 2, false, 0, 0, 1, 1, How::Badge, {}, 0, 0.35f},
         {31, 4, false, 0, 0, 1, 1, How::Badge, {1, 1, 16, 16}},
         {77, 16, false, 0, 0, 1, 1, How::Black, {}},
         {19, 179, true, 1, 0, 1, 0, How::Whole, {}},
         {19, 199, true, 1, 0, 1, 0, How::Head, {}},
         {23, 46, true, 1, 0, 1, 0, How::Head, {}},
-        {60, 18, true, 1, 0, 1, 0, How::Badge, {2, 2, 28, 28}},
+        {60, 18, true, 1, 0, 1, 0, How::Badge, {1, 1, 30, 30}, 0, 1},
     };
 
     using mp3::Stretch;
     // A model of a minigame's with a character's head in it, or with one who rides: which of its faces those are. For the
-    // characters an extra one can play as; the others' files are not here.
+    // characters an extra one can play as; the others' files are not here, and of THINGS there is Luigi's alone.
     struct Piece {
         int chr;
         uint32_t dir, file;
@@ -165,13 +184,52 @@ namespace {
         Stretch body = {}, limbs = {}; // of one who rides
     };
     const Piece PIECES[] = {
-        {0, 34, 12, 1, {54, 78}}, {1, 34, 13, 1, {54, 79}}, {4, 34, 16, 1, {54, 125}}, {6, 34, 18, 1, {54, 146}}, // on a fish
-        {0, 37, 4, 1, {30, 139}}, {1, 37, 5, 1, {30, 138}}, {4, 37, 8, 1, {0, 161}}, {6, 37, 10, 1, {0, 178}}, // on a box
-        {0, 56, 12, 1, {0, 66}}, {1, 56, 13, 1, {0, 60}}, {4, 56, 16, 1, {0, 66}}, {6, 56, 18, 1, {0, 69}}, // in a plane
-        {0, 68, 9, 2, {39, 66}}, {1, 68, 10, 2, {39, 60}}, {4, 68, 13, 2, {39, 66}}, {6, 68, 15, 2, {39, 90}}, // in a boat
+        {1, 34, 13, 1, {54, 79}}, // on a fish
+        {1, 37, 5, 1, {30, 138}}, // on a box
+        {1, 56, 13, 1, {0, 60}}, // in a plane
+        {1, 68, 10, 2, {39, 60}}, // in a boat
         {0, 77, 1, 0.6f, {42, 66}, {24, 18}, {108, 56}}, {1, 77, 2, 0.6f, {44, 60}, {24, 20}, {104, 46}}, // on a rocking horse
         {4, 77, 5, 0.6f, {46, 66}, {24, 22}, {112, 58}}, {6, 77, 12, 0.6f, {20, 69}, {0, 20}, {128, 52}},
     };
+
+    // Something of a minigame's that each character has one of in a colour of its own. An extra one's is made from Luigi's,
+    // whose blue nothing else there has: the eight are the same but for the colour, a letter and the head (PIECES).
+    enum Whose : uint8_t { FIRST, SECOND, HAND, WHITE };
+    struct Part {
+        int texture; // its number, or Paint::OWN
+        float first, last; // the hues there that are his
+        Whose colour = FIRST, pale = WHITE;
+        bool whites = false, flat = false;
+        float least = 0.2f;
+    };
+    struct Thing {
+        uint32_t dir, file;
+        std::vector<Part> parts; // none for a picture, all of it in the one colour
+        bool one = false; // one file, for all, with a texture a character by its number, which the minigame finds by its name
+        Whose colour = FIRST; // a picture's
+    };
+    constexpr int LUIGI = 1;
+    const Thing THINGS[] = {
+        {0, 106, {}, false, HAND}, // the hand that takes hold (Messy Memory)
+        {33, 16, {}, false, HAND}, // the hand that points (Game Guy's minigames)
+        {33, 28, {{0, 210, 230, FIRST, SECOND, true}}}, // a chip, with a star (Game Guy's Sweet Surprise)
+        {34, 12, {{2, 210, 225}, {mp3::Paint::OWN, 210, 230}}}, // a fish (Hand, Line and Sinker)
+        {37, 4, {{3, 228, 236}}}, // a box (Messy Memory)
+        {56, 0, {{0, 230, 250}}}, // a ball (Aces High)
+        {56, 12, {{2, 195, 215}, {3, 195, 215}, {3, 30, 180, SECOND, SECOND, false, true, 0.05f}}}, // a plane, with a letter
+        {56, 20, {}}, // and its arrow on the radar
+        {57, 3, {{0, 230, 250}}}, // a ball (Bounce 'n' Trounce)
+        {GOLF_DIR, CLUB_FIRST, {{mp3::Paint::OWN, 230, 250}}}, // a golf club (Chip Shot Challenge)
+        {68, 9, {{2, 220, 240}}}, // a boat (Dizzy Dinghies)
+        {94, 18, {{0, 0, 360, FIRST, FIRST, true, true}}, true}, // a strip of the balloons (Bobbing Bow-loons)
+    };
+
+    const Thing* thing_of(int chr, uint32_t dir, uint32_t file) {
+        for (const Thing& t : THINGS) {
+            if (t.dir == dir && t.file + uint32_t(t.one ? 0 : chr) == file) return &t;
+        }
+        return nullptr;
+    }
 
     const Piece* piece_of(int chr, uint32_t dir, uint32_t file) {
         for (const Piece& p : PIECES) {
@@ -279,6 +337,13 @@ namespace {
         return s;
     }
 
+    // That much of a colour, the rest white.
+    uint32_t tinted(uint32_t colour, float much) {
+        uint32_t out = 0xFF;
+        for (int k = 8; k <= 24; k += 8) out |= uint32_t(255 - (255 - float(colour >> k & 255)) * much) << k;
+        return out;
+    }
+
     void draw_head(Rom rom, const Character& c, const Head& h, Picture& p) {
         Box box = h.box.w ? h.box : Box{0, 0, p.w, p.h};
         Picture head = cut_out(rom, c, true);
@@ -293,7 +358,7 @@ namespace {
             mp3::fill(p, box, 0);
             mp3::draw(p, was.w ? was : box, head, all);
         } else if (h.how == How::Badge) {
-            mp3::fill(p, box, around(p, box));
+            mp3::fill(p, box, h.ground > 0 ? tinted(COLOURS[&c - CHARACTER].first, h.ground) : around(p, box));
             mp3::draw(p, {box.x + 1, box.y + 1, box.w - 2, box.h - 2}, head, all);
         } else if (h.how == How::Name) {
             mp3::fill(p, box, 0);
@@ -509,6 +574,37 @@ namespace {
         return mp3::grafted(out, piece.body, graft);
     }
 
+    // The pictures of a file in that colour, their darker parts darker still, so that a white one shows on white.
+    Bytes in_colour(const Bytes& theirs, uint32_t colour) {
+        std::vector<Picture> all = mp3::read_pictures(theirs);
+        std::map<int, Picture> changed;
+        for (size_t i = 0; i < all.size(); i++) {
+            auto light = [](uint32_t c) { return std::max({c >> 24, c >> 16 & 255, c >> 8 & 255}); };
+            uint32_t most = 1;
+            for (uint32_t c : all[i].rgba) if (c & 255) most = std::max(most, light(c));
+            for (uint32_t& c : all[i].rgba) {
+                if ((c & 255) == 0) continue;
+                uint32_t to = c & 255;
+                for (int k = 8; k <= 24; k += 8) to |= (colour >> k & 255) * light(c) / most * light(c) / most << k;
+                c = to;
+            }
+            changed[int(i)] = all[i];
+        }
+        return mp3::with_pictures(theirs, changed);
+    }
+
+    // A thing in the colours of the character, from Luigi's, or from `theirs` if all of them have the one file.
+    Bytes thing_file(int extra, const Thing& thing, int chr, const Bytes& theirs) {
+        const uint32_t whose[] = {COLOURS[extra].first, COLOURS[extra].second, COLOURS[extra].hand, 0xFFFFFFFF};
+        if (thing.parts.empty()) return in_colour(theirs, whose[thing.colour]);
+        std::vector<mp3::Paint> paints;
+        for (const Part& p : thing.parts) {
+            paints.push_back({thing.one ? chr : p.texture, p.first, p.last, whose[p.colour], whose[p.pale], p.whites, p.flat,
+                p.least});
+        }
+        return mp3::painted(theirs, paints, thing.one ? 0 : char('A' + extra));
+    }
+
     // `theirs` with the pictures of chr's head those of the character.
     Bytes head_file(Rom rom, const Character& c, const Head& h, int chr, const Bytes& theirs) {
         if (h.texture) {
@@ -569,7 +665,7 @@ void mp3_extra::write(Rom rom, Picture& p, Box box, const std::string& words) {
 
 bool mp3_extra::shows(int chr, uint32_t dir, uint32_t file) {
     return (dir == OWN[chr] && file <= FACES) || moves_of(chr, dir, file) || head_of(chr, dir, file) ||
-        piece_of(chr, dir, file) || is_club(chr, dir, file);
+        piece_of(chr, dir, file) || thing_of(chr, dir, file);
 }
 
 std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, uint32_t file) {
@@ -577,10 +673,17 @@ std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, 
     for (int chr = 0; chr < CHARACTERS; chr++) {
         if (plays[chr] < 0 || !shows(chr, dir, file)) continue;
         const Character& c = CHARACTER[plays[chr]];
+        if (const Thing* thing = thing_of(chr, dir, file)) {
+            const uint32_t luigis = thing->one ? file : thing->file + LUIGI;
+            if (out.empty()) out = mp3::read_file(rom, dir, luigis);
+            out = thing_file(plays[chr], *thing, chr, out);
+            if (const Piece* piece = piece_of(LUIGI, dir, luigis)) out = piece_file(rom, c, *piece, LUIGI, out);
+            if (is_club(chr, dir, file)) out = mp3::scaled(out, c.golf.size);
+            continue;
+        }
         if (const Piece* piece = piece_of(chr, dir, file)) {
             return piece_file(rom, c, *piece, chr, mp3::read_file(rom, dir, file));
         }
-        if (is_club(chr, dir, file)) return mp3::scaled(mp3::read_file(rom, dir, file), c.golf.size);
         const Head* h = head_of(chr, dir, file);
         if (!h) return body_file(rom, c, chr, dir, file);
         if (out.empty()) out = mp3::read_file(rom, dir, file);
