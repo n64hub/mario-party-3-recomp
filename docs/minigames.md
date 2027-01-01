@@ -32,7 +32,7 @@ issues.
 | Coconut Conk (0x02) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Coconut+Conk%22) |
 | Spotlight Swim (0x03) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Spotlight+Swim%22) |
 | Boulder Ball (0x04) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Boulder+Ball%22) |
-| Crazy Cogs (0x05) | zoomed to 1.78: the floor's bolted edges past the cog panel | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crazy+Cogs%22) |
+| Crazy Cogs (0x05) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crazy+Cogs%22) |
 | Hide and Sneak (0x06) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hide+and+Sneak%22) |
 | Ridiculous Relay (0x07) | zoomed to 1.5: the blue band over the course and the waves under it | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Ridiculous+Relay%22) |
 | Thwomp Pull (0x08) | zoomed to 1.78: the halves' sky top and the course's near snow | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Thwomp+Pull%22) |
