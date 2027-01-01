@@ -525,10 +525,10 @@ typedef struct {
 // - 0x13, Log Jam, 1.78: the sky's top and the grass's front. The hills and the grass are pictures the screen's width
 //   drawn in triangles, which the engine zooms by their own place and scales (us.toml's sprite hook,
 //   mp_hud_sprite_zoom_fields): left at 4:3's size, black corners showed under the zoomed sky.
-// - 0x14, Slot Synch, 1.5 about line 63 (zoom_centres): the sky over the house's roof, whose peak is at line 12, and the
-//   stage's front under the players' feet. At 1.78 both were at the window's edges (mario-party-trinity-recomp#1038);
-//   past 1.5 its stage goes on to the window's sides (sided_scenes) instead of black. The stage's wall is drawn in
-//   triangles, zoomed as Log Jam's hills are.
+// - 0x14, Slot Synch, 1.45 about its top line (zoom_centres): all of the house's roof, which the game's own picture cuts
+//   just under its peak at line 0, and the stage's front under the players' feet, to line 221. At 1.78 about the middle both
+//   were cut or at the window's edges (mario-party-trinity-recomp#1038); past 1.45 its stage goes on to the window's sides
+//   (sided_scenes) instead of black. The stage's wall is drawn in triangles, zoomed as Log Jam's hills are.
 // - 0x16, Toadstool Titan: its room, a picture of the screen's size func_8010AD8C_toadstool_titan draws in rectangles of
 //   its own, and past 4:3 the crowd of Marios coming into it, which the zoom keeps out of view as 4:3 does. At 1.78 the
 //   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
@@ -591,7 +591,7 @@ typedef struct {
 // (us.toml's hook on func_8010A908_bowser_toss).
 static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
-    { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.5f }, { 0x16, 1.78f },
+    { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.45f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
     { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
@@ -623,7 +623,7 @@ typedef struct {
 } SceneCentre;
 
 static const SceneCentre zoom_centres[] = {
-    { 0x11, 160 }, { 0x14, 63 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 },
+    { 0x11, 160 }, { 0x14, 1 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 },
     { 0x6D, 60 }, { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
 };
 
