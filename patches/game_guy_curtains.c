@@ -12,12 +12,15 @@
 // on each side, a 48:9 window's. The front curtain's hem is the texture's rows down to its fringe's end, cut out around
 // the fringe so the one behind, which hangs on past the screen's bottom, shows there; the cloth over it is its first row.
 //
-// us.toml's hook at the start of func_80054658_main draws them. The game draws a frame's 3D and the sprites behind it
-// first, then calls that function for the sprites in front (the coins, the boxes, START), then draws the text windows
-// and the wipe, so the curtains are over the stage, a split screen's pieces too, and under everything else. A scissor
-// from the window's left edge to its right is theirs alone. Nothing of them is the game's state: their mesh and their
-// display lists are made once, the same for every window, and the file is read and let go of whatever the window's
-// shape, so the game's heap is the same on every PC (online play).
+// us.toml's hooks in func_80054658_main draw them. The game draws a frame's 3D and the sprites behind it first, then
+// calls that function for the sprites in front (the coins, the boxes, START), then draws the text windows and the wipe.
+// At its start the curtains are over the stage, a split screen's pieces too, and under everything else, as Game Guy's
+// are: the dark around a spotlight, a sprite as wide as the screen, goes on over them. At its end they are over those
+// sprites as well, where one of them is the stage itself (widescreen.c's curtains_in_front): the line between a split
+// screen's halves, or the picture Picture Imperfect opens with, ran on over the curtains to the window's sides. A
+// scissor from the window's left edge to its right is theirs alone. Nothing of them is the game's state: their mesh and
+// their display lists are made once, the same for every window, and the file is read and let go of whatever the
+// window's shape, so the game's heap is the same on every PC (online play).
 
 #include "patches.h"
 #include "game/data.h"
@@ -60,6 +63,7 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 #define COMMANDS (SIDES * (BACK_PLEATS + FRONT_PLEATS) * ROWS + 96)
 
 static s32 hung; // whether the scene playing has the curtains, and the sides are theirs and not black
+static s32 front; // whether they are over the sprites in front of the 3D too
 static s32 sewn; // whether the mesh and the lists are made
 static u16 cloth[CLOTH * CLOTH] __attribute__((aligned(8)));
 static Vtx mesh[SIDES][COLUMNS][ROWS];
@@ -278,9 +282,10 @@ static void sew(void) {
     sewn = TRUE;
 }
 
-// widescreen.c's: a scene starts, with the curtains at its sides or without.
-void game_guy_curtains_hang(s32 curtains) {
+// widescreen.c's: a scene starts, with the curtains at its sides or without, over the sprites in front or under them.
+void game_guy_curtains_hang(s32 curtains, s32 in_front) {
     hung = curtains && recomp_bg_zoom_2d();
+    front = in_front;
     if (curtains) {
         if (!sewn) {
             sew();
@@ -289,9 +294,10 @@ void game_guy_curtains_hang(s32 curtains) {
     }
 }
 
-// us.toml's hook at the start of func_80054658_main, with the address of the display list's pointer it draws through.
-void game_guy_curtains_draw(Gfx** gfx) {
-    if (!hung || (mp_aspect_ratio() <= NARROWEST)) {
+// us.toml's hooks at the start of func_80054658_main (ended 0) and at its end (1), with the address of the display
+// list's pointer it draws through.
+void game_guy_curtains_draw(Gfx** gfx, s32 ended) {
+    if (!hung || (ended != front) || (mp_aspect_ratio() <= NARROWEST)) {
         return;
     }
     gSPDisplayList((*gfx)++, draw);

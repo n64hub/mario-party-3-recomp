@@ -41,8 +41,10 @@ void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
 void mp3_scene_sides(u16* textures, s32 widest, s32 line);
 void eatsa_pizza_sides(void);
-// game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not.
-void game_guy_curtains_hang(s32 curtains);
+void crowd_cover_sides(void);
+// game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not, and whether they
+// are over the sprites in front of its 3D.
+void game_guy_curtains_hang(s32 curtains, s32 in_front);
 
 // What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
 // the screen with its edges carried out to the window's.
@@ -632,9 +634,9 @@ static const SceneCentre zoom_centres[] = {
 //   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
 //   (n64hub/mario-party-trinity-recomp#1033). Neither has a pattern at its sides: scene_patches.c has the blocks of
 //   the wall and the sand that go on to the window's.
-// - 0x38, Crowd Cover, 0: the desk under the paper goes on to the window's sides in pieces of its own bare wood
-//   (crowd_cover.c). Zoomed to 1.62 it lost the desk over the paper and under it, with black beside it in a wider
-//   window (Mario Party Trinity #1098).
+// - 0x38, Crowd Cover, 0: the desk under the paper goes on to the window's sides in pieces of its own, and what the
+//   painting's edges cut off is finished there (crowd_cover.c). Zoomed to 1.62 it lost the desk over the paper and
+//   under it, with black beside it in a wider window (Mario Party Trinity #1098).
 // - 0x39, Tick Tock Hop, 0: the clock's wooden case goes on to the window's sides along its own lines
 //   (tick_tock_hop_sides.c). Zoomed to 1.78 it lost the top of the 12 and the bottom of the 6, and the stars there
 //   (mario-party-trinity-recomp#1024).
@@ -751,6 +753,11 @@ static const u8 zoomed_piece_scenes[] = { 0x0F };
 //   with its own room.
 static const u8 curtain_scenes[] = { 0x1D, 0x1E, 0x27, 0x42, 0x43, 0x45 };
 
+// Those whose curtains hang over the sprites in front of the 3D too, as some of them are the stage's own and as wide as
+// the screen: Messy Memory's and Pipe Cleaners' bars between the quarters, Picture Imperfect's, and the picture of the
+// whole screen it opens with.
+static const u8 curtains_in_front[] = { 0x1D, 0x1E, 0x27 };
+
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
     const u8* edges = none;
@@ -760,6 +767,7 @@ void widescreen_overlay(s32 overlay) {
     s32 pattern;
     u16* sides = NULL;
     s32 curtains = FALSE;
+    s32 in_front = FALSE;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -775,6 +783,11 @@ void widescreen_overlay(s32 overlay) {
         if (curtain_scenes[i] == overlay) {
             widest = 4.0f / 3.0f;
             curtains = TRUE;
+        }
+    }
+    for (i = 0; i < sizeof(curtains_in_front); i++) {
+        if (curtains_in_front[i] == overlay) {
+            in_front = TRUE;
         }
     }
     scene_zoomed = 0.0f;
@@ -807,6 +820,8 @@ void widescreen_overlay(s32 overlay) {
         scene_patches_overlay(overlay);
         if (overlay == 0x0B) {
             eatsa_pizza_sides();
+        } else if (overlay == 0x38) {
+            crowd_cover_sides();
         }
     }
     scene_centre_y = SPLIT_H * 2;
@@ -856,7 +871,7 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_scene_pieces(zoomed_pieces);
     camera_view_split_right_bare(overlay == 0x33);
     // The cloth is read whatever 2D Backgrounds says, a setting of this PC's own, so the game's heap is the same on all.
-    game_guy_curtains_hang(curtains);
+    game_guy_curtains_hang(curtains, in_front);
     // The dark around a spotlight, a picture as wide as the screen in front of the scene, goes on over the curtains.
     recomp_hud_picture_sides((curtains && recomp_bg_zoom_2d()) ? SIDES_CARRIED : SIDES_BLACK);
     board_back_scene_widest(widest);
