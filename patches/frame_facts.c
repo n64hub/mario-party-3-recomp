@@ -469,7 +469,8 @@ typedef struct {
 #define START_PITCH 4
 #define START_PLAYER 0x200
 
-// The sound played for sound id, and its pitch. Weak: a program this one is part of (Mario Party Trinity) has its own.
+// The sound played for sound id, and in pitch one of its own where it has one (0 as it comes, the sound's). Weak: a
+// program this one is part of (Mario Party Trinity) has its own.
 __attribute__((weak)) s32 voice_for(s32 id, s32* pitch) {
     return id;
 }
@@ -481,6 +482,7 @@ static __attribute__((noinline)) s32 voice_started(s32 id, StartOptions* options
 
 static s32 voice_start(s32 id, StartOptions* options) {
     s32 v;
+    options->pitch = 0;
     id = voice_for(id, &options->pitch);
     if (options->pitch != 0) {
         options->flags |= START_PITCH;
