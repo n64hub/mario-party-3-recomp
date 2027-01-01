@@ -12,6 +12,9 @@
 // they are at the screen's edge, here they were in the middle of the snow. So its last column is taken to be the one
 // before it again, and the sides are drawn after the picture (us.toml's hooks at the start and the end of
 // func_800579E4_main), the right one from that column on. At 4:3 that column is all of them that is in the window.
+//
+// Its first line is dark, and never on the screen, which has the second one twice. Painted from, it was a dark line along
+// the top of the sides, so it is taken to be the second one.
 
 #define ICE_RINK_RISK 0x19
 
@@ -157,7 +160,7 @@ void ice_rink_sprite(Gfx** gfx, u8* sprite) {
     if ((omovl != ICE_RINK_RISK) || !painted_sides_picture(&picture, sprite)) {
         return;
     }
-    picture.last_again = TRUE;
+    picture.edges_again = TRUE;
     drawing = TRUE;
     if (painted_sides_begin(&painting, &picture, 0)) {
         for (side = 0; side < 2; side++) {

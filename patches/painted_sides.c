@@ -73,8 +73,9 @@ s32 random_below(s32 count) {
 u16 picture_texel(const Picture* p, s32 side, s32 column, s32 y) {
     s32 x = side ? column : (SCREEN_W - 1 - column);
 
-    if (p->last_again && (x == SCREEN_W - 1)) {
-        x--;
+    if (p->edges_again) {
+        x = (x == SCREEN_W - 1) ? (x - 1) : x;
+        y = (y == 0) ? 1 : y;
     }
     return p->palette[p->texels[y * SCREEN_W + x]];
 }
@@ -474,7 +475,7 @@ s32 painted_sides_picture(Picture* picture, const u8* sprite) {
     frame = *(const u8**)data + *(const s16*)(sprite + 0x90) * 12;
     picture->texels = *(const u8**)frame;
     picture->palette = *(const u16**)(data + 0xC);
-    picture->last_again = FALSE;
+    picture->edges_again = FALSE;
     return (*(const u16*)(frame + 4) == SCREEN_W) && (*(const u16*)(frame + 6) == SCREEN_H) &&
            (*(const u16*)(data + 0x18) == 8) && (picture->texels != NULL) && (picture->palette != NULL);
 }

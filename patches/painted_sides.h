@@ -28,12 +28,12 @@ typedef struct {
     f32 c[3];
 } Colour;
 
-// The picture: its texels (CI8) and palette, and whether its column at the right side is to be the one before it again
-// (Ice Rink Risk's has pixels that are not its ground).
+// The picture: its texels (CI8) and palette, and whether its last column is to be the one before it again and its first
+// line the second one (Ice Rink Risk's have pixels there that are not its ground).
 typedef struct {
     const u8* texels;
     const u16* palette;
-    s32 last_again;
+    s32 edges_again;
 } Picture;
 
 // How one kind of ground is laid: the parts of the picture that have only it, the screen's rows it covers, its pieces'
