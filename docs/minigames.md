@@ -50,7 +50,7 @@ issues.
 | Puddle Paddle (0x11) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Puddle+Paddle%22) |
 | Etch 'n' Catch (0x12) | zoomed to 1.78: the crayons over the notebook and the desk under it | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Etch+%27n%27+Catch%22) |
 | Log Jam (0x13) | zoomed to 1.78: the sky's top and the grass's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Log+Jam%22) |
-| Slot Synch (0x14) | zoomed to 1.45: a strip of the stage's front, the stage drawn on past the picture's sides in a wider window | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slot+Synch%22) |
+| Slot Synch (0x14) | zoomed to 1.45: a strip of the stage's front; the stage, its crowd and its flags go on past the picture's sides in a wider window | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slot+Synch%22) |
 | Treadmill Grill (0x15) | narrower: 1.6 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Treadmill+Grill%22) |
 | Toadstool Titan (0x16) | zoomed to 1.78: the top of the back wall and the floor's front border | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Toadstool+Titan%22) |
 | Aces High (0x17) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Aces+High%22) |
