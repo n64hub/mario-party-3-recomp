@@ -103,7 +103,7 @@ jobs:
         with:
           cmakeVersion: "~3.31.0"
           ninjaVersion: "^1.13.0"
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
         id: sccache
       # LLVM's own clang 22, the clang the Windows releases build with: the image's MSVC 14.52 (its 2026-11-16 update)
       # takes no clang older than 22 (STL1000), and the image's own clang-cl is 20. Only bin and the compiler's own
@@ -252,7 +252,7 @@ jobs:
         with:
           cmakeVersion: "~3.31.0"
           ninjaVersion: "^1.13.0"
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
         id: sccache
       - name: Stand in for the ROM-generated sources
         run: |
