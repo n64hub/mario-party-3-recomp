@@ -400,7 +400,7 @@ namespace {
             // An arm on its shoulder only turns. One of two parts is as bent as the other's, unless that one's upper part is a
             // stump (Mario's), which says nothing of where the arm points.
             Turn upper = source.size() > 1 && !stump(source) ? turned_as(source.front()) : turn;
-            set_turn(joints.front(), joints.size() > 1 ? upper : turn);
+            set_turn(joints.front(), (joints.size() > 1 ? upper : turn) * turn_of({ -t.reach, 0, 0 }));
             if (joints.size() > 1) {
                 set_turn(hand, turn * back(upper));
             }
