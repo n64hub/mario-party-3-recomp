@@ -1551,6 +1551,24 @@ func = "func_801008E8_name_81"
 before_vram = 0x801009C8
 text = "{ int mp_map_scrolling_fast(void); if (mp_map_scrolling_fast()) ctx->f12.fl *= 2.0f; }"
 
+# The map's view's arrows (lib/mario-party-engine/src/hud.cpp, mp_hud_side_member): left, right, up and down, one
+# sprite group of four, each shown while the map goes on that way. The game slides them out from the screen's middle to
+# hardcoded 4:3 places (x 34 and 286 for the left and the right), so in a wide window, whose panels are at its sides,
+# those two stood inside the picture, and the right one going out at the map's end looked like one cut off at 4:3's edge
+# (n64hub/mario-party-trinity-recomp#979). The two are drawn at the window's sides, as far in as they are from 4:3's,
+# and the up and down arrows stay in the middle. The function is the one that moves them each frame, a board's and a
+# duel board's own copy of it, with what it made for them at the pointer at 0x801056C4 and 0x80105504: their group's
+# index, an s16, at 0xA.
+[[patches.hook]]
+func = "func_800FFB30_shared_board_00113750"
+before_vram = 0x800FFB30
+text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); gpr arrows = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x801056C4); int16_t g = (arrows != 0) ? MEM_H(0xA, arrows) : -1; if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_side_member(rdram, group, 0x10, 0, 34); mp_hud_side_member(rdram, group, 0x10, 1, 286); } }"
+
+[[patches.hook]]
+func = "func_800FFD10_name_81"
+before_vram = 0x800FFD10
+text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); gpr arrows = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80105504); int16_t g = (arrows != 0) ? MEM_H(0xA, arrows) : -1; if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_side_member(rdram, group, 0x10, 0, 34); mp_hud_side_member(rdram, group, 0x10, 1, 286); } }"
+
 # Ridiculous Relay's water (func_80108DE8_ridiculous_relay) is a see-through picture drawn in strips 40 pixels apart,
 # each from a whole pixel to 40.75 pixels on, so each strip reaches 0.75 of a pixel into the next. The console draws
 # the pixel the two share once, and the water is smooth; RT64 draws a rectangle's edges where they are, so at a higher
