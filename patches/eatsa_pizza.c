@@ -26,8 +26,8 @@ typedef struct {
 #define PICTURE_ROWS 240.0f
 
 // How many pixels past the painting's sides the shade is darkest, and how dark, 1 for black.
-#define SHADE_WIDTH 70.0f
-#define SHADE_DARK 0.8f
+#define SHADE_WIDTH 60.0f
+#define SHADE_DARK 0.85f
 
 static const Piece pieces[] = {
     { 298, 0, 22, 26, -22, 0 }, { 298, 70, 22, 22, -22, 26 }, { 2, 109, 22, 26, -22, 48 },
