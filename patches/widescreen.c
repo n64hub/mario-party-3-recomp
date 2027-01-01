@@ -34,6 +34,7 @@ void recomp_hud_scene_centre(s32 line);
 void recomp_hud_scene_pattern(s32 width);
 void recomp_hud_scene_pieces(s32 on);
 void recomp_hud_picture_sides(s32 sides);
+void scene_patches_overlay(s32 overlay);
 void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
 
@@ -602,12 +603,17 @@ static const SceneCentre zoom_centres[] = {
 //   hide it as at 4:3. Zoomed 1.78 times about line 180 it lost the rock's top over the hiding places and the
 //   curtains above it (#462); left to fill the window, its picture was stretched 2.67 times as wide at 32:9, the
 //   forest past the curtains with the black above it, which 4:3 keeps behind the drape.
+// - 0x29, All Fired Up, and 0x2F, Storm Chasers: the octagonal pit and the round fenced arena are painted, the players
+//   and what chases them 3D at their own size on them. Left to fill the window the painting alone was stretched, the
+//   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
+//   (n64hub/mario-party-trinity-recomp#1033). Neither has a pattern at its sides: scene_patches.c has the blocks of
+//   the wall and the sand that go on to the window's.
 typedef struct {
     u8 overlay;
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x06, 31 } };
+static const HeldScene held_scenes[] = { { 0x06, 31 }, { 0x29, 0 }, { 0x2F, 0 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x1A, 1.45f }, { 0x20, 1.8f }, { 0x26, 1.8f },
@@ -725,6 +731,9 @@ void widescreen_overlay(s32 overlay) {
     }
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
+    if (scene_zoomed > 0.0f) {
+        scene_patches_overlay(overlay);
+    }
     scene_centre_y = SPLIT_H * 2;
     line = 0;
     for (i = 0; i < sizeof(zoom_centres) / sizeof(zoom_centres[0]); i++) {
