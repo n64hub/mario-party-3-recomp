@@ -752,7 +752,7 @@ static const u8 zoomed_piece_scenes[] = { 0x0F };
 // - 0x0B, Eatsa Pizza: a painting of the screen's size, the plate on a wooden table, its sides cutting off two bottles,
 //   a fork and a pizza cutter, which end behind the curtains. Zoomed to 1.55 it lost the plate's top and bottom (Mario
 //   Party Trinity #1037), and with the table drawn on past its sides into shadow the four were cut off in plain view
-//   (#1108).
+//   (#1108). Its curtains are darker than the others' and throw a shadow on the table (#1125).
 // - 0x1D, Messy Memory: one room in a split screen's four quarters, its window at the top and the floor's front edge
 //   at the bottom. Its preview, as wide as the screen, shrinks into the quarters' middle, which a wider view of each
 //   quarter would pull apart. Zoomed to 1.45 it lost the window and the floor's edge, with black beside it in a 16:9
