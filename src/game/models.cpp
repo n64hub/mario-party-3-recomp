@@ -637,6 +637,69 @@ std::vector<uint8_t> mp3::dyed(View model, const Dye& dye) {
     return out;
 }
 
+std::vector<uint8_t> mp3::painted(View model, std::span<const Paint> paints, char letter) {
+    Bytes out(model.begin(), model.end());
+    struct Seen {
+        float hue, strength, value;
+    };
+    auto seen = [](uint32_t c) {
+        const float r = float(c >> 24), g = float(c >> 16 & 255), b = float(c >> 8 & 255);
+        const float high = std::max({r, g, b}), range = high - std::min({r, g, b});
+        if (range <= 0) return Seen{0, 0, high / 255};
+        const float hue = high == r ? (g - b) / range : high == g ? (b - r) / range + 2 : (r - g) / range + 4;
+        return Seen{std::fmod(hue * 60 + 360, 360.0f), range / high, high / 255};
+    };
+    // The colours from `first` to `end` of the file. The game's light squares those of a face itself, so they are the root
+    // of what is to be seen.
+    auto paint = [&](int texture, size_t first, size_t end, bool squared) {
+        std::map<const Paint*, std::vector<std::pair<size_t, Seen>>> whose;
+        for (size_t at = first; at + 4 <= end; at += 4) {
+            const Seen c = seen(get32(model, at));
+            for (const Paint& p : paints) {
+                const bool grey = c.strength < p.least;
+                if (p.texture != texture || (grey ? !p.whites : c.hue < p.first || c.hue > p.last)) continue;
+                whose[&p].push_back({at, c});
+                break;
+            }
+        }
+        for (const auto& [p, colours] : whose) {
+            float strength = 0, value = 0;
+            for (const auto& [at, c] : colours) {
+                strength = std::max(strength, c.strength), value = std::max(value, c.value);
+            }
+            for (const auto& [at, c] : colours) {
+                const float much = p->flat || strength <= 0 ? 1 : c.strength / strength;
+                const float light = p->flat || value <= 0 ? 1 : c.value / value;
+                for (int i = 0; i < 3; i++) {
+                    const float full = float(p->colour >> (24 - 8 * i) & 255) / 255, pale = float(p->pale >> (24 - 8 * i) & 255) / 255;
+                    const float to = pale + (full - pale) * much;
+                    out[at + i] = uint8_t(std::lround(255 * light * (squared ? std::sqrt(to) : to)));
+                }
+            }
+        }
+    };
+    for (Chunk c : chunks(model, "COL1")) {
+        paint(Paint::OWN, c.at + 2, std::min(c.at + c.size, c.at + 2 + 4 * size_t(get16(model, c.at))), true);
+    }
+    const std::vector<Chunk> textures = chunks(model, "BMP1"), names = chunks(model, "STRG");
+    std::vector<uint32_t> own;
+    for (size_t t = 0; t < textures.size(); t++) {
+        if (std::none_of(paints.begin(), paints.end(), [&](const Paint& p) { return p.texture == int(t); })) continue;
+        const uint32_t palette = get16(model, textures[t].at + 9);
+        for (Chunk c : chunks(model, "PAL1")) {
+            if (get16(model, c.at) == palette) paint(int(t), c.at + 4, c.at + c.size, false);
+        }
+        own.push_back(get16(model, textures[t].at));
+        own.push_back(palette);
+    }
+    for (uint32_t number : own) {
+        if (names.empty() || letter == 0) break;
+        const auto [at, length] = letters_of(model.subspan(names[0].at, names[0].size), number);
+        if (length > 0) out[names[0].at + at] = uint8_t(letter);
+    }
+    return out;
+}
+
 void mp3::dye(Picture& p, const Dye& dye) {
     for (uint32_t& c : p.rgba) c = dye_colour(c, dye);
 }
