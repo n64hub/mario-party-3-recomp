@@ -78,9 +78,9 @@ void netplay_loader_started(s32 loader);
 void netplay_loader_drained(s32 loader);
 void netplay_loader_stopped(s32 loader);
 
-// The slots past the game's 50, and their tiles.
+// The slots past the game's 50, and their tiles, in a board's buffers (background.c).
 static OverlayBgEntry extra_slots[SLOTS - GAME_SLOTS];
-static u16 extra_slot_data[SLOTS - GAME_SLOTS][SLOT_BYTES / 2] __attribute__((aligned(16)));
+extern u16 board_slot_data[BOARD_BACK_ARCHIVES][SLOT_BYTES / 2];
 // The tiles to draw: [column][row], from (first_column, first_row) on the map.
 static OverlayBgEntry* grid[COLUMNS][ROWS];
 static s32 first_column, first_row;
@@ -176,7 +176,7 @@ RECOMP_PATCH void func_800E5AC8_name_81_000CD898(void) {
         s->unk0 = 0;
         s->unk2 = -1;
         // @recomp The game's 50 from its heap, as before, the others from here.
-        s->pixels = (i < GAME_SLOTS) ? HuMemAlloc(SLOT_BYTES) : extra_slot_data[i - GAME_SLOTS];
+        s->pixels = (i < GAME_SLOTS) ? HuMemAlloc(SLOT_BYTES) : board_slot_data[i - GAME_SLOTS];
         s->compressedData = NULL;
     }
     bzero(grid, sizeof(grid));

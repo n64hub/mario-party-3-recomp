@@ -933,15 +933,12 @@ text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = 
 # views are (lib/mario-party-engine/patches/camera_view.c, split_times), and the line, put at x as a 4:3 sprite, stood
 # inside the winner's view as it grew, at 16:9 and wider (96 pixels inside it at 2048x1080, 21 of 4:3's pixels):
 # its group is moved with the edge each frame, as the group over a piece whose middle is the edge (mp_hud_split_group).
-# RT64 draws a view's edge in the frames between the game's where the next game frame has it (a scissor is not slid),
-# and slid the line from one game frame's place to the next: in each frame between, the line stood inside the winner's
-# view, 4 of 609 pixels from its edge at 32:9, a dark line flickering at half the window's rate. While the edge is off
-# the middle, the line is nudged as having jumped (recomp_hud_sprite_nudge, no quarters), so RT64 pairs it with none of
-# the frame before's and draws it where the game puts it, as it does the edge.
+# In the frames between the game's, RT64 slides the line from one game frame's place to the next as it does the views'
+# edges (RT64_INTERPOLATE_SCISSORS), so the two move together.
 [[patches.hook]]
 func = "func_8010B640_end_of_the_line"
 before_vram = 0x8010BE00
-text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); int16_t id = (int16_t)MEM_H(0x14, ctx->r18); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_split_group(rdram, group, 0x10, (int32_t)(edge.f + 0.5f)); if ((group != 0) && (edge.f != 160.0f) && (edge.f > 0.0f) && (edge.f < 320.0f)) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } } } if ((mp3_play_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
+text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); union { uint32_t u; float f; } edge; edge.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010C5CC); int16_t id = (int16_t)MEM_H(0x14, ctx->r18); if (id >= 0) { int16_t g = (int16_t)MEM_H(0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC) + id * 0x24); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_split_group(rdram, group, 0x10, (int32_t)(edge.f + 0.5f)); } } if ((mp3_play_widening() > 1.01f) && ((edge.f <= 0.0f) || (edge.f >= 320.0f))) { ctx->r4 = (gpr)(int32_t)MEM_HU(0x14, ctx->r18); func_8000BB94_main(rdram, ctx); } }"
 
 # Aces High's lines between its quarters at the edges of its widened quarters (patches/widescreen.c's split_scenes).
 # Once a player wins, func_8010D1D8_aces_high moves the point where the quarters meet (two floats, x and y, at
@@ -957,14 +954,13 @@ text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, 
 # view, its edge a pixel short of the point and cut to a whole pixel, is widened to the window's sides (split_edges),
 # and so is the line across the screen once the point is at its top or bottom, the view taken to the screen's top and
 # bottom (split_rows): on a TV those lines were the screen's edges, in its overscan, and in a wide window they were left
-# along an edge of the winner's shot. While the point moves, both lines (the one across the screen too, its index at
-# 0x8010DE92) are nudged as having jumped (recomp_hud_sprite_nudge, no quarters), so RT64 draws them where the game puts
-# them, as it does the quarters' edges, rather than slid inside a quarter in the frames between the game's. From after
-# the line down the screen is put (0x8010D660).
+# along an edge of the winner's shot (the line across the screen has its index at 0x8010DE92). In the frames between the
+# game's, RT64 slides both lines as it does the quarters' edges (RT64_INTERPOLATE_SCISSORS). From after the line down
+# the screen is put (0x8010D660).
 [[patches.hook]]
 func = "func_8010D1D8_aces_high"
 before_vram = 0x8010D660
-text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); void recomp_hud_sprite_nudge(uint8_t*, recomp_context*); union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010DCB4); y.u = (uint32_t)MEM_W(4, (gpr)(int32_t)0x8010DCB4); int moved = (x.f != 160.0f) || (y.f != 120.0f); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); for (int i = 0; i < 2; i++) { int16_t id = (int16_t)MEM_H(i * 2, (gpr)(int32_t)0x8010DE92); if (id < 0) continue; int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); if (group == 0) continue; if (i == 1) { mp_hud_split_group(rdram, group, 0x10, (int32_t)x.f); } if (moved) { ctx->r4 = (gpr)(int32_t)MEM_W(0x10, group); ctx->r5 = 0; ctx->r6 = 1; recomp_hud_sprite_nudge(rdram, ctx); } if ((mp3_play_widening() > 1.01f) && ((i == 1) ? ((x.f < 2.0f) || (x.f >= 319.0f)) : ((y.f < 2.0f) || (y.f >= 239.0f)))) { ctx->r4 = (gpr)(uint16_t)id; func_8000BB94_main(rdram, ctx); } } }"
+text = "{ float mp3_play_widening(void); void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0, (gpr)(int32_t)0x8010DCB4); y.u = (uint32_t)MEM_W(4, (gpr)(int32_t)0x8010DCB4); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC); for (int i = 0; i < 2; i++) { int16_t id = (int16_t)MEM_H(i * 2, (gpr)(int32_t)0x8010DE92); if (id < 0) continue; int16_t g = (int16_t)MEM_H(0x4, basic + id * 0x24); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); if (group == 0) continue; if (i == 1) { mp_hud_split_group(rdram, group, 0x10, (int32_t)x.f); } if ((mp3_play_widening() > 1.01f) && ((i == 1) ? ((x.f < 2.0f) || (x.f >= 319.0f)) : ((y.f < 2.0f) || (y.f >= 239.0f)))) { ctx->r4 = (gpr)(uint16_t)id; func_8000BB94_main(rdram, ctx); } } }"
 
 # Aces High's HUD at the window's sides (mp_hud_side_sprites) and over its quarters (mp_hud_split_group).
 # func_801062DC_aces_high sets up each player (its data in s1, the player's index, which quarter is theirs, a u16 at
