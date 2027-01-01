@@ -35,6 +35,7 @@ void recomp_hud_scene_centre(s32 line);
 void recomp_hud_scene_pattern(s32 width);
 void recomp_hud_scene_pieces(s32 on);
 void recomp_hud_picture_sides(s32 sides);
+void scene_patches_overlay(s32 overlay);
 void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
 void eatsa_pizza_sides(void);
@@ -636,6 +637,11 @@ static const SceneCentre zoom_centres[] = {
 // - 0x0B, Eatsa Pizza, 0, none: the wooden table round the plate goes on into shadow, in pieces of the picture by a
 //   table of its own (eatsa_pizza.c, recomp_hud_scene_patches). Zoomed to 1.55 it lost the plate's top and bottom, with
 //   black beside it in a wider window (Mario Party Trinity #1037).
+// - 0x29, All Fired Up, and 0x2F, Storm Chasers: the octagonal pit and the round fenced arena are painted, the players
+//   and what chases them 3D at their own size on them. Left to fill the window the painting alone was stretched, the
+//   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
+//   (n64hub/mario-party-trinity-recomp#1033). Neither has a pattern at its sides: scene_patches.c has the blocks of
+//   the wall and the sand that go on to the window's.
 // - 0x39, Tick Tock Hop, 0: the clock's wooden case goes on to the window's sides along its own lines
 //   (tick_tock_hop_sides.c). Zoomed to 1.78 it lost the top of the 12 and the bottom of the 6, and the stars there
 //   (mario-party-trinity-recomp#1024).
@@ -644,7 +650,7 @@ typedef struct {
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x39, 0 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x29, 0 }, { 0x2F, 0 }, { 0x39, 0 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x1A, 1.45f }, { 0x20, 1.8f }, { 0x26, 1.8f },
@@ -779,8 +785,11 @@ void widescreen_overlay(s32 overlay) {
     }
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
-    if ((overlay == 0x0B) && (scene_zoomed > 0.0f)) {
-        eatsa_pizza_sides();
+    if (scene_zoomed > 0.0f) {
+        scene_patches_overlay(overlay);
+        if (overlay == 0x0B) {
+            eatsa_pizza_sides();
+        }
     }
     scene_centre_y = SPLIT_H * 2;
     line = 0;
