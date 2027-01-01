@@ -57,6 +57,11 @@
 // - 0x34, Bowser Toss: the castle's wall with the gate (0x550001's attribute 11), whose end at z 412 the opening's view
 //   down the arena showed inside a 16:9 window's left side, sky past it. That end goes on by the wall's own length, its
 //   stones repeating as they do across it.
+// - 0x11, Puddle Paddle: the sand round the pool (0x320000's attribute 0), one level sheet from the pool's rim out to
+//   four corners, x 2095 either way at the back and 1175 at the front, where a 1.55 picture ended at the front two.
+//   Its four corners, the only ones further than 1600 from the pool's middle (the rim's furthest is 1315), go straight
+//   out along x to three times their x, z and y kept, so the sand still meets the rim; its grains go on at their own
+//   size.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -85,6 +90,7 @@ enum {
     PICK_Z,     // the corners whose z (in the model's units, after its scale) is `value`
     PICK_X_OUT, // the corners further than `value` from x 0, out from it straight along x by their own x times the
                 // gain, their texture by the face's own rate across x (PICK_X_SCALE for those corners alone)
+    PICK_FAR_X_OUT, // PICK_FAR's corners, moved as PICK_X_OUT's are
 };
 
 // Which of the attribute's texture clamps become mirrors.
@@ -97,7 +103,7 @@ typedef struct {
     u8 pick;    // which corners (PICK_*)
     u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
     f32 value;  // PICK_T's t, PICK_Y's y, PICK_Z's z, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's
-                // distance, PICK_X_OUT's distance in x
+                // and PICK_FAR_X_OUT's distance, PICK_X_OUT's distance in x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
     f32 axis[2]; // PICK_Z_FLARE's axis, its x and y; PICK_X_BETWEEN's other end in x
 } Widening;
@@ -128,6 +134,7 @@ static const Widening widenings[] = {
     { 0x270002, 1, PICK_X_ABOVE, FALSE, 800.0f, 2.0f },
     { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
     { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
+    { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 2.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -294,7 +301,7 @@ static void widen(u8* data, s32 file) {
             if ((wd->attr >= 0) && (attr != wd->attr)) {
                 continue;
             }
-            if ((wd->pick == PICK_X_SCALE) || (wd->pick == PICK_X_OUT)) {
+            if ((wd->pick == PICK_X_SCALE) || (wd->pick == PICK_X_OUT) || (wd->pick == PICK_FAR_X_OUT)) {
                 // The face's texture coordinates' rate across x, from its first three corners in its plane: x and
                 // whichever of y and z it spans more of.
                 s32 o = ((hi[1] - lo[1]) > (hi[2] - lo[2])) ? 1 : 2;
@@ -316,6 +323,10 @@ static void widen(u8* data, s32 file) {
                     f32 dx = pos[k][0] * wd->gain;
 
                     if ((wd->pick == PICK_X_OUT) && (pos[k][0] <= wd->value) && (pos[k][0] >= -wd->value)) {
+                        continue;
+                    }
+                    if ((wd->pick == PICK_FAR_X_OUT) &&
+                        ((pos[k][0] * pos[k][0] + pos[k][2] * pos[k][2]) <= (wd->value * wd->value))) {
                         continue;
                     }
                     if (nuv < MOVES) {
