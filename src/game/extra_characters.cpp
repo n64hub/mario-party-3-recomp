@@ -203,7 +203,7 @@ namespace {
     };
     struct Thing {
         uint32_t dir, file;
-        std::vector<Part> parts;
+        std::vector<Part> parts; // none for a picture, all of it his first colour
         bool one = false; // one file, for all, with a texture a character by its number, which the minigame finds by its name
     };
     constexpr int LUIGI = 1;
@@ -213,6 +213,7 @@ namespace {
         {37, 4, {{3, 228, 236}}}, // a box (Messy Memory)
         {56, 0, {{0, 230, 250}}}, // a ball (Aces High)
         {56, 12, {{2, 195, 215}, {3, 195, 215}, {3, 30, 180, SECOND, SECOND, false, true, 0.05f}}}, // a plane, with a letter
+        {56, 20, {}}, // and its arrow on the radar
         {57, 3, {{0, 230, 250}}}, // a ball (Bounce 'n' Trounce)
         {GOLF_DIR, CLUB_FIRST, {{mp3::Paint::OWN, 230, 250}}}, // a golf club (Chip Shot Challenge)
         {68, 9, {{2, 220, 240}}}, // a boat (Dizzy Dinghies)
@@ -569,8 +570,28 @@ namespace {
         return mp3::grafted(out, piece.body, graft);
     }
 
+    // The pictures of a file in that colour, as light to each other as they were.
+    Bytes in_colour(const Bytes& theirs, uint32_t colour) {
+        std::vector<Picture> all = mp3::read_pictures(theirs);
+        std::map<int, Picture> changed;
+        for (size_t i = 0; i < all.size(); i++) {
+            auto light = [](uint32_t c) { return std::max({c >> 24, c >> 16 & 255, c >> 8 & 255}); };
+            uint32_t most = 1;
+            for (uint32_t c : all[i].rgba) if (c & 255) most = std::max(most, light(c));
+            for (uint32_t& c : all[i].rgba) {
+                if ((c & 255) == 0) continue;
+                uint32_t to = c & 255;
+                for (int k = 8; k <= 24; k += 8) to |= (colour >> k & 255) * light(c) / most << k;
+                c = to;
+            }
+            changed[int(i)] = all[i];
+        }
+        return mp3::with_pictures(theirs, changed);
+    }
+
     // A thing in the colours of the character, from Luigi's, or from `theirs` if all of them have the one file.
     Bytes thing_file(int extra, const Thing& thing, int chr, const Bytes& theirs) {
+        if (thing.parts.empty()) return in_colour(theirs, COLOURS[extra].first);
         const uint32_t whose[] = {COLOURS[extra].first, COLOURS[extra].second, 0xFFFFFFFF};
         std::vector<mp3::Paint> paints;
         for (const Part& p : thing.parts) {
