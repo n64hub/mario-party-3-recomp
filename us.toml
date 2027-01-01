@@ -287,9 +287,10 @@ text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(r
 # rows 0 to 51, returning at 0x80106EBC) and func_80106868_three_door_monty (the wall, its doorways and the ground
 # under them, rows 49 to 240, returning at 0x80106B7C), each with the address of the display list's pointer in a0 (kept
 # in s3). Their rectangles reach the scissor's right edge, so RT64 stretched them over the window, while the minigame
-# is drawn at 4:3 (patches/widescreen.c's overlays_4x3) and its 3D doors, their dark openings and the players kept
-# their shape: in a wide window the Z and A doorways stood out past the doors and players in them, only B's, in the
-# middle, in line. mp_hud_wide_strips_picture_start keeps a 4:3 scene's picture 4:3 (G_EX_ASPECT_ADJUST).
+# was drawn at 4:3 and its 3D doors, their dark openings and the players kept their shape: in a wide window the Z and A
+# doorways stood out past the doors and players in them, only B's, in the middle, in line.
+# mp_hud_wide_strips_picture_start keeps the picture 4:3 (G_EX_ASPECT_ADJUST), and a wide window's sides are pieces of
+# the same two pictures (patches/scene_patches.c).
 [[patches.hook]]
 func = "func_80106B98_three_door_monty"
 before_vram = 0x80106B98
@@ -314,8 +315,8 @@ text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(r
 # beside door Z's right edge, at x 99 from y 51, and beside door A's left), from the same display list's pointer in a0
 # (kept in t6), and returns at 0x801071EC, storing its last command's end (a3) to that pointer in the return's delay
 # slot. Left at 4:3's place while the wall around them was zoomed, each stood 8 texels off the wall it belongs to, a
-# black and white stroke down the wall beside the two outer doors in a wide window (#468). They are zoomed with the
-# wall, by the same two calls; the hook at the return stores that end first and takes back the end the calls leave, so
+# black and white stroke down the wall beside the two outer doors in a wide window (#468). They go where the wall
+# goes, by the same two calls; the hook at the return stores that end first and takes back the end the calls leave, so
 # the delay slot stores the moved one.
 [[patches.hook]]
 func = "func_80106EDC_three_door_monty"
