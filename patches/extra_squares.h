@@ -33,6 +33,8 @@ s32 squares_turn(void);
 void squares_step(void);
 // Whether the select is a party's.
 s32 squares_party(void);
+// Whether it has outfits, the new characters and the bar for them: a party's, and the Mini-Game Room's in Party Mode.
+s32 squares_choices(void);
 // The extra square's portraits, as its character is now.
 void squares_look(s32 extra);
 // Another picture for a sprite of the group that has `*mine` (-1 for one of the game's), which is let go.
