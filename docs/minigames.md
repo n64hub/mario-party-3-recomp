@@ -9,8 +9,8 @@ issues.
   to `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes`, `curtain_scenes` and `overlays_4x3`, whose comments give
   each one's reason in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or more of its art drawn
-    on past it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern, blocks of it or
+    more of its art carried on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
@@ -41,13 +41,13 @@ issues.
 | Thwomp Pull (0x08) | zoomed to 1.78: the halves' sky top and the course's near snow | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Thwomp+Pull%22) |
 | River Raiders (0x09) | zoomed to 1.78: the river's banks at the top and bottom | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22River+Raiders%22) |
 | Tidal Toss (0x0A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tidal+Toss%22) |
-| Eatsa Pizza (0x0B) | zoomed to 1.55: the table's edges over and under the plate | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eatsa+Pizza%22) |
+| Eatsa Pizza (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eatsa+Pizza%22) |
 | Baby Bowser Broadside (0x0C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Baby+Bowser+Broadside%22) |
 | Pump, Pump and Away (0x0D) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pump%2C+Pump+and+Away%22) |
 | Hyper Hydrants (0x0E) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hyper+Hydrants%22) |
 | Picking Panic (0x0F) | zoomed to 1.78: a strip off the top and bottom of each half, each zoomed about its own middle; each team's fruit counter at its half's top left | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Picking+Panic%22) |
 | Cosmic Coaster (0x10) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Cosmic+Coaster%22) |
-| Puddle Paddle (0x11) | zoomed to 1.55: the sand board's rocky top edge | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Puddle+Paddle%22) |
+| Puddle Paddle (0x11) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Puddle+Paddle%22) |
 | Etch 'n' Catch (0x12) | zoomed to 1.78: the crayons over the notebook and the desk under it | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Etch+%27n%27+Catch%22) |
 | Log Jam (0x13) | zoomed to 1.78: the sky's top and the grass's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Log+Jam%22) |
 | Slot Synch (0x14) | zoomed to 1.78: the sky over the stands and the stage's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slot+Synch%22) |
@@ -71,13 +71,13 @@ issues.
 | Cheep Cheep Chase (0x26) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Cheep+Cheep+Chase%22) |
 | Pipe Cleaners (0x27) | zoomed to 1.55: the tiled wall's top and bottom bands | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pipe+Cleaners%22) |
 | Snowball Summit (0x28) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Snowball+Summit%22) |
-| All Fired Up (0x29) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22All+Fired+Up%22) |
+| All Fired Up (0x29) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22All+Fired+Up%22) |
 | Stacked Deck (0x2A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stacked+Deck%22) |
 | Three Door Monty (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Three+Door+Monty%22) |
 | Rockin' Raceway (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Rockin%27+Raceway%22) |
 | Merry-Go-Chomp (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Merry-Go-Chomp%22) |
 | Slap Down (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slap+Down%22) |
-| Storm Chasers (0x2F) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Storm+Chasers%22) |
+| Storm Chasers (0x2F) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Storm+Chasers%22) |
 | Eye Sore (0x30) | fills to 1.95: the rooms' walls, fading to black | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eye+Sore%22) |
 | Vine With Me (0x31) | zoomed to 1.55: the upper view's jungle top and the lower view's bottom | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Vine+With+Me%22) |
 | Popgun Pick-Off (0x32) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Popgun+Pick-Off%22) |
