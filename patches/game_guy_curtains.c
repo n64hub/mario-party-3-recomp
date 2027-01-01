@@ -8,7 +8,8 @@
 // Their cloth is the game's own, the pleats with the gold hem of Curtain Call's curtains (CURTAIN_FILE's texture
 // CURTAIN_BMP, 32x32 texels of 16 colours), read from the player's ROM as a scene starts. A pleat is one texture wide,
 // every other one mirrored, and a wider window shows more pleats, never wider ones: they hang out to FAR pixels past 4:3
-// on each side, a 48:9 window's. The hem is the texture's last rows, and the cloth over it its first row.
+// on each side, a 48:9 window's. The front curtain's hem is the texture's rows down to its fringe's end, cut out around
+// the fringe so the one behind, which hangs on past the screen's bottom, shows there; the cloth over it is its first row.
 //
 // us.toml's hook at the start of func_80054658_main draws them. The game draws a frame's 3D and the sprites behind it
 // first, then calls that function for the sprites in front (the coins, the boxes, START), then draws the text windows
@@ -47,6 +48,8 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 // screen's bottom.
 #define ROWS 15
 #define HEM_TOP 208
+// The texture's rows from its top to its fringe's end, at the screen's bottom.
+#define HEM_ROWS 29
 // Where the front curtain is tied.
 #define TIE 152.0f
 #define SIDES 2
@@ -107,7 +110,7 @@ static void read_cloth(void) {
             s32 index = (i & 1) ? (bmp[17 + i / 2] & 0xF) : (bmp[17 + i / 2] >> 4);
             const u8* c = pal + 4 + index * 4;
 
-            cloth[i] = (index < be16(pal + 2)) ? GPACK_RGBA5551(c[0], c[1], c[2], 1) : 1;
+            cloth[i] = (index < be16(pal + 2)) ? GPACK_RGBA5551(c[0], c[1], c[2], c[3] >> 7) : 1;
         }
     }
     DataClose(data);
@@ -171,10 +174,10 @@ static void sew_curtain(s32 side, Vtx (*columns)[ROWS], s32 pleats, void (*shape
             v->v.ob[1] = y * UNIT;
             v->v.ob[2] = 0;
             v->v.flag = 0;
-            // Under gSPTexture's 0xFFFF RT64 reads a texel as a coordinate over 64. A texel and a half in from the
-            // texture's sides, past its outline, which is black.
-            v->v.tc[0] = (column & 1) ? (CLOTH * 64 - 96) : 96;
-            v->v.tc[1] = (y > HEM_TOP) ? (CLOTH * 64) : 0;
+            // Thirty-seconds of a texel, the texture's perspective on (a board's map is drawn with it off, at 64 a
+            // texel). A texel and a half in from the texture's sides, past its outline, which is black.
+            v->v.tc[0] = (column & 1) ? (CLOTH * 32 - 48) : 48;
+            v->v.tc[1] = ((pleats == FRONT_PLEATS) && (y > HEM_TOP)) ? (HEM_ROWS * 32) : 0;
             v->v.cn[0] = v->v.cn[1] = v->v.cn[2] = lit;
             v->v.cn[3] = 255;
         }
@@ -243,8 +246,8 @@ static void sew(void) {
     gDPSetTextureConvert(gfx++, G_TC_FILT);
     gDPSetCombineKey(gfx++, G_CK_NONE);
     gDPSetAlphaCompare(gfx++, G_AC_NONE);
-    gDPSetRenderMode(gfx++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
-    gDPSetCombineMode(gfx++, G_CC_MODULATERGB, G_CC_MODULATERGB);
+    gDPSetRenderMode(gfx++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
+    gDPSetCombineMode(gfx++, G_CC_MODULATERGBA, G_CC_MODULATERGBA);
     gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     gDPLoadTextureBlock(gfx++, cloth, G_IM_FMT_RGBA, G_IM_SIZ_16b, CLOTH, CLOTH, 0, G_TX_NOMIRROR | G_TX_CLAMP,
                         G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);

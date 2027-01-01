@@ -40,10 +40,9 @@ s32 mp3_map_line(void);
 void game_guy_curtains_hang(s32 curtains);
 
 // What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
-// the screen with its edges carried out to the window's, or what the scene draws there itself.
+// the screen with its edges carried out to the window's.
 #define SIDES_BLACK 0
 #define SIDES_CARRIED 1
-#define SIDES_FILLED 2
 
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
@@ -786,7 +785,8 @@ void widescreen_overlay(s32 overlay) {
     camera_view_split_right_bare(overlay == 0x33);
     // The cloth is read whatever 2D Backgrounds says, a setting of this PC's own, so the game's heap is the same on all.
     game_guy_curtains_hang(curtains);
-    recomp_hud_picture_sides((curtains && recomp_bg_zoom_2d()) ? SIDES_FILLED : SIDES_BLACK);
+    // The dark around a spotlight, a picture as wide as the screen in front of the scene, goes on over the curtains.
+    recomp_hud_picture_sides((curtains && recomp_bg_zoom_2d()) ? SIDES_CARRIED : SIDES_BLACK);
     board_back_scene_widest(widest);
     recomp_picture_overscan(edges[0], edges[1], edges[2], edges[3]);
 }
