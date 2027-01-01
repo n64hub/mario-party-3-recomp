@@ -36,6 +36,11 @@
 // window, where it would be a black line down the window's edge.
 // A darker cloth hangs behind the hem, where the fringe is cut out, and a soft shadow falls from the inner edge on the
 // picture's first pixels.
+//
+// Eatsa Pizza's stand on a painting of a dim wooden table that cuts off two bottles, a fork and a pizza cutter at its
+// sides (Mario Party Trinity #1125). They hang TABLE_IN pixels further in than the other scenes', so that the four end
+// well behind the cloth, still short of the plate; their cloth is a little darker and greyer, and darker still towards
+// a 16:9 window's sides; and a soft shadow follows their inner edge on the table.
 
 #include "patches.h"
 #include "game/data.h"
@@ -87,7 +92,8 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 #define WHEEL_NEAR 1800.0f
 #define WHEEL_FAR 2887.1f
 #define CLOSED 40.0f
-// The matrix groups of the curtains that part, one a side, so RT64 draws them between the game's frames too.
+// The matrix groups of the curtains drawn further in, one a side, so RT64 draws those that part between the game's
+// frames too.
 #define PART_GROUP 0x43555200
 #define FRAMES 3
 // The blue curtains' scene, and their shape: how far over the picture their inner edge is, a pleat's width, half of
@@ -107,25 +113,50 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 // The shadow on the picture: how wide, and how dark at the curtain, out of 255.
 #define SHADOW 6.0f
 #define SHADOW_ALPHA 110
+// Eatsa Pizza: how far in its curtains hang, how grey and how bright their cloth is, in 256ths, the shadow they throw on
+// the table, and the dark over them, none at 4:3's side and the most from 16:9's side out.
+#define PIZZA 0x0B
+#define TABLE_IN 4.0f
+#define TABLE_GREY 36
+#define TABLE_BRIGHT 228
+#define TABLE_SHADOW 16.0f
+#define TABLE_SHADOW_ALPHA 150
+#define TABLE_DARK_FROM 4.0f
+#define TABLE_DARK_TO 54.0f
+#define TABLE_DARK_ALPHA 60
+// The shadow's columns, so that it fades fast at first and then slowly, and the dark's.
+#define TABLE_COLUMNS 3
+// The commands of a side: the shadow's state, its pleats and the cloth's state again, the curtains, the dark's state,
+// its load and two quads, and the end.
+#define TABLE_COMMANDS ((TABLE_COLUMNS - 1) * ROWS + 14)
 
 static s32 hung; // whether the scene playing has the curtains, and the sides are theirs and not black
 static s32 front; // whether they are over the sprites in front of the 3D too
 static s32 parts; // whether they part with Winner's Wheel's camera
 static s32 straight; // whether they are the blue ones, which hang straight
+static s32 table; // whether they are Eatsa Pizza's, over its table
 static s32 sewn; // whether the mesh and the lists are made
 static u16 cloth[CLOTH * CLOTH] __attribute__((aligned(8)));
 static Vtx mesh[SIDES][COLUMNS][ROWS];
 static Vtx straight_mesh[SIDES][STRAIGHT_PLEATS + 1][STRAIGHT_ROWS];
 static Vtx shadow_mesh[SIDES][4];
+static Vtx table_shadow[SIDES][TABLE_COLUMNS][ROWS];
+static Vtx table_dark[SIDES][TABLE_COLUMNS * 2];
 static Gfx ready[80];
 static Gfx draw[SIDES][COMMANDS];
 static Gfx straight_draw[STRAIGHT_COMMANDS];
+static Gfx table_draw[SIDES][TABLE_COMMANDS];
 static Gfx done[24];
 static Gfx restore[16];
 static Mtx projection;
 static Mtx units;
 static Mtx parted[FRAMES][SIDES];
 static Vp viewport = { { { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 }, { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 } } };
+
+// A colour's channel in Eatsa Pizza's cloth, given how light the colour is.
+static s32 muted(s32 channel, s32 light) {
+    return (channel * (256 - TABLE_GREY) + light * TABLE_GREY) / 256 * TABLE_BRIGHT / 256;
+}
 
 static u32 be32(const u8* p) {
     return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
@@ -170,8 +201,18 @@ static void read_cloth(s32 file, s32 id) {
         for (i = 0; i < CLOTH * CLOTH; i++) {
             s32 index = bytes ? bmp[17 + i] : ((i & 1) ? (bmp[17 + i / 2] & 0xF) : (bmp[17 + i / 2] >> 4));
             const u8* c = pal + 4 + index * 4;
+            s32 red = c[0];
+            s32 green = c[1];
+            s32 blue = c[2];
 
-            cloth[i] = (index < be16(pal + 2)) ? GPACK_RGBA5551(c[0], c[1], c[2], c[3] >> 7) : 1;
+            if (table) {
+                s32 light = (red * 77 + green * 150 + blue * 29) / 256;
+
+                red = muted(red, light);
+                green = muted(green, light);
+                blue = muted(blue, light);
+            }
+            cloth[i] = (index < be16(pal + 2)) ? GPACK_RGBA5551(red, green, blue, c[3] >> 7) : 1;
         }
         // The blue one's first column is cut out whole, and the picture would show through it beside a panel: its black
         // outline, the next column, covers it too.
@@ -315,6 +356,57 @@ static void sew_straight(void) {
     gSPEndDisplayList(gfx++);
 }
 
+// Eatsa Pizza's curtains: a side's shadow on the table, from the cloth's inner edge in, then the curtains over it, then
+// the dark over them.
+static void sew_table(void) {
+    static const u8 fading[TABLE_COLUMNS] = { TABLE_SHADOW_ALPHA, TABLE_SHADOW_ALPHA * 3 / 10, 0 };
+    static const f32 dark_at[TABLE_COLUMNS] = { TABLE_DARK_FROM, TABLE_DARK_TO, FAR };
+    s32 side;
+    s32 row;
+    s32 column;
+
+    for (side = 0; side < SIDES; side++) {
+        Gfx* gfx = table_draw[side];
+
+        for (row = 0; row < ROWS; row++) {
+            s32 y = (row < ROWS - 1) ? (row * 16) : SCREEN_H;
+            f32 edge;
+            f32 front_edge;
+            f32 width;
+
+            back_shape((f32)y, &edge, &width);
+            front_shape((f32)y, &front_edge, &width);
+            edge = (front_edge < edge) ? front_edge : edge;
+            for (column = 0; column < TABLE_COLUMNS; column++) {
+                set_vertex(&table_shadow[side][column][row], side,
+                           edge - TABLE_SHADOW * (f32)column / (f32)(TABLE_COLUMNS - 1), y, 0, 0, 0, fading[column]);
+            }
+        }
+        for (column = 0; column < TABLE_COLUMNS; column++) {
+            s32 alpha = (column == 0) ? 0 : TABLE_DARK_ALPHA;
+
+            set_vertex(&table_dark[side][column * 2], side, dark_at[column], 0, 0, 0, 0, alpha);
+            set_vertex(&table_dark[side][column * 2 + 1], side, dark_at[column], SCREEN_H, 0, 0, 0, alpha);
+        }
+
+        gDPPipeSync(gfx++);
+        gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+        gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
+        gfx = draw_curtain(gfx, table_shadow[side], TABLE_COLUMNS - 1);
+        gDPPipeSync(gfx++);
+        gDPSetRenderMode(gfx++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
+        gDPSetCombineMode(gfx++, G_CC_MODULATERGBA, G_CC_MODULATERGBA);
+        gSPDisplayList(gfx++, draw[side]);
+        gDPPipeSync(gfx++);
+        gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+        gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
+        gSPVertex(gfx++, table_dark[side], TABLE_COLUMNS * 2, 0);
+        gSP2Triangles(gfx++, 0, 1, 3, 0, 0, 3, 2, 0);
+        gSP2Triangles(gfx++, 2, 3, 5, 0, 2, 5, 4, 0);
+        gSPEndDisplayList(gfx++);
+    }
+}
+
 // A side's matrix, its curtains drawn in pixels further in: the mesh's units to pixels, and wider about FAR.
 static void place(Mtx* mtx, s32 side, f32 in) {
     f32 wider = (FAR + in) / FAR;
@@ -385,6 +477,7 @@ static void sew(void) {
         gSPEndDisplayList(gfx++);
     }
     sew_straight();
+    sew_table();
 
     gfx = done;
     gEXEnable(gfx++);
@@ -414,6 +507,7 @@ void game_guy_curtains_hang(s32 overlay, s32 curtains, s32 in_front) {
     front = in_front;
     parts = (overlay == WHEEL);
     straight = (overlay == PIPES);
+    table = (overlay == PIZZA);
     if (curtains) {
         if (!sewn) {
             sew();
@@ -422,14 +516,18 @@ void game_guy_curtains_hang(s32 overlay, s32 curtains, s32 in_front) {
     }
 }
 
-// The curtains that part, as far in as Winner's Wheel's camera is close.
-static Gfx* draw_parted(Gfx* gfx) {
+// How far in the curtains that part are: as far as Winner's Wheel's camera is close.
+static f32 parted_in(void) {
     f32 back = (CZoom - WHEEL_NEAR) / (WHEEL_FAR - WHEEL_NEAR);
-    f32 in;
-    s32 side;
 
     back = (back < 0.0f) ? 0.0f : ((back > 1.0f) ? 1.0f : back);
-    in = eased(CLOSED, 0.0f, back);
+    return eased(CLOSED, 0.0f, back);
+}
+
+// The curtains a number of pixels further in, each side by a matrix of its own.
+static Gfx* draw_in(Gfx* gfx, f32 in) {
+    s32 side;
+
     for (side = 0; side < SIDES; side++) {
         Mtx* mtx = &parted[D_800D418E_main][side];
 
@@ -439,7 +537,7 @@ static Gfx* draw_parted(Gfx* gfx) {
                                  G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_ORDER_LINEAR,
                                  G_EX_EDIT_NONE, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
         gSPMatrix(gfx++, mtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_PUSH);
-        gSPDisplayList(gfx++, draw[side]);
+        gSPDisplayList(gfx++, table ? table_draw[side] : draw[side]);
         gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
         gEXPopMatrixGroup(gfx++, G_MTX_MODELVIEW);
     }
@@ -453,8 +551,8 @@ void game_guy_curtains_draw(Gfx** gfx, s32 ended) {
         return;
     }
     gSPDisplayList((*gfx)++, ready);
-    if (parts && (D_800D418E_main >= 0) && (D_800D418E_main < FRAMES)) {
-        *gfx = draw_parted(*gfx);
+    if ((parts || table) && (D_800D418E_main >= 0) && (D_800D418E_main < FRAMES)) {
+        *gfx = draw_in(*gfx, table ? TABLE_IN : parted_in());
     } else {
         gEXMatrixGroupNoInterpolate((*gfx)++, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
         gSPMatrix((*gfx)++, &units, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_PUSH);
