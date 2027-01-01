@@ -36,6 +36,21 @@ namespace mp3 {
     std::vector<uint8_t> dyed(std::span<const uint8_t> model, const Dye& dye);
     void dye(Picture& p, const Dye& dye);
 
+    // The colours of one texture (its number, or OWN for those the model's faces have themselves) from one hue to another
+    // and of at least `least` colour, to become one: as light to each other as they were, the palest of them as near to
+    // `pale`. With `whites` the greys of the texture are its palest. `flat`: all of them are that one.
+    struct Paint {
+        static constexpr int OWN = -1;
+        int texture = 0;
+        float first = 0, last = 360;
+        uint32_t colour = 0xFFFFFFFF, pale = 0xFFFFFFFF; // 0xRRGGBBAA
+        bool whites = false, flat = false;
+        float least = 0.2f;
+    };
+    // The model painted so, each colour by the first paint it fits. The textures painted get `letter` for the first of
+    // their names, 0 to keep them (see dyed).
+    std::vector<uint8_t> painted(std::span<const uint8_t> model, std::span<const Paint> paints, char letter);
+
     // What a model shows of itself in a stretch of its faces, of one mesh: the points there, as the file has them.
     struct Stretch {
         uint32_t first = 0, count = 0;

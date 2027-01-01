@@ -144,7 +144,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   scene, `stands = false`, gets that), and its head and name in the
   pictures (`pictures.cpp`). Each has a square on a party's character select (`patches/extra_squares.c`), in a
   third row that comes and goes with New Characters, and then plays as
-  one of the eight that nobody picked, whose files, names and pictures become its own. So do its voice lines, as the game
+  one of the eight that nobody picked, whose files, names and pictures become its own. What minigames have in each
+  character's colour (a ball, a boat, a flag) is in the extra one's own two, the same in every party (`COLOURS`; `THINGS`,
+  made from Luigi's file whoever it plays as). Its voice lines are its own too, as the game
   starts each sound effect (`patches/frame_facts.c` asks `mp3_extra::voice`): the bank has four calls of Toad's, one
   laugh of Baby Bowser's and none of Belltop's, who says Game Guy's laugh, so a loss or a hurt is theirs at another pitch.
   The select says Experimental under each new one until it is well tested (`tested` in its row, set then).
