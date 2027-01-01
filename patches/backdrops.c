@@ -57,6 +57,9 @@
 // - 0x34, Bowser Toss: the castle's wall with the gate (0x550001's attribute 11), whose end at z 412 the opening's view
 //   down the arena showed inside a 16:9 window's left side, sky past it. That end goes on by the wall's own length, its
 //   stones repeating as they do across it.
+// - 0x2B, Three Door Monty: the moat's water under the doors (0x4C000D), one quad from x -1600 to 1600 that ends at
+//   4:3's sides. Both its ends go out to three times as far, its ripples repeating as they do across it, so the moat
+//   goes on with the castle's wall (scene_patches.c).
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -128,6 +131,7 @@ static const Widening widenings[] = {
     { 0x270002, 1, PICK_X_ABOVE, FALSE, 800.0f, 2.0f },
     { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
     { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
+    { 0x4C000D, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
