@@ -22,6 +22,9 @@ namespace mp3 {
         bool hands_out = false;
         // Whether its arms are on its shoulders and only turn there. Otherwise its hands go where the other's do.
         bool arms_joined = false;
+        // How much further to the front than the other's it holds arms that are on its shoulders, in degrees: short ones
+        // that hang as the other's do hold what it carries into the ground.
+        float reach = 0;
     };
 
     struct Joint {
