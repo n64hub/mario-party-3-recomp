@@ -36,4 +36,7 @@ clean:
 
 -include $(C_DEPS)
 
+# A header a kept build's .d still names, deleted since: what included it is compiled again instead of stopping make.
+%.h: ;
+
 .PHONY: clean
