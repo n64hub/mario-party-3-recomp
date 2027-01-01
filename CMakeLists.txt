@@ -144,6 +144,10 @@ set(RT64_FILTER_BY_ALPHA ON)
 # a file in the file select, one 32-pixel rect, slid to the next file 22 pixels a game frame, 30 steps a second, while
 # the stars behind it moved at the display's rate.
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A split screen's views and the lines between them move in the frames between the game's own with
+# RT64_INTERPOLATE_SCISSORS, as with Emscripten: as a view grew or a line moved, as in Aces High, they stood still for
+# the frames between and then jumped (issue 978 of mario-party-trinity-recomp).
+set(RT64_INTERPOLATE_SCISSORS ON)
 # A texrect that steps a texture is drawn at its quarter-pixel corners, its texture from its top, as the game places
 # it, not on the whole pixels they round out to (RT64_SUBPIXEL_TEXRECTS): without it Bobbing Bow-loons' 2D brick wall,
 # full-width strips the game re-cuts every game frame as its intro zooms out, stepped unevenly and its bricks shifted
