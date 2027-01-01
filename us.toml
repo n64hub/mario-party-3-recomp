@@ -175,9 +175,9 @@ text = "{ void mp_hud_slide_group_at(uint8_t*, gpr, int32_t, int32_t, gpr); int3
 # of them, RT64 paired the other page's with it in the frame before at a timer tick, now and then: between the game's
 # frames that outline slid across the spiral rings from the stamp's place on the other page, doubled over the notebook's
 # middle for a frame, once a second while it lasted (#384). Each now pairs only with itself.
-# In Ridiculous Relay and Picture Imperfect (omovl 0x07 and 0x1E), whose scenes are zoomed whole in a wide window
-# (patches/widescreen.c's zoomed_scenes), the sprites drawn here are pieces of the scene's picture, its course and its
-# panels, and go to mp_hud_sprite_behind: zoomed with the scene, not left at 4:3's places as the HUD is.
+# In Ridiculous Relay (omovl 0x07), whose scene is zoomed whole in a wide window (patches/widescreen.c's
+# zoomed_scenes), the sprites drawn here are pieces of the scene's picture, its course, and go to mp_hud_sprite_behind:
+# zoomed with the scene, not left at 4:3's places as the HUD is.
 # So do the tiles of a board's or a duel's results curtain (omovl 0x4F and 0x62, zoomed whole while the curtain and the
 # cannon play): the curtain is 8 sprites of 80 by 120, 4 to a half, none a picture the engine zooms with the scene by
 # its size (the screen's width, or half of it and its height), so it stayed 4:3 wide over the zoomed stage, black at
@@ -185,8 +185,7 @@ text = "{ void mp_hud_slide_group_at(uint8_t*, gpr, int32_t, int32_t, gpr); int3
 # 80 by 120; in their cloud ceremony, not zoomed (widescreen_board_ceremony), the mark does nothing.
 # Etch 'n' Catch's scene is zoomed whole too, and its Toad outlines go to mp_etch_outline (src/game/recomp_api.cpp),
 # which sends them to mp_hud_sprite_behind: at 4:3's places they stood off the stamp, and off where a loop catches it
-# (#461). So is Messy Memory's (omovl 0x1D), and its items and their shadows go to mp_messy_item, which sends them to
-# mp_hud_sprite_behind: at 4:3's places they stood off the shelves, and off the gloves that grab them (#479).
+# (#461).
 # A sprite the engine zooms with a scene zoomed whole that is drawn in triangles (bit 0x40000000 of its flags at 0x24),
 # not texture rectangles, goes to mp_hud_sprite_zoom_fields with its x and y (floats at 0x4 and 0x8) and its scales
 # (0x18 and 0x1C), which the engine zooms for its draw and puts back at its end: Log Jam's hills and grass.
@@ -212,7 +211,7 @@ text = "{ void mp_hud_slide_group_at(uint8_t*, gpr, int32_t, int32_t, gpr); int3
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
-text = "{ if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x39) { void tick_tock_hop_sprite(uint8_t*, recomp_context*); recomp_context saved = *ctx; tick_tock_hop_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); { int32_t held_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((((held_ov >= 0x6B) && (held_ov <= 0x6F)) || (held_ov == 0x7A)) && (MEM_HU(0x4, frame) == 320) && (MEM_HU(0x6, frame) == 240) && (((uint32_t)MEM_W(0x24, s) & 0x4000) == 0)) { void mp_hud_sprite_held(uint8_t*, int32_t); mp_hud_sprite_held(rdram, 1); } } } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); void mp_bowser_toss_sky_start(uint8_t*, gpr, gpr); mp_bowser_toss_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (ov == 0x1E) || (((ov == 0x4F) || (ov == 0x62)) && (data != 0) && (MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 80) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 120))) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } if (ov == 0x12) { void mp_etch_outline(uint8_t*, gpr); mp_etch_outline(rdram, s); } if (ov == 0x1D) { void mp_messy_item(uint8_t*, gpr); mp_messy_item(rdram, s); } } void mp3_map_sprite_start(uint8_t*, gpr); mp3_map_sprite_start(rdram, s); void mp3_scene_sides_start(uint8_t*, gpr, gpr); mp3_scene_sides_start(rdram, ctx->r4, s); void mp_hud_sprite_list(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_list(rdram, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D1FF8), MEM_HU(0, (gpr)(int32_t)0x800D5306) * 8, (int32_t)MEM_W(0, (gpr)(int32_t)0x800D20AC)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_piece_float(uint8_t*, gpr); mp_hud_sprite_piece_float(rdram, s + 8); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); { int32_t lift_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((lift_ov == 0x1C) || (lift_ov == 0x78)) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } } }"
+text = "{ if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x39) { void tick_tock_hop_sprite(uint8_t*, recomp_context*); recomp_context saved = *ctx; tick_tock_hop_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_at(uint8_t*, float, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_scale(uint8_t*, float); mp_hud_sprite_scale(rdram, scale.f); void mp_hud_sprite_height(uint8_t*, float); union { uint32_t u; float f; } scale_y; scale_y.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale_y.f; mp_hud_sprite_height(rdram, height); { int32_t held_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((((held_ov >= 0x6B) && (held_ov <= 0x6F)) || (held_ov == 0x7A)) && (MEM_HU(0x4, frame) == 320) && (MEM_HU(0x6, frame) == 240) && (((uint32_t)MEM_W(0x24, s) & 0x4000) == 0)) { void mp_hud_sprite_held(uint8_t*, int32_t); mp_hud_sprite_held(rdram, 1); } } } union { uint32_t u; float f; } x, y; x.u = (uint32_t)MEM_W(0x4, s); y.u = (uint32_t)MEM_W(0x8, s); mp_hud_sprite_at(rdram, x.f, y.f); if (((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x78) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x21) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1F) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x1C) || ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x12)) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } void mp_parasol_sky_start(uint8_t*, gpr, gpr); mp_parasol_sky_start(rdram, ctx->r4, ctx->r5); void mp_popgun_house_start(uint8_t*, gpr, gpr); mp_popgun_house_start(rdram, ctx->r4, ctx->r5); void mp_fowl_sky_start(uint8_t*, gpr, gpr); mp_fowl_sky_start(rdram, ctx->r4, ctx->r5); void mp_bowser_toss_sky_start(uint8_t*, gpr, gpr); mp_bowser_toss_sky_start(rdram, ctx->r4, ctx->r5); { int32_t ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((ov == 0x07) || (((ov == 0x4F) || (ov == 0x62)) && (data != 0) && (MEM_HU(0x4, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 80) && (MEM_HU(0x6, (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12) == 120))) { void mp_hud_sprite_behind(uint8_t*, int32_t); mp_hud_sprite_behind(rdram, 1); } if (ov == 0x12) { void mp_etch_outline(uint8_t*, gpr); mp_etch_outline(rdram, s); } } void mp3_map_sprite_start(uint8_t*, gpr); mp3_map_sprite_start(rdram, s); void mp3_scene_sides_start(uint8_t*, gpr, gpr); mp3_scene_sides_start(rdram, ctx->r4, s); void mp_hud_sprite_list(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_list(rdram, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800D1FF8), MEM_HU(0, (gpr)(int32_t)0x800D5306) * 8, (int32_t)MEM_W(0, (gpr)(int32_t)0x800D20AC)); mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_piece_float(uint8_t*, gpr); mp_hud_sprite_piece_float(rdram, s + 8); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); void mp_hud_sprite_zoom_fields(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_zoom_fields(rdram, s + 4, s + 0x18, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); { int32_t lift_ov = (int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200); if ((lift_ov == 0x1C) || (lift_ov == 0x78)) { void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); } } }"
 
 # func_800579E4_main drops a sprite wholly off the screen: func_80057400(sprite) puts its four corners, x and y floats,
 # at 0x800BD810, and returns 0 (in v0 at 0x80057AA8) if none of it is inside 320 by 240. One in the window's sides past
@@ -1079,22 +1078,15 @@ before_vram = 0x80109BF8
 text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800D1FF4, 0x80107A48); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
 # func_80105B88_messy_memory(gfx) draws the bars between the four quarters of Messy Memory's split screen as texture
-# rectangles in its own code, through the display list pointer at gfx ($s5 at its one return). They are zoomed with
-# the room (mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end), as the gloves below are: left at 4:3's size,
-# they no longer met the zoomed quarters' edges, and a dashed blue line ran along them once the preview in the middle
-# had gone, 5 seconds in (#500). The function sets its cycle type, texture LUT and perspective but not its texture
-# filter, so the bars took the preview's point filtering while it was drawn and bilinear after it: at 5 seconds they
-# moved half a texel and their edges went soft, with Texture Filtering at Original. The start hook sets point
-# filtering first (gDPSetTextureFilter(G_TF_POINT): F3DEX2's 0xE3001201, 0), as they were drawn until then.
+# rectangles in its own code, through the display list pointer at gfx. The function sets its cycle type, texture LUT and
+# perspective but not its texture filter, so the bars took the preview's point filtering while it was drawn and bilinear
+# after it: at 5 seconds they moved half a texel and their edges went soft, with Texture Filtering at Original (#500).
+# The hook sets point filtering first (gDPSetTextureFilter(G_TF_POINT): F3DEX2's 0xE3001201, 0), as they were drawn
+# until then.
 [[patches.hook]]
 func = "func_80105B88_messy_memory"
 before_vram = 0x80105B88
-text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r4); MEM_W(0, dl) = 0xE3001201; MEM_W(4, dl) = 0x00000000; MEM_W(0, ctx->r4) = (int32_t)(dl + 8); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); }"
-
-[[patches.hook]]
-func = "func_80105B88_messy_memory"
-before_vram = 0x801060C0
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r21); }"
+text = "{ gpr dl = (gpr)(int32_t)MEM_W(0, ctx->r4); MEM_W(0, dl) = 0xE3001201; MEM_W(4, dl) = 0x00000000; MEM_W(0, ctx->r4) = (int32_t)(dl + 8); }"
 
 # func_80106800_messy_memory(gfx) draws the four players' glove cursors as texture rectangles in its own code, through
 # the display list pointer at gfx: each glove a picture 32 texels square, its tile sized 33 texels each way (0 to 32),
@@ -1103,19 +1095,16 @@ text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_e
 # rectangles reached into it at their far edges, and above 320x240 RT64 sampled it: the next row's first texel down
 # each glove's right edge and whatever TMEM held under it, a thin dashed line beside and a fainter one below each
 # glove (#409). Its span has each tile cut to the texel its rectangles' last pixel samples (mp_hud_spanned_start and
-# mp_hud_spanned_end), from a hook at its start and one at its one return. Its scene is zoomed whole in a wide window
-# (patches/widescreen.c's zoomed_scenes), and the gloves are zoomed with it (mp_hud_zoomed_picture_start and
-# mp_hud_zoomed_picture_end), as are the items they grab (mp_messy_item): at 4:3's places they stood off the room's
-# shelves, nearer each quarter's middle, and a grab felt off (#479).
+# mp_hud_spanned_end), from a hook at its start and one at its one return.
 [[patches.hook]]
 func = "func_80106800_messy_memory"
 before_vram = 0x80106800
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_spanned_start(rdram, ctx->r4); }"
+text = "{ void mp_hud_spanned_start(uint8_t*, gpr); mp_hud_spanned_start(rdram, ctx->r4); }"
 
 [[patches.hook]]
 func = "func_80106800_messy_memory"
 before_vram = 0x80106C28
-text = "{ void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r7); }"
+text = "{ void mp_hud_spanned_end(uint8_t*); mp_hud_spanned_end(rdram); }"
 
 [[patches.hook]]
 func = "func_80109C00_picking_panic"
@@ -1366,13 +1355,20 @@ func = "func_800222B0_main"
 before_vram = 0x8002239C
 text = "{ void display_lists_grow(uint8_t*, recomp_context*); ctx->r4 = (gpr)(int32_t)0x800D1F38; ctx->r5 = MEM_BU(0, (gpr)(int32_t)0x800D1FF0); ctx->r6 = (gpr)(int32_t)0x800D5306; display_lists_grow(rdram, ctx); }"
 
-# The red curtains at a wide window's sides in three of Game Guy's minigames (patches/game_guy_curtains.c).
+# The red curtains at a wide window's sides in the scenes of patches/widescreen.c's curtain_scenes
+# (patches/game_guy_curtains.c).
 # func_80054658_main draws the sprites in front of the 3D, after it, and draws nothing in a frame that has none: from its
-# start, the address of the display list's pointer in a0, the curtains are over the stage and under those sprites.
+# start, the address of the display list's pointer in a0, the curtains are over the stage and under those sprites, and
+# from its end, frames with no such sprites too, that address in s2 until it is restored, over the sprites as well.
 [[patches.hook]]
 func = "func_80054658_main"
 before_vram = 0x80054658
-text = "{ void game_guy_curtains_draw(uint8_t*, recomp_context*); gpr a0 = ctx->r4, a1 = ctx->r5, a2 = ctx->r6; game_guy_curtains_draw(rdram, ctx); ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; }"
+text = "{ void game_guy_curtains_draw(uint8_t*, recomp_context*); gpr a0 = ctx->r4, a1 = ctx->r5, a2 = ctx->r6; ctx->r5 = 0; game_guy_curtains_draw(rdram, ctx); ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; }"
+
+[[patches.hook]]
+func = "func_80054658_main"
+before_vram = 0x800548E8
+text = "{ void game_guy_curtains_draw(uint8_t*, recomp_context*); ctx->r4 = ctx->r18; ctx->r5 = 1; game_guy_curtains_draw(rdram, ctx); }"
 
 # A 4:3 picture's sides black (lib/mario-party-engine/src/wipe.cpp, mp_wipe_picture_sides): func_8001B0B4_main ends
 # the frame's last display list after its wipe and its text, the list's next command in v0, with its gDPFullSync.
