@@ -37,6 +37,8 @@ void recomp_hud_scene_pieces(s32 on);
 void recomp_hud_picture_sides(s32 sides);
 void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
+// game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not.
+void game_guy_curtains_hang(s32 curtains);
 
 // What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
 // the screen with its edges carried out to the window's.
@@ -559,9 +561,6 @@ typedef struct {
 //   base. The star behind the wheel, a picture the game draws through a viewport of its own that grows as it zooms
 //   out (mp_hud_view_picture_start), is zoomed with the scene: left as RT64 draws it, a 32:9 window stretched it into a
 //   ring three times as wide as it is high.
-// - 0x42, Game Guy's Roulette, 1.78: the curtain's top and the roulette table's front.
-// - 0x43, Game Guy's Lucky 7, 1.78: the curtain's top and the checkered floor's front.
-// - 0x45, Game Guy's Sweet Surprise, 1.78: the curtain's top and the stage's front edge with its lights.
 // - 0x4F, a board's results on the star stage, 1.78, while its curtain and cannon play: the star over the cannon's
 //   top point at its highest. The curtain and the spotlight, 2D, are drawn on to the cap's sides, not zoomed, and the
 //   scene's centre stays the screen's, which keeps the cannon on the spotlight's floor. Held at 4:3, a player waiting
@@ -592,9 +591,8 @@ static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
-    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
-    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },
-    { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
+    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
+    { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
@@ -725,6 +723,16 @@ static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
 //   off its bottom.
 static const u8 zoomed_piece_scenes[] = { 0x0F };
 
+// The scenes drawn at 4:3 whole, with red stage curtains over the window's sides past it (game_guy_curtains.c): rooms
+// made for 4:3, their 3D ending at its sides, with nothing at their top or bottom a zoom can cut. At 2D Backgrounds'
+// Original the sides are black.
+// - 0x42, Game Guy's Roulette; 0x43, his Lucky 7; 0x45, his Sweet Surprise. All three were zoomed to 1.78, which cut
+//   the lit stars, the curtains over the stage and the number over Lucky 7's star at the top, and the roulette table's
+//   front, the stage's lights and the players' feet at the bottom
+//   (https://github.com/n64hub/mario-party-trinity-recomp/issues/1060). His Magic Boxes (0x44) fills a wide window
+//   with its own room.
+static const u8 curtain_scenes[] = { 0x42, 0x43, 0x45 };
+
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
     const u8* edges = none;
@@ -732,6 +740,7 @@ void widescreen_overlay(s32 overlay) {
     u32 i;
     s32 line;
     s32 pattern;
+    s32 curtains = FALSE;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -741,6 +750,12 @@ void widescreen_overlay(s32 overlay) {
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;
+        }
+    }
+    for (i = 0; i < sizeof(curtain_scenes); i++) {
+        if (curtain_scenes[i] == overlay) {
+            widest = 4.0f / 3.0f;
+            curtains = TRUE;
         }
     }
     scene_zoomed = 0.0f;
@@ -808,7 +823,10 @@ void widescreen_overlay(s32 overlay) {
     }
     recomp_hud_scene_pieces(zoomed_pieces);
     camera_view_split_right_bare(overlay == 0x33);
-    recomp_hud_picture_sides(SIDES_BLACK);
+    // The cloth is read whatever 2D Backgrounds says, a setting of this PC's own, so the game's heap is the same on all.
+    game_guy_curtains_hang(curtains);
+    // The dark around a spotlight, a picture as wide as the screen in front of the scene, goes on over the curtains.
+    recomp_hud_picture_sides((curtains && recomp_bg_zoom_2d()) ? SIDES_CARRIED : SIDES_BLACK);
     board_back_scene_widest(widest);
     recomp_picture_overscan(edges[0], edges[1], edges[2], edges[3]);
 }
