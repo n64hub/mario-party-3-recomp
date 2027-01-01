@@ -7,8 +7,9 @@
 // projection and its scissor the engine's split screen's (camera_view_split_scissor, a pass of RT64's own with its edges
 // as origins, or from the window's centre where RT64 fits the pass to 4:3, as it does a half's and a quarter's, so that
 // Motor Rooter's and Fowl Play's halves and Frigid Bridges' quarters reach the window's sides under the HUD placement
-// 16:9 too), so an edge short of the screen's middle (Motor Rooter's halves, 8 pixels short of it) is drawn where the
-// piece's widened 3D ends; any other split screen stays inside 4:3, as camera_view.c keeps it.
+// 16:9 too), so an edge short of the screen's middle is drawn where the piece's widened 3D ends, but for Motor Rooter's
+// halves, 8 pixels short of it, which end at the bar between them (split_strip); any other split screen stays inside
+// 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
 #include "game/board.h"
@@ -67,6 +68,19 @@ static f32 scene_zoom(void) {
 // (split_scenes, widescreen_overlay).
 static s32 split_scene = FALSE;
 
+// How far from the screen's middle those pieces' inner edges are, in pixels, where the game draws a bar between them
+// (widescreen_overlay), 0 in any other scene: Motor Rooter's 8, its halves x 0 to 152 and 168 to 320. The engine draws
+// an inner edge as much further from the window's centre as the window is wider than 4:3, and the bar stays the game's
+// width, so from about 8:3 on a strip of the frame's clear, white, stood between it and each half, 16 pixels wide at
+// 2560x720.
+#define MOTOR_ROOTER_STRIP 8
+static s32 split_strip = 0;
+
+// Whether those pieces meet under a line the game draws 2 pixels wide, each ending a pixel short of its middle
+// (widescreen_overlay): End of the Line's, x 0 to 159 and 161 to 320. Drawn further out with the window's width, those
+// edges left strips of the frame's clear, sky blue, beside the line, 2 and 7 pixels wide at 2560x720.
+static s32 split_line = FALSE;
+
 // The screen's width in whole pixels (macros.h's SCREEN_WIDTH is a float).
 #define SPLIT_W 320
 
@@ -88,6 +102,28 @@ static s32 split_edges(HuCamera* camera, s32* left, s32* right) {
     }
     if (*right >= SPLIT_W - 2) {
         *right = SPLIT_W;
+    }
+    // An edge beside a bar as far from the middle as is drawn where the game has it, or less than a pixel nearer.
+    if (split_strip > 0) {
+        s32 strip = (s32)(split_strip / (1.0f + camera_view_split_x(SPLIT_W / 2 + 1, 0.0f)));
+
+        if (*right == SPLIT_W / 2 - split_strip) {
+            *right = SPLIT_W / 2 - strip;
+        }
+        if (*left == SPLIT_W / 2 + split_strip) {
+            *left = SPLIT_W / 2 + strip;
+        }
+    }
+    // An edge a pixel short of a line's middle is drawn at it. The line is always at an even x, 160 and then 4 pixels
+    // further each frame as it slides to the screen's side, when the loser's view already ends at it and the winner's
+    // alone is a pixel short: an odd edge is the one short of it.
+    if (split_line) {
+        if (*right & 1) {
+            *right += 1;
+        }
+        if (*left & 1) {
+            *left -= 1;
+        }
     }
     return TRUE;
 }
@@ -463,7 +499,6 @@ typedef struct {
 // where the game puts it. Zoomed about the screen's middle, 1.78 shows lines 30 to 210 of 240, 1.62 lines 21 to 219,
 // 1.55 lines 17 to 223, 1.5 lines 13 to 227 and 1.45 lines 10 to 230 (zoom_centres, below, for those zoomed about
 // another line). Each was played at 16:9 and 32:9 against the build before it:
-// - 0x05, Crazy Cogs, 1.78: the floor's bolted top and bottom edges past the cog panel.
 // - 0x07, Ridiculous Relay, 1.5: the blue band at the course's top and the waves at its bottom; the racers in the sky,
 //   the Bullet Bill and the Paratroopa, fly in the band 1.78 would cut. At its highest, the glider's wingtip leaves the
 //   top.
@@ -555,7 +590,7 @@ typedef struct {
 // mp_bowser_toss_sky_start and mp_bowser_toss_sky_end), and its wall stands past the gate's tower from the start
 // (us.toml's hook on func_8010A908_bowser_toss).
 static const ShortScene zoomed_scenes[] = {
-    { 0x05, 1.78f }, { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
+    { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
@@ -603,6 +638,9 @@ static const SceneCentre zoom_centres[] = {
 //   hide it as at 4:3. Zoomed 1.78 times about line 180 it lost the rock's top over the hiding places and the
 //   curtains above it (#462); left to fill the window, its picture was stretched 2.67 times as wide at 32:9, the
 //   forest past the curtains with the black above it, which 4:3 keeps behind the drape.
+// - 0x05, Crazy Cogs, 0, none: its floor is drawn on to the window's sides by a patch of its own (crazy_cogs.c). Zoomed
+//   to fill 1.78 it lost the screw at its top, the top of the blue cog and the lowest screws (Mario Party Trinity
+//   #1029).
 // - 0x29, All Fired Up, and 0x2F, Storm Chasers: the octagonal pit and the round fenced arena are painted, the players
 //   and what chases them 3D at their own size on them. Left to fill the window the painting alone was stretched, the
 //   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
@@ -613,7 +651,7 @@ typedef struct {
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x06, 31 }, { 0x29, 0 }, { 0x2F, 0 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x29, 0 }, { 0x2F, 0 } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x1A, 1.45f }, { 0x20, 1.8f }, { 0x26, 1.8f },
@@ -656,14 +694,14 @@ static const OverscanScene overscan_scenes[] = {
 // - 0x30, Eye Sore: its four players' views, the brick strips between them kept in the window's middle. Each view's
 //   room is 3D and drawn whole in its widened view, the dark the game shows past its walls at 4:3's corners beside it.
 // - 0x33, End of the Line: its two views side by side, x 0 to 159 and 161 to 320, the line the game draws between them
-//   kept in the window's middle; then its finish shot, the winner's view slid out to the whole screen, a camera from x
-//   1 to 320 widened as the whole screen (split_edges), the line, slid to the screen's side with it, not drawn there
-//   (us.toml's hook in func_8010B640_end_of_the_line). Drawn from x 1, and with the line at x 0, it left a black
-//   column at 4:3's left edge. Its right view draws no triangle of no area in its pass (the engine's
-//   camera_view_split_right_bare): with one, its lane sign, the 1 on its post by the tunnels, was a square of the
-//   screen's own colours in specks.
+//   kept in the window's middle, each view drawn up to its middle (split_line); then its finish shot, the winner's view
+//   slid out to the whole screen, a camera from x 1 to 320 widened as the whole screen (split_edges), the line, slid to
+//   the screen's side with it, not drawn there (us.toml's hook in func_8010B640_end_of_the_line). Drawn from x 1, and
+//   with the line at x 0, it left a black column at 4:3's left edge. Its right view draws no triangle of no area in its
+//   pass (the engine's camera_view_split_right_bare): with one, its lane sign, the 1 on its post by the tunnels, was a
+//   square of the screen's own colours in specks.
 // - 0x36, Motor Rooter: the solo player's half, x 0 to 152, and the team's, 168 to 320, the lightning strip the game
-//   draws in the 16 pixels between them kept in the window's middle.
+//   draws over the 16 pixels between them kept in the window's middle, each half drawn up to it (split_strip).
 // - 0x37, Silly Screws: its two halves, x 0 to 159 and 161 to 320, the rope the game draws between them (a sprite at
 //   the screen's middle) kept in the window's middle. Each half's wall, a checkered model (0x580001) with its pipes, is
 //   3D, and drawn up to 1.78 (short_scenes).
@@ -754,6 +792,8 @@ void widescreen_overlay(s32 overlay) {
             split_scene = TRUE;
         }
     }
+    split_strip = (overlay == 0x36) ? MOTOR_ROOTER_STRIP : 0;
+    split_line = (overlay == 0x33);
     for (i = 0; i < SPLIT_CAMERAS; i++) {
         drawn_split[i] = -1;
     }
