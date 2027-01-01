@@ -532,18 +532,10 @@ typedef struct {
 //   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
 //   border are cut, and the players at the front corners, where they start, still stand whole above the window's
 //   bottom (measured at 16:9); wider would cut them.
-// - 0x1D, Messy Memory, 1.45: the room's window at the top and its floor's front edge; the players at the front of the
-//   room and the cards for the things to put back stand in the band 1.78 would cut. The items on its shelves and floor,
-//   their shadows and the players' gloves are drawn over the 3D, and are zoomed with it (us.toml, #479).
-// - 0x1E, Picture Imperfect, 1.55 about line 64 (zoom_centres): the picture's top border and the brick base's lower
-//   part with the pipes' feet; the top quarters' ! buttons from line 12 and the players on their pipes stay whole.
-//   1.78 would cut the ! buttons and the players' pipes.
 // - 0x25, Awful Tower, 1.78 about line 208 (zoom_centres): the tops of the quarters' towers, and a strip of the ground
 //   under the players. The players at the towers' feet stay whole: about the middle they were cut at the window's
 //   bottom. Each quarter's trees (us.toml's hooks on func_80107858_awful_tower) are zoomed with its 3D, and its 3D cut
 //   as a widened split screen's, as Thwomp Pull's halves are.
-// - 0x27, Pipe Cleaners, 1.55: the tiled wall's top and bottom bands; the players' A and B pads at the top and bottom
-//   are in the band 1.78 would cut.
 // - 0x2A, Stacked Deck, 1.78: the carpet's far band, the tops of its three ? marks, and its near edge.
 // - 0x2B, Three Door Monty, 1.55 about line 140 (zoom_centres): the brick wall's top over the doors' button signs, and
 //   a strip of the cobbles' front under the players. The signs, which say which button opens which door, stay whole:
@@ -555,8 +547,6 @@ typedef struct {
 //   the views, its players' heads and the goal stay in view, and each view's vines and Piranha Plants are zoomed with
 //   it. The upper team swings as high as line 26; 1.55 shows lines 17 to 223, 1.78 showed 30 to 210 and cut them at
 //   the window's top.
-// - 0x38, Crowd Cover, 1.62 about line 164 (zoom_centres): the desk over the paper and under it; the players and the
-//   Toads' cards at the paper's bottom stay whole.
 // - 0x3B, Winner's Wheel, 1.78: the brick wall's top and the checkered floor's front, the player's button cut at its
 //   base. The star behind the wheel, a picture the game draws through a viewport of its own that grows as it zooms
 //   out (mp_hud_view_picture_start), is zoomed with the scene: left as RT64 draws it, a 32:9 window stretched it into a
@@ -590,8 +580,7 @@ typedef struct {
 static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f },
     { 0x0F, 1.78f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.45f }, { 0x16, 1.78f },
-    { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
-    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
+    { 0x25, 1.78f }, { 0x2A, 1.78f }, { 0x2B, 1.55f }, { 0x31, 1.55f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
     { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
 };
 
@@ -601,14 +590,10 @@ static const ShortScene zoomed_scenes[] = {
 // window shows lines c - c / z to c + (240 - c) / z; to show lines a to b, c is a * z / (z - 1), b following from it.
 // - 0x14, Slot Synch: the house's roof from line 0, and the players' feet down to about 207. About line 1, 1.45 shows
 //   lines 0 to 221; about the middle 1.78 showed 30 to 210.
-// - 0x1E, Picture Imperfect: the top quarters' ! buttons from line 12, the bottom players on their pipes down to about
-//   205. About line 64, 1.55 shows lines 9 to 215; about the middle it cut the ! buttons at the window's top.
 // - 0x25, Awful Tower: the players at the towers' feet, on lines 199 to 224, the ground under them to 240. About line
 //   208, 1.78 shows lines 52 to 232; about the middle it showed 30 to 210, the players cut off at the window's bottom.
 // - 0x2B, Three Door Monty: the doors' button signs from line 24, and the players' feet down to 212. About line 140,
 //   1.55 shows lines 20 to 226; about line 210, 1.6 showed 35 to 235, the signs cut in half.
-// - 0x38, Crowd Cover: the players at the paper's bottom corners and the Toads' cards between them, down to line 224,
-//   the crowd of Toads over the paper from 30. About line 164, 1.62 shows lines 29 to 227.
 // - 0x6B to 0x6F, Story Mode's scenes at the castle: the Millennium Star at its highest from about line 25, the
 //   players' feet down to about 165. About line 60, 2.2 shows lines 24 to 169 and 1.78 lines 15 to 195; about the
 //   middle 1.78 showed 30 to 210, the star's points cut.
@@ -621,7 +606,7 @@ typedef struct {
 } SceneCentre;
 
 static const SceneCentre zoom_centres[] = {
-    { 0x14, 1 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 },
+    { 0x14, 1 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x6B, 60 }, { 0x6C, 60 },
     { 0x6D, 60 }, { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
 };
 
@@ -647,6 +632,9 @@ static const SceneCentre zoom_centres[] = {
 //   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
 //   (n64hub/mario-party-trinity-recomp#1033). Neither has a pattern at its sides: scene_patches.c has the blocks of
 //   the wall and the sand that go on to the window's.
+// - 0x38, Crowd Cover, 0: the desk under the paper goes on to the window's sides in pieces of its own bare wood
+//   (crowd_cover.c). Zoomed to 1.62 it lost the desk over the paper and under it, with black beside it in a wider
+//   window (Mario Party Trinity #1098).
 // - 0x39, Tick Tock Hop, 0: the clock's wooden case goes on to the window's sides along its own lines
 //   (tick_tock_hop_sides.c). Zoomed to 1.78 it lost the top of the 12 and the bottom of the 6, and the stars there
 //   (mario-party-trinity-recomp#1024).
@@ -655,7 +643,8 @@ typedef struct {
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x29, 0 }, { 0x2F, 0 }, { 0x39, 0 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x29, 0 }, { 0x2F, 0 }, { 0x38, 0 },
+                                         { 0x39, 0 } };
 
 // The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
 // than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
@@ -727,11 +716,9 @@ static const u8 split_scenes[] = { 0x0E, 0x10, 0x17, 0x24, 0x30, 0x33, 0x36, 0x3
 // The zoomed scenes (zoomed_scenes) that split the screen between players whose pieces are cut as a widened split
 // screen's (func_800127C4_main), each piece with a picture of its own zoomed with its 3D, drawn in the piece's pass
 // with it. In any other zoomed scene the pieces' scissors are zoomed as the whole screen's: a pass of RT64's own for
-// each piece places its 3D apart from what the scene draws across the whole screen. Pipe Cleaners' (0x27) quarters,
-// cut so, drew their 3D, the white pipe ends and the players, about a twentieth of the window's width toward its
-// sides from the tiled wall behind them and the stick and button prompts drawn on the pipe ends, all but the quarter
-// drawn last, which RT64 fits as its own (#469); Picture Imperfect's (0x1E) drew their players and ! buttons off their
-// pipes so (#478).
+// each piece places its 3D apart from what the scene draws across the whole screen. Pipe Cleaners (0x27) and Picture
+// Imperfect (0x1E), zoomed until curtain_scenes had them, drew their quarters' 3D off the wall and the pipes behind it
+// so, all but the quarter drawn last, which RT64 fits as its own (#469, #478).
 // - 0x08, Thwomp Pull: each half's sky (us.toml's hooks on func_80107FF4_thwomp_pull).
 // - 0x25, Awful Tower: each quarter's trees (us.toml's hooks on func_80107858_awful_tower).
 static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
@@ -747,14 +734,22 @@ static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
 static const u8 zoomed_piece_scenes[] = { 0x0F };
 
 // The scenes drawn at 4:3 whole, with red stage curtains over the window's sides past it (game_guy_curtains.c): rooms
-// made for 4:3, their 3D ending at its sides, with nothing at their top or bottom a zoom can cut. At 2D Backgrounds'
-// Original the sides are black.
+// made for 4:3, their 3D or their picture ending at its sides, with nothing at their top or bottom a zoom can cut. At
+// 2D Backgrounds' Original the sides are black.
+// - 0x1D, Messy Memory: one room in a split screen's four quarters, its window at the top and the floor's front edge
+//   at the bottom. Its preview, as wide as the screen, shrinks into the quarters' middle, which a wider view of each
+//   quarter would pull apart. Zoomed to 1.45 it lost the window and the floor's edge, with black beside it in a 16:9
+//   window (Mario Party Trinity #1098).
+// - 0x1E, Picture Imperfect: a picture of the screen's size, the portrait and the panels round it, with the players on
+//   pipes at its corners. Zoomed to 1.55 it lost the picture's top border and the pipes' feet (the same issue).
+// - 0x27, Pipe Cleaners: a tiled wall of the screen's size behind the quarters' pipes. Zoomed to 1.55 it lost the
+//   wall's top and bottom bands, the players' A and B pads at the window's edges (the same issue).
 // - 0x42, Game Guy's Roulette; 0x43, his Lucky 7; 0x45, his Sweet Surprise. All three were zoomed to 1.78, which cut
 //   the lit stars, the curtains over the stage and the number over Lucky 7's star at the top, and the roulette table's
 //   front, the stage's lights and the players' feet at the bottom
 //   (https://github.com/n64hub/mario-party-trinity-recomp/issues/1060). His Magic Boxes (0x44) fills a wide window
 //   with its own room.
-static const u8 curtain_scenes[] = { 0x42, 0x43, 0x45 };
+static const u8 curtain_scenes[] = { 0x1D, 0x1E, 0x27, 0x42, 0x43, 0x45 };
 
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };

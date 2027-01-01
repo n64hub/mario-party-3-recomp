@@ -1,9 +1,10 @@
 // The red stage curtains at a wide window's sides in Game Guy's Roulette (omovl 0x42), Lucky 7 (0x43) and Sweet
-// Surprise (0x45). Their rooms are made for 4:3: the 3D ends at the screen's sides, and the curtain over the stage and
-// the floor's front reach its top and bottom, so nothing of them can be cut to fill a wider window. Each is drawn at 4:3
-// whole (widescreen.c's curtain_scenes), and the window's sides past it are two curtains pulled back, as at the sides of
-// Mario Party's Slot Machine: a darker one hanging straight behind, its inner edge over the picture's side by a few
-// pixels (so no seam shows between them), and a brighter one in front, gathered at a tie and flaring out under it.
+// Surprise (0x45), and in Messy Memory (0x1D), Picture Imperfect (0x1E) and Pipe Cleaners (0x27). They are made for 4:3:
+// the 3D or the picture ends at the screen's sides, and what is in it reaches the top and bottom, so nothing of them can
+// be cut to fill a wider window. Each is drawn at 4:3 whole (widescreen.c's curtain_scenes, which says why of each), and
+// the window's sides past it are two curtains pulled back, as at the sides of Mario Party's Slot Machine: a darker one
+// hanging straight behind, its inner edge over the picture's side by a few pixels (so no seam shows between them), and a
+// brighter one in front, gathered at a tie and flaring out under it.
 //
 // Their cloth is the game's own, the pleats with the gold hem of Curtain Call's curtains (CURTAIN_FILE's texture
 // CURTAIN_BMP, 32x32 texels of 16 colours), read from the player's ROM as a scene starts. A pleat is one texture wide,
@@ -13,10 +14,10 @@
 //
 // us.toml's hook at the start of func_80054658_main draws them. The game draws a frame's 3D and the sprites behind it
 // first, then calls that function for the sprites in front (the coins, the boxes, START), then draws the text windows
-// and the wipe, so the curtains are over the stage and under everything else. A scissor from the window's left edge to
-// its right is theirs alone. Nothing of them is the game's state: their mesh and their display lists are made once, the
-// same for every window, and the file is read and let go of whatever the window's shape, so the game's heap is the same
-// on every PC (online play).
+// and the wipe, so the curtains are over the stage, a split screen's pieces too, and under everything else. A scissor
+// from the window's left edge to its right is theirs alone. Nothing of them is the game's state: their mesh and their
+// display lists are made once, the same for every window, and the file is read and let go of whatever the window's
+// shape, so the game's heap is the same on every PC (online play).
 
 #include "patches.h"
 #include "game/data.h"
