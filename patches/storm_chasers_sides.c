@@ -538,7 +538,10 @@ static void paint(const Picture* p, Painted* painted) {
 
                 for (i = 0; i < 4; i++) {
                     s32 outer = i >> 1;
-                    s32 out = (tile + outer) * TILE;
+                    // The picture's last column is soft where its edge falls inside a pixel of the window, so the right
+                    // side begins a column under it, with that same column.
+                    s32 under = side && (tile == 0) && !outer;
+                    s32 out = (tile + outer) * TILE - under;
 
                     v[i].v.ob[0] = side ? (SCREEN_W + out) : -out;
                     v[i].v.ob[1] = (i & 1) ? bottom : top;
@@ -546,7 +549,7 @@ static void paint(const Picture* p, Painted* painted) {
                     v[i].v.flag = 0;
                     // A texel lies at its left edge, as in the game's own rectangles, so the sides meet the picture as
                     // its columns meet each other.
-                    v[i].v.tc[0] = (from + ((outer != back) ? TILE : 0) + side) << 5;
+                    v[i].v.tc[0] = (from + ((outer != back) ? TILE : 0) + side - under) << 5;
                     v[i].v.tc[1] = ((i & 1) ? bottom : top) << 5;
                     v[i].v.cn[0] = v[i].v.cn[1] = v[i].v.cn[2] = v[i].v.cn[3] = 0xFF;
                 }
