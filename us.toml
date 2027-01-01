@@ -2684,15 +2684,15 @@ text = "{ float mp3_play_widening(void); if (mp3_play_widening() > 1.0f) { c1cs 
 # Storm Chasers' arena, a 320 by 240 picture of strips two rows high that func_801063B0_storm_chasers draws in its own
 # code through the display list's pointer at the address in its a0 (t1 from there on, its last command stored at
 # 0x801065F8), held at its 4:3 size with its sand and canyon wall going on to the window's sides (held_scenes in
-# patches/widescreen.c, patches/scene_patches.c) by the engine's mp_hud_zoomed_picture_start and
-# mp_hud_zoomed_picture_end: RT64 stretched each strip, as wide as the screen, over the window
+# patches/widescreen.c, patches/scene_patches.c) by the engine's mp_hud_picture_start and mp_hud_picture_end, which keep
+# it 4:3 at 2D Backgrounds' Original too: RT64 stretched each strip, as wide as the screen, over the window
 # (n64hub/mario-party-trinity-recomp#1033).
 [[patches.hook]]
 func = "func_801063B0_storm_chasers"
 before_vram = 0x801063B0
-text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, ctx->r4); }"
+text = "{ void mp_hud_picture_start(uint8_t*, gpr); mp_hud_picture_start(rdram, ctx->r4); }"
 
 [[patches.hook]]
 func = "func_801063B0_storm_chasers"
 before_vram = 0x801065FC
-text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r9); }"
+text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, ctx->r9); }"
