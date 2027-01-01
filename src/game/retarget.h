@@ -22,6 +22,9 @@ namespace mp3 {
         bool hands_out = false;
         // Whether its arms are on its shoulders and only turn there. Otherwise its hands go where the other's do.
         bool arms_joined = false;
+        // How much further to the front than the other's it holds arms that are on its shoulders, in degrees: short ones
+        // that hang as the other's do hold what it carries into the ground.
+        float reach = 0;
     };
 
     struct Joint {
@@ -33,8 +36,9 @@ namespace mp3 {
     // A model file's joints as it stands still. Empty when the file is not one.
     std::vector<Joint> read_joints(std::span<const uint8_t> model);
 
-    // `motion`, a movement file of a model with the joints `from`, for a model with the joints `to`. Empty
-    // when it is not one.
+    // `motion`, a movement file of a model with the joints `from`, for a model with the joints `to`. One that
+    // leaves the body alone is laid over another by the game, and moves the same parts of `to` and no more. Empty when it
+    // is not one.
     std::vector<uint8_t> retarget(std::span<const uint8_t> motion, const std::vector<Joint>& from, const Build& from_build,
         const std::vector<Joint>& to, const Build& to_build);
 

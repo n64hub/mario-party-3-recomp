@@ -2209,6 +2209,55 @@ func = "func_801059A0_modesel"
 before_vram = 0x801059A0
 text = "{ void mp3_extras_leave(uint8_t*); mp3_extras_leave(rdram); }"
 
+# START and FINISH come together from letters that fly in from around the screen: func_80038934_main and
+# func_8003C644_main give each letter its start, an x and a y from the screen's middle (tables at 0x800A1380 and
+# 0x800A13D8, x up to 248 and 256 to each side: just past 4:3's edges), and bring it to its place in 30 frames. In a wider
+# picture the letters showed up in the middle of it, where 4:3's edges would be (Mario Party Trinity #1029). Each start's
+# x, in f0, is moved out by as much as the picture is wider than 4:3 before it is stored: each comes in from as far past
+# the window's edge, to the same place in the same time. It stays in the game's memory, so by the shape the game plays by
+# (mp3_play_widening).
+[[patches.hook]]
+func = "func_80038934_main"
+before_vram = 0x800389F4
+text = "{ float mp3_play_widening(void); ctx->f0.fl *= mp3_play_widening(); }"
+
+[[patches.hook]]
+func = "func_8003C644_main"
+before_vram = 0x8003C700
+text = "{ float mp3_play_widening(void); ctx->f0.fl *= mp3_play_widening(); }"
+
+# Crazy Cogs' floor out to a wide window's sides (patches/crazy_cogs.c): func_80106270_crazy_cogs makes the floor, its
+# picture's number at 0x8010BA30 and its sprite's at 0x8010BA32, and has placed it at 0x80106324. The function it then
+# gives that object to run every frame, func_80106268_crazy_cogs, does nothing.
+[[patches.hook]]
+func = "func_80106270_crazy_cogs"
+before_vram = 0x80106324
+text = "{ void mp_crazy_cogs_floor_made(uint8_t*, recomp_context*); ctx->r4 = (gpr)(int16_t)MEM_H(0, (gpr)(int32_t)0x8010BA30); ctx->r5 = (gpr)(uint16_t)MEM_HU(0, (gpr)(int32_t)0x8010BA32); mp_crazy_cogs_floor_made(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_80106268_crazy_cogs"
+before_vram = 0x80106268
+text = "{ void mp_crazy_cogs_floor_frame(uint8_t*, recomp_context*); mp_crazy_cogs_floor_frame(rdram, ctx); }"
+
+# Crazy Cogs throws a player a bomb has hit off the cog in half an ellipse, 648 units to each side of its middle, and they
+# lie where they land for the rest of the game: just past a 4:3 picture's side, so on the floor in a wide window's. The
+# ellipse is as much wider as the window (the middle's place, to the right and to the left, then each frame's), so they land
+# outside it. It stays in the game's memory, so by the shape the game plays by (mp3_play_widening).
+[[patches.hook]]
+func = "func_80108190_crazy_cogs"
+before_vram = 0x80108218
+text = "{ float mp3_play_widening(void); ctx->f2.fl *= mp3_play_widening(); }"
+
+[[patches.hook]]
+func = "func_80108190_crazy_cogs"
+before_vram = 0x80108258
+text = "{ float mp3_play_widening(void); ctx->f2.fl *= mp3_play_widening(); }"
+
+[[patches.hook]]
+func = "func_80108190_crazy_cogs"
+before_vram = 0x80108350
+text = "{ float mp3_play_widening(void); ctx->f2.fl *= mp3_play_widening(); }"
+
 # The signs that say who won or lost a minigame have the characters' names in main's memory (patches/character_mods.c).
 [[patches.hook]]
 func = "GMesCreate"
