@@ -62,6 +62,12 @@
 //   Its four corners, the only ones further than 1600 from the pool's middle (the rim's furthest is 1315), go out to
 //   three times their x and one and a half times their z, y kept, so the sand still meets the rim; its grains go on at
 //   their own size. In z because its far edge was in view: the screen's top 4 lines were black over it, at 4:3 too.
+// - 0x52, the Mushroom Genie's flight: the tunnel of light round it (0x1301F6), two octagonal tubes one inside the
+//   other (attributes 1 and 2) along z, drawn 4 times their size by a camera of its own at z 5000 with a 100 degree
+//   view. Both end at z 1000 (4000 as drawn), where the inner one is just wider than a 4:3 picture, so a wider window
+//   showed its straight edges inside the sides with only the outer one past them. Both go on straight towards the
+//   camera to z 1224 (4896, 104 from it, where they are wider than any window), their light repeating along them as
+//   it does. The genie and the player are drawn by the other camera.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -135,6 +141,8 @@ static const Widening widenings[] = {
     { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
     { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
     { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 2.0f, { 0.5f, 0.0f } },
+    { 0x1301F6, 1, PICK_Z, FALSE, 1000.0f, 0.064f },
+    { 0x1301F6, 2, PICK_Z, FALSE, 1000.0f, 0.064f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
