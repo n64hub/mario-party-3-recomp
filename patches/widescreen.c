@@ -603,6 +603,8 @@ static const ShortScene zoomed_scenes[] = {
 // window shows lines c - c / z to c + (240 - c) / z; to show lines a to b, c is a * z / (z - 1), b following from it.
 // - 0x11, Puddle Paddle: the players' rafts down to the sand board's bottom. About line 160, 1.55 shows lines 22 to
 //   229.
+// - 0x14, Slot Synch: the house's roof from line 0, and the players' feet down to about 207. About line 1, 1.45 shows
+//   lines 0 to 221; about the middle 1.78 showed 30 to 210.
 // - 0x1E, Picture Imperfect: the top quarters' ! buttons from line 12, the bottom players on their pipes down to about
 //   205. About line 64, 1.55 shows lines 9 to 215; about the middle it cut the ! buttons at the window's top.
 // - 0x25, Awful Tower: the players at the towers' feet, on lines 199 to 224, the ground under them to 240. About line
