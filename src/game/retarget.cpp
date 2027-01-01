@@ -400,7 +400,7 @@ namespace {
             // An arm on its shoulder only turns. One of two parts is as bent as the other's, unless that one's upper part is a
             // stump (Mario's), which says nothing of where the arm points.
             Turn upper = source.size() > 1 && !stump(source) ? turned_as(source.front()) : turn;
-            set_turn(joints.front(), joints.size() > 1 ? upper : turn);
+            set_turn(joints.front(), (joints.size() > 1 ? upper : turn) * turn_of({ -t.reach, 0, 0 }));
             if (joints.size() > 1) {
                 set_turn(hand, turn * back(upper));
             }
@@ -500,6 +500,39 @@ std::vector<Joint> mp3::read_joints(Bytes model) {
     return joints;
 }
 
+// The joints of the model a movement is made over for that it moves: all of them, but for one that leaves the body alone.
+// The games lay such a movement over another (MP1's hammer held over the run in Bash 'n' Cash, arms only), and each joint
+// it names is its own, not the other's: with tracks for the legs they stood still as the character ran (#1072 of Mario
+// Party Trinity). So it moves the parts it moves of its own model, and no more.
+static std::vector<bool> moved_joints(const Motion& motion, const Build& from, const Build& to, size_t count) {
+    auto moves = [&](int joint) {
+        return std::any_of(motion.tracks.begin(), motion.tracks.end(),
+            [&](const Track& t) { return int(t.joint) == joint && t.kind != SCALE; });
+    };
+    if (moves(from.body)) {
+        return std::vector<bool>(count, true);
+    }
+    std::vector<bool> moved(count, false);
+    auto part = [&](const std::vector<int>& source, const std::vector<int>& joints) {
+        if (std::any_of(source.begin(), source.end(), moves)) {
+            for (int joint : joints) {
+                if (joint >= 0 && size_t(joint) < count) {
+                    moved[joint] = true;
+                }
+            }
+        }
+    };
+    part({ from.head }, { to.head });
+    part(from.left_arm, to.left_arm);
+    part(from.right_leg, to.right_leg);
+    part(from.left_leg, to.left_leg);
+    // What it carries goes with the hand.
+    part(from.right_arm, to.right_arm);
+    part(from.right_arm, { to.hook });
+    part({ from.hook }, { to.hook });
+    return moved;
+}
+
 std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, const Build& from_build,
     const std::vector<Joint>& to, const Build& to_build) {
     Motion motion = read_motion(file);
@@ -592,7 +625,11 @@ std::vector<uint8_t> mp3::retarget(Bytes file, const std::vector<Joint>& from, c
 
     Motion made;
     made.frames = motion.frames;
+    const std::vector<bool> moved = moved_joints(motion, from_build, to_build, to.size());
     for (size_t i = 0; i < to.size(); i++) {
+        if (!moved[i]) {
+            continue;
+        }
         const Said ending = half ? nearest(now.turn[i], to[i].turn) : Said{};
         for (uint8_t kind : { MOVE, TURN }) {
             const bool changes = kind == TURN && !ending.same();
