@@ -761,7 +761,7 @@ static const u8 zoomed_piece_scenes[] = { 0x0F };
 //   pipes at its corners. Zoomed to 1.55 it lost the picture's top border and the pipes' feet (the same issue).
 // - 0x27, Pipe Cleaners: a tiled wall of the screen's size behind the quarters' pipes. Zoomed to 1.55 it lost the
 //   wall's top and bottom bands, the players' A and B pads at the window's edges (the same issue). Its curtains are the
-//   blue ones of Hide and Sneak's stage (#689).
+//   blue ones of Hide and Sneak's stage (#689), muted, with a shadow on the wall (#702).
 // - 0x3B, Winner's Wheel: a stage whose wall and floor end at 4:3's sides, the wheel's star near its top and the
 //   player's button at its bottom. Zoomed to 1.78 it lost the star's tip and the button's base (Mario Party Trinity
 //   #1099). It opens close up on the wheel, and the curtains part as its camera moves back.
