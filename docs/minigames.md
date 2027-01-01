@@ -18,7 +18,7 @@ issues.
     about the screen's middle until both reach the window's sides, the top and bottom cut, up to an aspect of N:1 with
     black past it (or what the row says), a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
     on still show. At 2D Backgrounds' Original it is drawn at 4:3.
-  - *curtains: why*: drawn at 4:3 whole, nothing cut, between two red stage curtains that fill the window's sides at any
+  - *curtains: why*: drawn at 4:3 whole, nothing cut, between two stage curtains that fill the window's sides at any
     width (`patches/game_guy_curtains.c`). At 2D Backgrounds' Original the sides are black.
   - *4:3: why*: not widened yet: still drawn at 4:3 with black at the sides. The goal is a picture to the window's
     sides in every scene, so a row here is work still to do, not a choice; the reason given is what widening it has to
@@ -69,7 +69,7 @@ issues.
 | Frigid Bridges (0x24) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Frigid+Bridges%22) |
 | Awful Tower (0x25) | zoomed to 1.78: the tops of the quarters' towers and a strip of the ground under the players | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Awful+Tower%22) |
 | Cheep Cheep Chase (0x26) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Cheep+Cheep+Chase%22) |
-| Pipe Cleaners (0x27) | curtains: a tiled wall made for 4:3, drawn whole | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pipe+Cleaners%22) |
+| Pipe Cleaners (0x27) | curtains: a tiled wall made for 4:3, drawn whole, between blue ones | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pipe+Cleaners%22) |
 | Snowball Summit (0x28) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Snowball+Summit%22) |
 | All Fired Up (0x29) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22All+Fired+Up%22) |
 | Stacked Deck (0x2A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stacked+Deck%22) |
