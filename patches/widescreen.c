@@ -633,7 +633,7 @@ static const SceneCentre zoom_centres[] = {
 //   and what chases them 3D at their own size on them. Left to fill the window the painting alone was stretched, the
 //   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
 //   (n64hub/mario-party-trinity-recomp#1033). Neither has a pattern at its sides: scene_patches.c has the blocks of
-//   the wall and the sand that go on to the window's.
+//   the pit's wall that go on to the window's, storm_chasers_sides.c paints the canyon's wall and the sand there.
 // - 0x2A, Stacked Deck, and 0x2B, Three Door Monty: no pattern of a width of its own carries their pictures on, so
 //   blocks of them do (scene_patches.c), 0 here. Zoomed, Stacked Deck 1.78 times and Three Door Monty 1.55, the first
 //   lost the tops of its three ? marks and the floor's front, the second the castle's roofs and the cobbles' front, and
