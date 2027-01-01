@@ -1,5 +1,6 @@
 // The red stage curtains at a wide window's sides in Game Guy's Roulette (omovl 0x42), Lucky 7 (0x43) and Sweet
-// Surprise (0x45), and in Messy Memory (0x1D), Picture Imperfect (0x1E), Pipe Cleaners (0x27) and Winner's Wheel (0x3B).
+// Surprise (0x45), and in Eatsa Pizza (0x0B), Messy Memory (0x1D), Picture Imperfect (0x1E), Pipe Cleaners (0x27) and
+// Winner's Wheel (0x3B).
 // They are made for 4:3: the 3D or the picture ends at the screen's sides, and what is in it reaches the top and
 // bottom, so nothing of them can be cut to fill a wider window. Each is drawn at 4:3 whole (widescreen.c's
 // curtain_scenes, which says why of each), and the window's sides past it are two curtains pulled back, as at the sides

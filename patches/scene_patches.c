@@ -316,8 +316,8 @@ static const PatchedScene patched_scenes[] = {
 
 // The engine's eight lists (PATCH_LISTS) the copies are drawn from, one for each picture in turn, with three commands a
 // copy and one more for each of the picture's rectangles: a piece that doesn't fit isn't drawn, so there are as many as
-// the scene with the most takes at 32:9, and some over. One set does for every scene, eatsa_pizza.c's and crowd_cover.c's
-// too: only one plays at a time, and a second set is more than the patches' memory holds.
+// the scene with the most takes at 32:9, and some over. One set does for every scene, crowd_cover.c's too: only one
+// plays at a time, and a second set is more than the patches' memory holds.
 #define PATCH_COMMANDS 40960
 
 static Gfx patch_lists[8][PATCH_COMMANDS];
