@@ -15,7 +15,7 @@ issues.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
   - *zoomed to N: what is cut*: a 2D picture the size of the screen, which the 3D stands on, is zoomed with the 3D
     about the screen's middle until both reach the window's sides, the top and bottom cut, up to an aspect of N:1 with
-    black past it, a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
+    black past it (or what the row says), a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
     on still show. At 2D Backgrounds' Original it is drawn at 4:3.
   - *4:3: why*: not widened yet: still drawn at 4:3 with black at the sides. The goal is a picture to the window's
     sides in every scene, so a row here is work still to do, not a choice; the reason given is what widening it has to
@@ -47,13 +47,13 @@ issues.
 | Puddle Paddle (0x11) | zoomed to 1.55: the sand board's rocky top edge | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Puddle+Paddle%22) |
 | Etch 'n' Catch (0x12) | zoomed to 1.78: the crayons over the notebook and the desk under it | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Etch+%27n%27+Catch%22) |
 | Log Jam (0x13) | zoomed to 1.78: the sky's top and the grass's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Log+Jam%22) |
-| Slot Synch (0x14) | zoomed to 1.78: the sky over the stands and the stage's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slot+Synch%22) |
+| Slot Synch (0x14) | zoomed to 1.6: a strip of the sky and of the stage's front, the stage drawn on past the picture's sides in a wider window | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slot+Synch%22) |
 | Treadmill Grill (0x15) | narrower: 1.6 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Treadmill+Grill%22) |
 | Toadstool Titan (0x16) | zoomed to 1.78: the top of the back wall and the floor's front border | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Toadstool+Titan%22) |
 | Aces High (0x17) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Aces+High%22) |
 | Bounce 'n' Trounce (0x18) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bounce+%27n%27+Trounce%22) |
 | Ice Rink Risk (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Ice+Rink+Risk%22) |
-| Locked Out (0x1A) | narrower: 1.45 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Locked+Out%22) |
+| Locked Out (0x1A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Locked+Out%22) |
 | Chip Shot Challenge (0x1B) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Chip+Shot+Challenge%22) |
 | Parasol Plummet (0x1C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Parasol+Plummet%22) |
 | Messy Memory (0x1D) | zoomed to 1.45: the room's window and its floor's front edge | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Messy+Memory%22) |

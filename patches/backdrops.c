@@ -57,6 +57,12 @@
 // - 0x34, Bowser Toss: the castle's wall with the gate (0x550001's attribute 11), whose end at z 412 the opening's view
 //   down the arena showed inside a 16:9 window's left side, sky past it. That end goes on by the wall's own length, its
 //   stones repeating as they do across it.
+// - 0x1A, Locked Out: the room's two side walls (0x3B0000), their wallpaper (its attribute 5) and the baseboard under
+//   it (attribute 4), one long quad each that ends 984 in front of the eye (the model's x -625, turned to run along z),
+//   which a 1.45 picture ended at, black past it. That end comes on toward the eye and past it by the wall's own length,
+//   so the walls reach a window's sides at any width, the clouds and the boards repeating at their own size. They are
+//   the room's own faces, drawn and lit with the rest of it, so they go dark with it as the lights go out. The floor's
+//   front edge lies under the picture's bottom, so it needs nothing.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -87,15 +93,16 @@ enum {
                 // gain, their texture by the face's own rate across x (PICK_X_SCALE for those corners alone)
 };
 
-// Which of the attribute's texture clamps become mirrors.
+// Which of the attribute's texture clamps become mirrors, or repeats.
 #define MIRROR_T 1
 #define MIRROR_S 2
+#define REPEAT_S 4 // s's clamp becomes a repeat instead, for a picture whose two ends meet
 
 typedef struct {
     s32 file;   // the data file (directory << 16 | file)
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
-    u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
+    u8 wrap;    // which of the attribute's clamps become mirrors (MIRROR_*) or repeats (REPEAT_S)
     f32 value;  // PICK_T's t, PICK_Y's y, PICK_Z's z, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's
                 // distance, PICK_X_OUT's distance in x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
@@ -128,6 +135,8 @@ static const Widening widenings[] = {
     { 0x270002, 1, PICK_X_ABOVE, FALSE, 800.0f, 2.0f },
     { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
     { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
+    { 0x3B0000, 4, PICK_X, REPEAT_S, -625.0f, 1.0f },
+    { 0x3B0000, 5, PICK_X, FALSE, -625.0f, 1.0f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
@@ -428,17 +437,20 @@ static void widen(u8* data, s32 file) {
                 }
             }
         }
-        if (wd->mirror && (wd->attr >= 0)) {
+        if (wd->wrap && (wd->attr >= 0)) {
             // The attributes: a count, then each a size and its bytes; the fourth byte after its size is s's wrap
             // and the fifth t's, 0x2E clamp, 0x2D repeat, 0x2C mirror.
             atr = hmf_chunk(data, "ATR1", &asize);
             if (atr != NULL) {
                 u8* r = atr + 0xA;
                 for (a = 0; a < rd16(atr + 8); a++) {
-                    if ((a == wd->attr) && (wd->mirror & MIRROR_S) && (r[5] == 0x2E)) {
+                    if ((a == wd->attr) && (wd->wrap & MIRROR_S) && (r[5] == 0x2E)) {
                         r[5] = 0x2C;
                     }
-                    if ((a == wd->attr) && (wd->mirror & MIRROR_T) && (r[6] == 0x2E)) {
+                    if ((a == wd->attr) && (wd->wrap & REPEAT_S) && (r[5] == 0x2E)) {
+                        r[5] = 0x2D;
+                    }
+                    if ((a == wd->attr) && (wd->wrap & MIRROR_T) && (r[6] == 0x2E)) {
                         r[6] = 0x2C;
                     }
                     r += 2 + rd16(r);
