@@ -28,14 +28,16 @@ typedef struct {
     f32 c[3];
 } Colour;
 
-// The picture: its texels (CI8) and palette.
+// The picture: its texels (CI8) and palette, and whether its column at the right side is to be the one before it again
+// (Ice Rink Risk's has pixels that are not its ground).
 typedef struct {
     const u8* texels;
     const u16* palette;
+    s32 last_again;
 } Picture;
 
 // How one kind of ground is laid: the parts of the picture that have only it, the screen's rows it covers, its pieces'
-// size and how much more of each lies over the piece toward the picture (LAP_W) and the one above (lap_h), and how far
+// size and how much more of each lies over the piece toward the picture (lap_w) and the one above (lap_h), and how far
 // from its own row in the picture a piece may be laid.
 typedef struct {
     const Area* areas;
@@ -44,6 +46,7 @@ typedef struct {
     s16 bottom;
     s16 piece_w;
     s16 piece_h;
+    s16 lap_w;
     s16 lap_h;
     s16 move;
     // The rows of the picture that have it at the picture's sides, for its light.
@@ -65,9 +68,8 @@ typedef struct {
     Colour (*light)(const Picture* p, s32 side, s32 out, s32 y);
 } Cover;
 
-#define LAP_W 8
-#define MAX_LAP_H 8
-#define MAX_PIECE 36
+#define MAX_LAP 16
+#define MAX_PIECE 44
 
 // A row of what is painted, from the picture outward: a column of the picture's own first and one more at its end for
 // the filter.
@@ -81,7 +83,7 @@ typedef struct {
 
 // The steps of a scene's hook at the start of func_800579E4_main(gfx, sprite) (us.toml), before the picture's own draw:
 // whether the sprite is a picture to paint sides for; whether they are still to be painted, with `spare` rows besides;
-// once the scene has painted them, painted_sides_finish; and their draw.
+// once the scene has painted them, painted_sides_finish; and their draw (Ice Rink Risk's is at the function's end).
 s32 painted_sides_picture(Picture* picture, const u8* sprite);
 s32 painted_sides_begin(Painting* painting, const Picture* picture, s32 spare);
 void painted_sides_finish(const Painting* painting, const Picture* picture);

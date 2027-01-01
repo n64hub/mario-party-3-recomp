@@ -28,9 +28,9 @@ static const Area wall_areas[] = {
 
 #define WALL_BOTTOM 72
 
-static const Cover sand = { sand_areas, sizeof(sand_areas) / sizeof(sand_areas[0]), 54, SCREEN_H, 20, 14, 6, 60, 62,
+static const Cover sand = { sand_areas, sizeof(sand_areas) / sizeof(sand_areas[0]), 54, SCREEN_H, 20, 14, 8, 6, 60, 62,
                             SCREEN_H, TRUE, 0.0f, 0.0f, 32, 3.0f, NULL };
-static const Cover wall = { wall_areas, sizeof(wall_areas) / sizeof(wall_areas[0]), 0, WALL_BOTTOM, 16, 26, 8, 40, 0,
+static const Cover wall = { wall_areas, sizeof(wall_areas) / sizeof(wall_areas[0]), 0, WALL_BOTTOM, 16, 26, 8, 8, 40, 0,
                             54, FALSE, 0.0f, 0.0f, 32, 3.0f, NULL };
 
 // Where each side's random numbers start, picked as the ones whose sides show the fewest repeats.

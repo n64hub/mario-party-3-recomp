@@ -26,7 +26,9 @@ extern s32 scene_patches_memory_lent;
 void guOrtho(Mtx* m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32 scale);
 
 #define MAX_PIECES 256
-// The pixels over which a ground goes over from the picture's last column, where that is what is carried on.
+// The pixels over which a ground goes over from the picture's edge carried on, and, where that is its last column alone,
+// for pieces as they are in the picture.
+#define PICTURE_EDGE 8
 #define COLUMN_EDGE 4
 
 // A piece of the picture within SAME_X and SAME_Y pixels of one already laid less than SAME_REACH away counts as this
@@ -43,6 +45,7 @@ typedef struct {
     s16 y;
     s16 to_x;
     s16 flipped;
+    // Its height where it is upside down, or 0.
     s16 upended;
 } Piece;
 
@@ -68,7 +71,12 @@ s32 random_below(s32 count) {
 }
 
 u16 picture_texel(const Picture* p, s32 side, s32 column, s32 y) {
-    return p->palette[p->texels[y * SCREEN_W + (side ? column : (SCREEN_W - 1 - column))]];
+    s32 x = side ? column : (SCREEN_W - 1 - column);
+
+    if (p->last_again && (x == SCREEN_W - 1)) {
+        x--;
+    }
+    return p->palette[p->texels[y * SCREEN_W + x]];
 }
 
 s32 texel_channel(u16 texel, s32 i) {
@@ -165,7 +173,7 @@ static u32 piece_pixel(const Picture* p, s32 side, const Cover* cover, const Pie
     s32 k;
 
     if (piece->flipped) {
-        x = cover->piece_w + LAP_W - 1 - x;
+        x = cover->piece_w + cover->lap_w - 1 - x;
     }
     if (cover->wider == 0.0f) {
         u16 one = picture_texel(p, side, piece->x + x, piece->y + y);
@@ -174,7 +182,7 @@ static u32 piece_pixel(const Picture* p, s32 side, const Cover* cover, const Pie
                     texel_channel(one, 2) * gain->c[2]);
     }
     if (piece->upended) {
-        y = cover->piece_h + cover->lap_h - 1 - y;
+        y = piece->upended - 1 - y;
     }
     across = x / cover->wider;
     down = y / cover->higher;
@@ -206,7 +214,7 @@ static s32 difference(u32 a, u32 b) {
 }
 
 // The line down `length` rows of `width` differences whose sum is the least, at most a column aside from row to row.
-static void least_line(s32 cost[][MAX_LAP_H], s32 length, s32 width, s8* line) {
+static void least_line(s32 cost[][MAX_LAP], s32 length, s32 width, s8* line) {
     s32 i;
     s32 j;
     s32 k;
@@ -242,9 +250,13 @@ static void least_line(s32 cost[][MAX_LAP_H], s32 length, s32 width, s8* line) {
     }
 }
 
-// How much of a piece there is beside the line it is laid along: none of it to all of it over `soft` pixels.
-static f32 beside(s32 at, s32 line, f32 soft) {
-    return clamped((at - line + soft * 0.5f) / soft, 0.0f, 1.0f);
+// How much of a piece there is beside the line it is laid along: none of it to all of it over the cover's `soft` pixels.
+// Snow's are most of the lap, and all of them stay inside it: cut off at its side, they left a straight edge.
+static f32 beside(const Cover* cover, s32 at, s32 line, s32 lap) {
+    f32 half = cover->soft * 0.5f;
+    f32 middle = (cover->wider != 0.0f) ? clamped(line, half, lap - 1 - half) : line;
+
+    return clamped((at - middle + half) / cover->soft, 0.0f, 1.0f);
 }
 
 // The light of a cover with one of its own, at every LIGHT_STEP pixels out and down.
@@ -289,11 +301,11 @@ static u32 lit(u32 colour, s32 out, s32 y, s32 taken) {
 
 void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows) {
     static Piece laid[MAX_PIECES];
-    static s32 cost[MAX_PIECE][MAX_LAP_H];
+    static s32 cost[MAX_PIECE][MAX_LAP];
     s8 left[MAX_PIECE];
     s8 above[MAX_PIECE];
     s32 height = cover->bottom - cover->top;
-    s32 width = cover->piece_w + LAP_W;
+    s32 width = cover->piece_w + cover->lap_w;
     s32 pieces = 0;
     s32 to_x;
     s32 to_y;
@@ -305,7 +317,7 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
         make_lights(p, side, cover);
     }
     for (y = 0; y < height; y++) {
-        for (x = 0; x < LAP_W; x++) {
+        for (x = 0; x < cover->lap_w; x++) {
             u16 one = picture_texel(p, side, SCREEN_W - 1 - (cover->mirrored ? x : 0), cover->top + y);
 
             rows[y][x + 1] = rgba(texel_channel(one, 0), texel_channel(one, 1), texel_channel(one, 2));
@@ -347,7 +359,7 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
                 piece.y = area->y + random_below(area->h - from_h + 1);
                 piece.to_x = to_x;
                 piece.flipped = random_below(2);
-                piece.upended = (cover->wider != 0.0f) && random_below(2);
+                piece.upended = ((cover->wider != 0.0f) && random_below(2)) ? tall : 0;
                 i = piece.y - (cover->top + start);
                 if ((i > cover->move) || (i < -cover->move)) {
                     continue;
@@ -359,7 +371,7 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
                     gain.c[i] = clamped(light.c[i] / ((gain.c[i] < 1.0f) ? 1.0f : gain.c[i]), 0.75f, 1.33f);
                 }
                 for (y = 0; (y < tall) && (start + y < height); y += 2) {
-                    for (x = 0; x < LAP_W; x++) {
+                    for (x = 0; x < cover->lap_w; x++) {
                         sum += difference(rows[start + y][to_x + x + 1],
                                           piece_pixel(p, side, cover, &piece, &gain, x, y));
                         count++;
@@ -399,13 +411,13 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
             }
 
             for (y = 0; y < tall; y++) {
-                for (x = 0; x < LAP_W; x++) {
+                for (x = 0; x < cover->lap_w; x++) {
                     cost[y][x] = (start + y < height) ? difference(rows[start + y][to_x + x + 1],
                                                                   piece_pixel(p, side, cover, &best, &best_gain, x, y))
                                                       : 0;
                 }
             }
-            least_line(cost, tall, LAP_W, left);
+            least_line(cost, tall, cover->lap_w, left);
             if (lap != 0) {
                 for (x = 0; x < width; x++) {
                     for (y = 0; y < lap; y++) {
@@ -419,19 +431,19 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
             }
             for (y = 0; (y < tall) && (start + y < height); y++) {
                 for (x = 0; (x < width) && (to_x + x < SIDE_W); x++) {
-                    f32 at = (x < LAP_W) ? beside(x, left[y], cover->soft) : 1.0f;
+                    f32 at = (x < cover->lap_w) ? beside(cover, x, left[y], cover->lap_w) : 1.0f;
                     u32* to = &rows[start + y][to_x + x + 1];
 
                     // Nothing of a first piece at the picture's edge; all of it soon after an edge that is one column
                     // carried on.
                     if (to_x == 0) {
-                        s32 edge = (cover->mirrored || (cover->wider != 0.0f)) ? LAP_W : COLUMN_EDGE;
+                        s32 edge = (cover->mirrored || (cover->wider != 0.0f)) ? PICTURE_EDGE : COLUMN_EDGE;
                         f32 begun = clamped((f32)x / edge, 0.0f, 1.0f);
 
                         at = (!cover->mirrored || (at > begun)) ? begun : at;
                     }
                     if (y < lap) {
-                        at *= beside(y, above[x], cover->soft);
+                        at *= beside(cover, y, above[x], lap);
                     }
                     if (at > 0.0f) {
                         *to = blend(*to, piece_pixel(p, side, cover, &best, &best_gain, x, y), at);
@@ -462,6 +474,7 @@ s32 painted_sides_picture(Picture* picture, const u8* sprite) {
     frame = *(const u8**)data + *(const s16*)(sprite + 0x90) * 12;
     picture->texels = *(const u8**)frame;
     picture->palette = *(const u16**)(data + 0xC);
+    picture->last_again = FALSE;
     return (*(const u16*)(frame + 4) == SCREEN_W) && (*(const u16*)(frame + 6) == SCREEN_H) &&
            (*(const u16*)(data + 0x18) == 8) && (picture->texels != NULL) && (picture->palette != NULL);
 }

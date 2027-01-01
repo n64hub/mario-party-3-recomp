@@ -209,7 +209,7 @@ text = "{ void mp_hud_slide_group_at(uint8_t*, gpr, int32_t, int32_t, gpr); int3
 # sides, by the patch tick_tock_hop_sprite (patches/tick_tock_hop_sides.c), before the engine takes the sprite's start
 # (mario-party-trinity-recomp#1024). So has Storm Chasers' (omovl 0x2F), its canyon and sand, by storm_chasers_sprite
 # (patches/storm_chasers_sides.c, #1106), and Ice Rink Risk's (omovl 0x19), its snow with a few pines, by
-# ice_rink_sprite (patches/ice_rink_sides.c, #1113).
+# ice_rink_sprite (patches/ice_rink_sides.c, #1113), drawn after the picture by ice_rink_sprite_end at 0x800589B8.
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800579E4
@@ -242,7 +242,7 @@ text = "{ gpr mp_hud_sprite_scissor(uint8_t*, gpr); ctx->r17 = mp_hud_sprite_sci
 [[patches.hook]]
 func = "func_800579E4_main"
 before_vram = 0x800589B8
-text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); void mp_popgun_house_end(uint8_t*, gpr); mp_popgun_house_end(rdram, ctx->r21); void mp_fowl_sky_end(uint8_t*, gpr); mp_fowl_sky_end(rdram, ctx->r21); void mp_bowser_toss_sky_end(uint8_t*, gpr); mp_bowser_toss_sky_end(rdram, ctx->r21); void mp3_map_sprite_end(uint8_t*); mp3_map_sprite_end(rdram); }"
+text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); if ((int32_t)MEM_W(0, (gpr)(int32_t)0x800CE200) == 0x19) { void ice_rink_sprite_end(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; ice_rink_sprite_end(rdram, ctx); *ctx = saved; } void mp_parasol_sky_end(uint8_t*, gpr); mp_parasol_sky_end(rdram, ctx->r21); void mp_popgun_house_end(uint8_t*, gpr); mp_popgun_house_end(rdram, ctx->r21); void mp_fowl_sky_end(uint8_t*, gpr); mp_fowl_sky_end(rdram, ctx->r21); void mp_bowser_toss_sky_end(uint8_t*, gpr); mp_bowser_toss_sky_end(rdram, ctx->r21); void mp3_map_sprite_end(uint8_t*); mp3_map_sprite_end(rdram); }"
 
 # func_800589F4_main draws a sprite's strips, each a texture rectangle (gSPTextureRectangle), from float edges it takes
 # whole pixels of: its left and right (f6 and f8) before its strips, at 0x80059364, and each strip's top (f24) and

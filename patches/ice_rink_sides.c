@@ -8,8 +8,10 @@
 // the picture that have only snow in them (snow_areas), in the light of snow_light, and a few of the picture's pines
 // stand on it with their shadows, up at the back as the picture's do (planted).
 //
-// The sides are drawn before the picture (us.toml's hook at the start of func_800579E4_main). At 4:3 all of them is
-// outside the window.
+// The picture's last column has a few dark pixels that are not snow, at lines 56, 153 to 155 and 223 to 226: at 4:3
+// they are at the screen's edge, here they were in the middle of the snow. So its last column is taken to be the one
+// before it again, and the sides are drawn after the picture (us.toml's hooks at the start and the end of
+// func_800579E4_main), the right one from that column on. At 4:3 that column is all of them that is in the window.
 
 #define ICE_RINK_RISK 0x19
 
@@ -17,7 +19,7 @@ extern s32 omovl;
 
 static const Area snow_areas[] = {
     { 0, 104, 34, 136 }, { 0, 150, 37, 90 },    { 0, 170, 45, 70 },  { 0, 184, 54, 56 },  { 0, 200, 64, 40 },
-    { 0, 210, 72, 30 },  { 0, 50, 34, 40 },     { 0, 0, 30, 30 },    { 290, 168, 29, 72 }, { 278, 178, 41, 62 },
+    { 0, 210, 72, 30 },  { 0, 50, 36, 36 },     { 0, 0, 21, 30 },    { 290, 168, 29, 72 }, { 278, 178, 41, 62 },
     { 272, 192, 47, 48 }, { 258, 200, 61, 40 }, { 250, 210, 69, 30 },
 };
 
@@ -48,12 +50,12 @@ static Colour snow_light(const Picture* p, s32 side, s32 out, s32 y) {
     return light;
 }
 
-static const Cover snow = { snow_areas, sizeof(snow_areas) / sizeof(snow_areas[0]), 0, SCREEN_H, 28, 20, 8, 140, 0,
-                            SCREEN_H, FALSE, 2.3f, 1.5f, 96, 5.0f, snow_light };
+static const Cover snow = { snow_areas, sizeof(snow_areas) / sizeof(snow_areas[0]), 0, SCREEN_H, 28, 20, 16, 14, 140, 0,
+                            SCREEN_H, FALSE, 2.3f, 1.5f, 96, 9.0f, snow_light };
 
 // Where each side's random numbers start, picked as the ones whose sides show the fewest repeats.
 #define SEED_LEFT 1
-#define SEED_RIGHT 2
+#define SEED_RIGHT 14
 
 // A part of the picture with a pine, the pine itself `body` pixels wide in it, its shadow to the right of it. White
 // from line `caps` of the part down is the snow on the pine; above it, the bright snow behind its tip.
@@ -142,6 +144,9 @@ static void plant(const Picture* p, const Planted* at, Row* rows) {
     }
 }
 
+// Whether the sprite being drawn is the picture, for its end.
+static s32 drawing = FALSE;
+
 // func_800579E4_main(gfx, sprite)'s start.
 void ice_rink_sprite(Gfx** gfx, u8* sprite) {
     Picture picture;
@@ -152,6 +157,8 @@ void ice_rink_sprite(Gfx** gfx, u8* sprite) {
     if ((omovl != ICE_RINK_RISK) || !painted_sides_picture(&picture, sprite)) {
         return;
     }
+    picture.last_again = TRUE;
+    drawing = TRUE;
     if (painted_sides_begin(&painting, &picture, 0)) {
         for (side = 0; side < 2; side++) {
             painted_sides_seed(side ? SEED_RIGHT : SEED_LEFT);
@@ -162,5 +169,12 @@ void ice_rink_sprite(Gfx** gfx, u8* sprite) {
         }
         painted_sides_finish(&painting, &picture);
     }
-    painted_sides_draw(gfx);
+}
+
+// Its end, after the sprite's own draw.
+void ice_rink_sprite_end(Gfx** gfx) {
+    if (drawing) {
+        drawing = FALSE;
+        painted_sides_draw(gfx);
+    }
 }
