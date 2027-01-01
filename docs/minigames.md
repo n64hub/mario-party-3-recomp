@@ -9,8 +9,8 @@ issues.
   to `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes`, `curtain_scenes` and `overlays_4x3`, whose comments give
   each one's reason in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or more of its art drawn
-    on past it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern, blocks of it or
+    more of its art carried on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
@@ -71,13 +71,13 @@ issues.
 | Cheep Cheep Chase (0x26) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Cheep+Cheep+Chase%22) |
 | Pipe Cleaners (0x27) | zoomed to 1.55: the tiled wall's top and bottom bands | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pipe+Cleaners%22) |
 | Snowball Summit (0x28) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Snowball+Summit%22) |
-| All Fired Up (0x29) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22All+Fired+Up%22) |
+| All Fired Up (0x29) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22All+Fired+Up%22) |
 | Stacked Deck (0x2A) | zoomed to 1.78: the carpet's far band, the ? marks' tops, its near edge | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stacked+Deck%22) |
 | Three Door Monty (0x2B) | zoomed to 1.55: the wall's top over the door signs and the cobbles' front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Three+Door+Monty%22) |
 | Rockin' Raceway (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Rockin%27+Raceway%22) |
 | Merry-Go-Chomp (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Merry-Go-Chomp%22) |
 | Slap Down (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slap+Down%22) |
-| Storm Chasers (0x2F) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Storm+Chasers%22) |
+| Storm Chasers (0x2F) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Storm+Chasers%22) |
 | Eye Sore (0x30) | fills to 1.95: the rooms' walls, fading to black | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eye+Sore%22) |
 | Vine With Me (0x31) | zoomed to 1.55: the upper view's jungle top and the lower view's bottom | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Vine+With+Me%22) |
 | Popgun Pick-Off (0x32) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Popgun+Pick-Off%22) |
