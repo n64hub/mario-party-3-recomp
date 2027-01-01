@@ -89,7 +89,7 @@ issues.
 | Crowd Cover (0x38) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crowd+Cover%22) |
 | Tick Tock Hop (0x39) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tick+Tock+Hop%22) |
 | Fowl Play (0x3A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Fowl+Play%22) |
-| Winner's Wheel (0x3B) | zoomed to 1.78: the brick wall's top and the checkered floor's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Winner%27s+Wheel%22) |
+| Winner's Wheel (0x3B) | curtains: its wall and floor end at 4:3's sides, drawn whole, and they part as its camera moves back | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Winner%27s+Wheel%22) |
 | Hey, Batter, Batter! (0x3C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hey%2C+Batter%2C+Batter%21%22) |
 | Bobbing Bow-loons (0x3D) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Bobbing+Bow-loons%22) |
 | Dorrie Dip (0x3E) | narrower: 2.55 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Dorrie+Dip%22) |
