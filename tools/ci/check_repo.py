@@ -7,7 +7,7 @@
 3. Every tracked Python file compiles (most tools read the ROM at import, so they can't be run).
 4. docs/minigames.md's Widescreen column agrees with patches/widescreen.c: a row says "4:3" exactly when its overlay
    is in overlays_4x3, "narrower: N" exactly when it is in short_scenes at N, and "zoomed to N" exactly when it is in
-   zoomed_scenes at N, so a change to any of the lists is a change to the doc's row in the same commit. Every cell is one of the forms the doc's head explains, an overlay has
+   zoomed_scenes at N, and "curtains" exactly when it is in curtain_scenes, so a change to any of the lists is a change to the doc's row in the same commit. Every cell is one of the forms the doc's head explains, an overlay has
    one row, and one nobody has played (Played "none") isn't said to fill.
 
     py -3 -I tools/ci/check_repo.py
@@ -30,7 +30,7 @@ ROM_MAGICS = (b"\x80\x37\x12\x40", b"\x37\x80\x40\x12", b"\x40\x12\x37\x80")
 MAX_FILE_SIZE = 4 * 1024 * 1024
 FONT_EXTENSIONS = {".otf", ".ttf"}
 # docs/minigames.md's Widescreen cells, as its head explains them.
-WIDESCREEN_CELL = re.compile(r"fills|fills to \d\.\d+: \S.*|narrower: \d\.\d+|zoomed to \d\.\d+: \S.*|4:3: \S.*|not seen: \S.*")
+WIDESCREEN_CELL = re.compile(r"fills|fills to \d\.\d+: \S.*|narrower: \d\.\d+|zoomed to \d\.\d+: \S.*|curtains: \S.*|4:3: \S.*|not seen: \S.*")
 
 
 def tracked_files() -> list[str]:
@@ -43,10 +43,12 @@ def minigames_doc_errors() -> list[str]:
     held = re.search(r"overlays_4x3\[\] = \{([^}]*)\}", widescreen)
     short = re.search(r"short_scenes\[\] = \{(.*?)^\};", widescreen, re.S | re.M)
     zoomed = re.search(r"zoomed_scenes\[\] = \{(.*?)^\};", widescreen, re.S | re.M)
-    if not held or not short or not zoomed:
-        return ["patches/widescreen.c: overlays_4x3, short_scenes or zoomed_scenes not found, so docs/minigames.md "
-                "can't be checked"]
+    curtains = re.search(r"curtain_scenes\[\] = \{([^}]*)\}", widescreen)
+    if not held or not short or not zoomed or not curtains:
+        return ["patches/widescreen.c: overlays_4x3, short_scenes, zoomed_scenes or curtain_scenes not found, so "
+                "docs/minigames.md can't be checked"]
     held = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", held.group(1))}
+    curtains = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", curtains.group(1))}
     pairs = r"\{\s*(0x[0-9A-Fa-f]+),\s*([0-9.]+)f\s*\}"
     short = {int(o, 16): float(a) for o, a in re.findall(pairs, short.group(1))}
     zoomed = {int(o, 16): float(a) for o, a in re.findall(pairs, zoomed.group(1))}
@@ -69,6 +71,8 @@ def minigames_doc_errors() -> list[str]:
         cap = re.match(r"narrower: ([0-9.]+)", cell)
         if cell.startswith("4:3") != (overlay in held):
             errors.append(f"{where} says {cell!r}, but it is {'' if overlay in held else 'not '}in overlays_4x3")
+        if cell.startswith("curtains") != (overlay in curtains):
+            errors.append(f"{where} says {cell!r}, but it is {'' if overlay in curtains else 'not '}in curtain_scenes")
         if overlay in short and (not cap or float(cap.group(1)) != short[overlay]):
             errors.append(f"{where} says {cell!r}, but short_scenes draws it to {short[overlay]}")
         if cap and overlay not in short:

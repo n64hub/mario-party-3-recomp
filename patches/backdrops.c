@@ -60,6 +60,12 @@
 // - 0x2B, Three Door Monty: the moat's water under the doors (0x4C000D), one quad from x -1600 to 1600 that ends at
 //   4:3's sides. Both its ends go out to three times as far, its ripples repeating as they do across it, so the moat
 //   goes on with the castle's wall (scene_patches.c).
+// - 0x52, the Mushroom Genie's flight: the tunnel of light round it (0x1301F6), two octagonal tubes one inside the
+//   other (attributes 1 and 2) along z, drawn 4 times their size by a camera of its own at z 5000 with a 100 degree
+//   view. Both end at z 1000 (4000 as drawn), where the inner one is just wider than a 4:3 picture, so a wider window
+//   showed its straight edges inside the sides with only the outer one past them. Both go on straight towards the
+//   camera to z 1224 (4896, 104 from it, where they are wider than any window), their light repeating along them as
+//   it does. The genie and the player are drawn by the other camera.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -132,6 +138,8 @@ static const Widening widenings[] = {
     { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
     { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
     { 0x4C000D, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
+    { 0x1301F6, 1, PICK_Z, FALSE, 1000.0f, 0.064f },
+    { 0x1301F6, 2, PICK_Z, FALSE, 1000.0f, 0.064f },
 };
 
 #define WIDENINGS (sizeof(widenings) / sizeof(widenings[0]))
