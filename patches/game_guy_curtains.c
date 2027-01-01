@@ -116,13 +116,13 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 // out.
 #define PIZZA 0x0B
 #define TABLE_IN 4.0f
-#define TABLE_GREY 46
-#define TABLE_BRIGHT 208
+#define TABLE_GREY 36
+#define TABLE_BRIGHT 228
 #define TABLE_SHADOW 16.0f
 #define TABLE_SHADOW_ALPHA 150
 #define TABLE_DARK_FROM 4.0f
 #define TABLE_DARK_TO 54.0f
-#define TABLE_DARK_ALPHA 100
+#define TABLE_DARK_ALPHA 60
 // The shadow's columns, so that it fades fast at first and then slowly, and the dark's.
 #define TABLE_COLUMNS 3
 // The commands of a side: the shadow's state, its pleats and the cloth's state again, the curtains, the dark's state,
