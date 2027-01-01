@@ -1,0 +1,298 @@
+// The red stage curtains at a wide window's sides in Game Guy's Roulette (omovl 0x42), Lucky 7 (0x43) and Sweet
+// Surprise (0x45). Their rooms are made for 4:3: the 3D ends at the screen's sides, and the curtain over the stage and
+// the floor's front reach its top and bottom, so nothing of them can be cut to fill a wider window. Each is drawn at 4:3
+// whole (widescreen.c's curtain_scenes), and the window's sides past it are two curtains pulled back, as at the sides of
+// Mario Party's Slot Machine: a darker one hanging straight behind, its inner edge over the picture's side by a few
+// pixels (so no seam shows between them), and a brighter one in front, gathered at a tie and flaring out under it.
+//
+// Their cloth is the game's own, the pleats with the gold hem of Curtain Call's curtains (CURTAIN_FILE's texture
+// CURTAIN_BMP, 32x32 texels of 16 colours), read from the player's ROM as a scene starts. A pleat is one texture wide,
+// every other one mirrored, and a wider window shows more pleats, never wider ones: they hang out to FAR pixels past 4:3
+// on each side, a 48:9 window's. The hem is the texture's last rows, and the cloth over it its first row.
+//
+// us.toml's hook at the start of func_80054658_main draws them. The game draws a frame's 3D and the sprites behind it
+// first, then calls that function for the sprites in front (the coins, the boxes, START), then draws the text windows
+// and the wipe, so the curtains are over the stage and under everything else. A scissor from the window's left edge to
+// its right is theirs alone. Nothing of them is the game's state: their mesh and their display lists are made once, the
+// same for every window, and the file is read and let go of whatever the window's shape, so the game's heap is the same
+// on every PC (online play).
+
+#include "patches.h"
+#include "game/data.h"
+#include "rt64_extended_gbi.h"
+#include "../lib/mario-party-engine/patches/camera_view.h"
+
+f32 mp_aspect_ratio(void);
+s32 recomp_bg_zoom_2d(void);
+void guOrtho(Mtx* m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32 scale);
+void guMtxF2L(float mf[4][4], Mtx* m);
+
+#define SCREEN_W 320
+#define SCREEN_H 240
+// A window no wider than this is 4:3's, with no sides to fill.
+#define NARROWEST (4.0f / 3.0f + 0.01f)
+
+#define CURTAIN_FILE 0x430002
+#define CURTAIN_BMP 15
+#define CLOTH 32 // texels across and down
+#define COLORS 16
+
+// The mesh's vertices are in sixteenths of a pixel.
+#define UNIT 16
+// How far past 4:3's side the straight curtain hangs.
+#define FAR 480.0f
+#define BACK_PLEATS 24
+#define FRONT_PLEATS 4
+// The rows of vertices, a pleat's two sides of which fill the RSP's 32: every 16 pixels down to the hem's top, and the
+// screen's bottom.
+#define ROWS 15
+#define HEM_TOP 208
+// Where the front curtain is tied.
+#define TIE 152.0f
+#define SIDES 2
+#define COLUMNS ((BACK_PLEATS + 1) + (FRONT_PLEATS + 1))
+// The commands of a side's pleats (a load of vertices and seven pairs of quads each, two triangles a command), and
+// those around them.
+#define COMMANDS (SIDES * (BACK_PLEATS + FRONT_PLEATS) * ROWS + 96)
+
+static s32 hung; // whether the scene playing has the curtains, and the sides are theirs and not black
+static s32 sewn; // whether the mesh and the lists are made
+static u16 cloth[CLOTH * CLOTH] __attribute__((aligned(8)));
+static Vtx mesh[SIDES][COLUMNS][ROWS];
+static Gfx draw[COMMANDS];
+static Gfx restore[16];
+static Mtx projection;
+static Mtx units;
+static Vp viewport = { { { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 }, { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 } } };
+
+static u32 be32(const u8* p) {
+    return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
+}
+
+static s32 be16(const u8* p) {
+    return (p[0] << 8) | p[1];
+}
+
+// A model file's chunk of a kind with an id: its tag and its size, 4 bytes each, then its id first in its bytes. They
+// start at 0xC, each on an even byte, and STRG is the last.
+static const u8* chunk(const u8* data, u32 tag, s32 id) {
+    u32 i = 0xC;
+
+    while ((i < 0x100000) && (be32(data + i) != 0x53545247)) {
+        if ((be32(data + i) == tag) && (be16(data + i + 8) == id)) {
+            return data + i + 8;
+        }
+        i += 8 + be32(data + i + 4);
+        i += i & 1;
+    }
+    return NULL;
+}
+
+// The cloth from the game's file, its colours 16-bit: a BMP1 chunk is the texture's id, its format, its width, its
+// height, its palette's id and its pixels from byte 17, two to a byte; a PAL1 chunk the palette's id, its count and its
+// colours, 4 bytes each.
+static void read_cloth(void) {
+    u8* data = DataRead(CURTAIN_FILE);
+    const u8* bmp;
+    const u8* pal;
+    s32 i;
+
+    if (data == NULL) {
+        return;
+    }
+    bmp = chunk(data, 0x424D5031, CURTAIN_BMP);
+    pal = (bmp != NULL) ? chunk(data, 0x50414C31, be16(bmp + 9)) : NULL;
+    if ((pal != NULL) && (be16(bmp + 5) == CLOTH) && (be16(bmp + 7) == CLOTH)) {
+        for (i = 0; i < CLOTH * CLOTH; i++) {
+            s32 index = (i & 1) ? (bmp[17 + i / 2] & 0xF) : (bmp[17 + i / 2] >> 4);
+            const u8* c = pal + 4 + index * 4;
+
+            cloth[i] = (index < be16(pal + 2)) ? GPACK_RGBA5551(c[0], c[1], c[2], 1) : 1;
+        }
+    }
+    DataClose(data);
+}
+
+static f32 eased(f32 from, f32 to, f32 t) {
+    return from + (to - from) * t * t * (3.0f - 2.0f * t);
+}
+
+// A curtain's inner edge at a line, in pixels out from 4:3's side, and how wide the pleats are there together.
+static void back_shape(f32 y, f32* edge, f32* width) {
+    f32 t = y / (SCREEN_H / 2);
+
+    // Furthest over the picture at the top and bottom, out to 1.5 pixels over it at the middle line.
+    t = (t < 1.0f) ? t : (2.0f - t);
+    *edge = eased(-6.5f, -1.5f, t);
+    *width = FAR;
+}
+
+static void front_shape(f32 y, f32* edge, f32* width) {
+    f32 t;
+
+    if (y < TIE) {
+        t = y / TIE;
+        t = t * (0.7f + 0.3f * t); // the cloth falls out slowly at first
+        *edge = eased(-8.0f, 26.0f, t);
+        *width = eased(64.0f, 26.0f, t);
+    } else {
+        t = (y - TIE) / (SCREEN_H - TIE);
+        *edge = eased(26.0f, 12.0f, t);
+        *width = eased(26.0f, 44.0f, t);
+    }
+}
+
+// How light a curtain is at its column, out of 255: dark at its inner edge, so that it stands off what is behind it, and
+// the back one dark under the front one.
+static const u8 back_light[] = { 77, 128, 155, 158 };
+static const u8 front_light[] = { 140, 242, 236, 230, 153 };
+
+static void sew_curtain(s32 side, Vtx (*columns)[ROWS], s32 pleats, void (*shape)(f32, f32*, f32*), const u8* light,
+                        s32 lights) {
+    s32 column;
+    s32 row;
+
+    for (row = 0; row < ROWS; row++) {
+        s32 y = (row < ROWS - 1) ? (row * 16) : SCREEN_H;
+        f32 edge;
+        f32 width;
+        f32 tied = ((f32)y - TIE) / 24.0f;
+
+        shape((f32)y, &edge, &width);
+        // The front curtain is darker where it is tied.
+        tied = (tied < 0.0f) ? (1.0f + tied) : (1.0f - tied);
+        tied = ((pleats == FRONT_PLEATS) && (tied > 0.0f)) ? (1.0f - 0.2f * tied) : 1.0f;
+        for (column = 0; column <= pleats; column++) {
+            Vtx* v = &columns[column][row];
+            f32 out = edge + width * (f32)column / (f32)pleats;
+            s32 lit = (s32)((f32)light[(column < lights) ? column : (lights - 1)] * tied);
+
+            v->v.ob[0] = (s16)((side == 0) ? (-out * UNIT) : ((SCREEN_W + out) * UNIT));
+            v->v.ob[1] = y * UNIT;
+            v->v.ob[2] = 0;
+            v->v.flag = 0;
+            // Under gSPTexture's 0xFFFF RT64 reads a texel as a coordinate over 64. A texel and a half in from the
+            // texture's sides, past its outline, which is black.
+            v->v.tc[0] = (column & 1) ? (CLOTH * 64 - 96) : 96;
+            v->v.tc[1] = (y > HEM_TOP) ? (CLOTH * 64) : 0;
+            v->v.cn[0] = v->v.cn[1] = v->v.cn[2] = lit;
+            v->v.cn[3] = 255;
+        }
+    }
+}
+
+static Gfx* draw_curtain(Gfx* gfx, Vtx (*columns)[ROWS], s32 pleats) {
+    s32 pleat;
+    s32 row;
+
+    for (pleat = 0; pleat < pleats; pleat++) {
+        gSPVertex(gfx++, columns[pleat], ROWS * 2, 0);
+        for (row = 0; row < ROWS - 1; row++) {
+            gSP2Triangles(gfx++, row, row + ROWS, row + ROWS + 1, 0, row, row + ROWS + 1, row + 1, 0);
+        }
+    }
+    return gfx;
+}
+
+static void sew(void) {
+    f32 m[4][4];
+    Gfx* gfx = draw;
+    s32 side;
+    s32 i;
+    s32 j;
+
+    for (side = 0; side < SIDES; side++) {
+        sew_curtain(side, mesh[side], BACK_PLEATS, back_shape, back_light, sizeof(back_light));
+        sew_curtain(side, mesh[side] + BACK_PLEATS + 1, FRONT_PLEATS, front_shape, front_light, sizeof(front_light));
+    }
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 4; j++) {
+            m[i][j] = (i == j) ? ((i < 2) ? (1.0f / UNIT) : 1.0f) : 0.0f;
+        }
+    }
+    guMtxF2L(m, &units);
+    // At this scale every entry is a whole number, so the projection is exact (the engine's board_back.c says why).
+    guOrtho(&projection, 0, SCREEN_W, SCREEN_H, 0, -1, 1, 480.0f);
+
+    gEXEnable(gfx++);
+    gDPPipeSync(gfx++);
+    gEXPushScissor(gfx++);
+    gEXSetScissor(gfx++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, 0, 0, SCREEN_H);
+    gEXPushViewport(gfx++);
+    gSPViewport(gfx++, &viewport);
+    gEXPushProjectionMatrix(gfx++);
+    // A projection of no ID with its aspect the window's, as the engine's board_back.c draws a board's map.
+    gEXMatrixGroup(gfx++, G_EX_ID_IGNORE, G_EX_INTERPOLATE_SIMPLE, G_EX_NOPUSH, G_MTX_PROJECTION, G_EX_COMPONENT_SKIP,
+                   G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP,
+                   G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_ORDER_LINEAR, G_EX_EDIT_NONE, G_EX_ASPECT_ADJUST,
+                   G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
+    gSPMatrix(gfx++, &projection, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+    gEXMatrixGroupNoInterpolate(gfx++, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
+    gSPMatrix(gfx++, &units, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_PUSH);
+    gEXPushGeometryMode(gfx++);
+    gSPClearGeometryMode(gfx++, G_ZBUFFER | G_CULL_BOTH | G_LIGHTING | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR);
+    gSPSetGeometryMode(gfx++, G_SHADE | G_SHADING_SMOOTH);
+    gEXPushOtherMode(gfx++);
+    gEXPushCombineMode(gfx++);
+    gDPSetCycleType(gfx++, G_CYC_1CYCLE);
+    gDPSetTexturePersp(gfx++, G_TP_PERSP);
+    gDPSetTextureDetail(gfx++, G_TD_CLAMP);
+    gDPSetTextureLOD(gfx++, G_TL_TILE);
+    gDPSetTextureLUT(gfx++, G_TT_NONE);
+    gDPSetTextureFilter(gfx++, G_TF_BILERP);
+    gDPSetTextureConvert(gfx++, G_TC_FILT);
+    gDPSetCombineKey(gfx++, G_CK_NONE);
+    gDPSetAlphaCompare(gfx++, G_AC_NONE);
+    gDPSetRenderMode(gfx++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
+    gDPSetCombineMode(gfx++, G_CC_MODULATERGB, G_CC_MODULATERGB);
+    gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    gDPLoadTextureBlock(gfx++, cloth, G_IM_FMT_RGBA, G_IM_SIZ_16b, CLOTH, CLOTH, 0, G_TX_NOMIRROR | G_TX_CLAMP,
+                        G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    for (side = 0; side < SIDES; side++) {
+        gfx = draw_curtain(gfx, mesh[side], BACK_PLEATS);
+        gfx = draw_curtain(gfx, mesh[side] + BACK_PLEATS + 1, FRONT_PLEATS);
+    }
+    gDPPipeSync(gfx++);
+    gEXPopCombineMode(gfx++);
+    gEXPopOtherMode(gfx++);
+    gEXPopGeometryMode(gfx++);
+    gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
+    gEXPopMatrixGroup(gfx++, G_MTX_MODELVIEW);
+    // RT64's own group for a projection in place of the curtains' (the engine's board_back_end says why not a pop).
+    gEXMatrixGroup(gfx++, G_EX_ID_AUTO, G_EX_INTERPOLATE_DECOMPOSE, G_EX_NOPUSH, G_MTX_PROJECTION, G_EX_COMPONENT_AUTO,
+                   G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO,
+                   G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO, G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO,
+                   G_EX_COMPONENT_SKIP, G_EX_COMPONENT_AUTO);
+    gEXPopProjectionMatrix(gfx++);
+    gEXPopViewport(gfx++);
+    gSPEndDisplayList(gfx++);
+
+    gfx = restore;
+    gEXEnable(gfx++);
+    gEXPopScissor(gfx++);
+    gSPEndDisplayList(gfx++);
+    sewn = TRUE;
+}
+
+// widescreen.c's: a scene starts, with the curtains at its sides or without.
+void game_guy_curtains_hang(s32 curtains) {
+    hung = curtains && recomp_bg_zoom_2d();
+    if (curtains) {
+        if (!sewn) {
+            sew();
+        }
+        read_cloth();
+    }
+}
+
+// us.toml's hook at the start of func_80054658_main, with the address of the display list's pointer it draws through.
+void game_guy_curtains_draw(Gfx** gfx) {
+    if (!hung || (mp_aspect_ratio() <= NARROWEST)) {
+        return;
+    }
+    gSPDisplayList((*gfx)++, draw);
+    // Under a sideways wipe, its triangle again after a viewport set, before the scissor goes back (the engine's
+    // camera_view_span).
+    camera_view_span(gfx);
+    gSPDisplayList((*gfx)++, restore);
+}

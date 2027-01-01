@@ -1323,6 +1323,14 @@ func = "func_800222B0_main"
 before_vram = 0x8002239C
 text = "{ void display_lists_grow(uint8_t*, recomp_context*); ctx->r4 = (gpr)(int32_t)0x800D1F38; ctx->r5 = MEM_BU(0, (gpr)(int32_t)0x800D1FF0); ctx->r6 = (gpr)(int32_t)0x800D5306; display_lists_grow(rdram, ctx); }"
 
+# The red curtains at a wide window's sides in three of Game Guy's minigames (patches/game_guy_curtains.c).
+# func_80054658_main draws the sprites in front of the 3D, after it, and draws nothing in a frame that has none: from its
+# start, the address of the display list's pointer in a0, the curtains are over the stage and under those sprites.
+[[patches.hook]]
+func = "func_80054658_main"
+before_vram = 0x80054658
+text = "{ void game_guy_curtains_draw(uint8_t*, recomp_context*); gpr a0 = ctx->r4, a1 = ctx->r5, a2 = ctx->r6; game_guy_curtains_draw(rdram, ctx); ctx->r4 = a0; ctx->r5 = a1; ctx->r6 = a2; }"
+
 # A 4:3 picture's sides black (lib/mario-party-engine/src/wipe.cpp, mp_wipe_picture_sides): func_8001B0B4_main ends
 # the frame's last display list after its wipe and its text, the list's next command in v0, with its gDPFullSync.
 [[patches.hook]]
