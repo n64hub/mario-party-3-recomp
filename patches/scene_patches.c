@@ -316,10 +316,16 @@ static const PatchedScene patched_scenes[] = {
 
 // The engine's eight lists (PATCH_LISTS) the copies are drawn from, one for each picture in turn, with three commands a
 // copy and one more for each of the picture's rectangles: a piece that doesn't fit isn't drawn, so there are as many as
-// the scene with the most takes at 32:9, and some over.
+// the scene with the most takes at 32:9, and some over. One set does for every scene, eatsa_pizza.c's too: only one plays
+// at a time, and a second set is more than the patches' memory holds.
 #define PATCH_COMMANDS 40960
 
 static Gfx patch_lists[8][PATCH_COMMANDS];
+
+// Has the engine draw a table of count ScenePatches, until the next scene's recomp_hud_scene_zoom.
+void scene_patches_table(const void* patches, s32 count) {
+    recomp_hud_scene_patches(patches, count, &patch_lists[0][0], PATCH_COMMANDS);
+}
 
 // widescreen_overlay, after recomp_hud_scene_zoom, for a scene held whole at 4:3 (held_scenes).
 void scene_patches_overlay(s32 overlay) {
@@ -327,8 +333,7 @@ void scene_patches_overlay(s32 overlay) {
 
     for (i = 0; i < sizeof(patched_scenes) / sizeof(patched_scenes[0]); i++) {
         if (patched_scenes[i].overlay == overlay) {
-            recomp_hud_scene_patches(patched_scenes[i].patches, patched_scenes[i].count, &patch_lists[0][0],
-                                     PATCH_COMMANDS);
+            scene_patches_table(patched_scenes[i].patches, patched_scenes[i].count);
         }
     }
 }
