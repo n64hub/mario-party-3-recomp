@@ -197,7 +197,7 @@ static const PatchedScene patched_scenes[] = {
 
 static Gfx patch_lists[8][PATCH_COMMANDS];
 
-// Whether the lists' memory holds what a scene without a table of its own painted in it (storm_chasers_sides.c), and no
+// Whether the lists' memory holds what a scene without a table of its own painted in it (painted_sides.c), and no
 // scene with one has had lists in it since.
 s32 scene_patches_memory_lent = FALSE;
 
