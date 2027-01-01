@@ -308,6 +308,8 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
     s32 height = cover->bottom - cover->top;
     s32 width = cover->piece_w + cover->lap_w;
     s32 pieces = 0;
+    // A piece drawn larger is looked at in half as many pixels across: its neighbours are nearly the same.
+    s32 apart = (cover->wider != 0.0f) ? 2 : 1;
     s32 to_x;
     s32 to_y;
     s32 x;
@@ -351,7 +353,12 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
                 Colour gain;
                 Piece piece;
                 f32 sum = 0.0f;
-                s32 count = 0;
+                f32 over = 0.0f;
+                f32 worse = 1.0f;
+                s32 rows_in = (start + tall < height) ? tall : (height - start);
+                s32 columns_in = (to_x + width < SIDE_W) ? width : (SIDE_W - to_x);
+                s32 count = ((rows_in + 1) / 2) * ((cover->lap_w + apart - 1) / apart);
+                s32 over_count = ((columns_in + 1) / 2) * ((lap + apart - 1) / apart);
 
                 if ((area->w < from_w) || (area->h < from_h)) {
                     continue;
@@ -367,30 +374,9 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
                 }
                 found++;
 
-                gain = picture_average(p, side, piece.x, piece.y, from_w, from_h, 2);
+                gain = picture_average(p, side, piece.x, piece.y, from_w, from_h, apart * 2);
                 for (i = 0; i < 3; i++) {
                     gain.c[i] = clamped(light.c[i] / ((gain.c[i] < 1.0f) ? 1.0f : gain.c[i]), 0.75f, 1.33f);
-                }
-                for (y = 0; (y < tall) && (start + y < height); y += 2) {
-                    for (x = 0; x < cover->lap_w; x++) {
-                        sum += difference(rows[start + y][to_x + x + 1],
-                                          piece_pixel(p, side, cover, &piece, &gain, x, y));
-                        count++;
-                    }
-                }
-                sum /= count;
-                if (lap != 0) {
-                    f32 over = 0.0f;
-
-                    count = 0;
-                    for (x = 0; (x < width) && (to_x + x < SIDE_W); x += 2) {
-                        for (y = 0; y < lap; y++) {
-                            over += difference(rows[start + y][to_x + x + 1],
-                                               piece_pixel(p, side, cover, &piece, &gain, x, y));
-                            count++;
-                        }
-                    }
-                    sum += over / count;
                 }
                 for (i = 0; i < pieces; i++) {
                     s32 dx = laid[i].x - piece.x;
@@ -398,9 +384,29 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
 
                     if ((dx < SAME_X) && (dx > -SAME_X) && (dy < SAME_Y) && (dy > -SAME_Y) &&
                         (to_x - laid[i].to_x < SAME_REACH)) {
-                        sum *= SAME_WORSE;
+                        worse *= SAME_WORSE;
                     }
                 }
+                // A piece is left as soon as it is worse than the best one: most are after a few rows, and all of them
+                // to their end held the game up as the scene began.
+                for (y = 0; (y < rows_in) && ((least < 0.0f) || (sum / count * worse < least)); y += 2) {
+                    for (x = 0; x < cover->lap_w; x += apart) {
+                        sum += difference(rows[start + y][to_x + x + 1],
+                                          piece_pixel(p, side, cover, &piece, &gain, x, y));
+                    }
+                }
+                sum /= count;
+                if (lap != 0) {
+                    for (x = 0; (x < columns_in) && ((least < 0.0f) || ((sum + over / over_count) * worse < least));
+                         x += 2) {
+                        for (y = 0; y < lap; y += apart) {
+                            over += difference(rows[start + y][to_x + x + 1],
+                                               piece_pixel(p, side, cover, &piece, &gain, x, y));
+                        }
+                    }
+                    sum += over / over_count;
+                }
+                sum *= worse;
                 if ((least < 0.0f) || (sum < least)) {
                     least = sum;
                     best = piece;

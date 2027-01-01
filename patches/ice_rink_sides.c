@@ -32,11 +32,13 @@ static const Area snow_areas[] = {
 #define SHADOW_Y 92
 #define SHADOW_ABOVE 0.7f
 #define SHADOW_BELOW 0.95f
-// How far out the snow's light goes over from the picture's at its edge to SNOW, which most of the picture's has.
+// How far out the snow's light goes over from the picture's at its edge to snow_average.
 #define LIGHT_REACH 60
 
+// The average of the picture's snow, taken once.
+static Colour snow_average;
+
 static Colour snow_light(const Picture* p, s32 side, s32 out, s32 y) {
-    Colour snow = picture_average(p, 0, SCREEN_W - 34, 110, 34, 120, 4);
     Colour light;
     f32 at = clamped((f32)out / LIGHT_REACH, 0.0f, 1.0f);
     s32 from = y;
@@ -48,17 +50,17 @@ static Colour snow_light(const Picture* p, s32 side, s32 out, s32 y) {
     from = (from < 8) ? 8 : ((from > SCREEN_H - 9) ? (SCREEN_H - 9) : from);
     light = picture_average(p, side, SCREEN_W - 10, from - 8, 10, 17, 1);
     for (i = 0; i < 3; i++) {
-        light.c[i] += (snow.c[i] - light.c[i]) * at;
+        light.c[i] += (snow_average.c[i] - light.c[i]) * at;
     }
     return light;
 }
 
 static const Cover snow = { snow_areas, sizeof(snow_areas) / sizeof(snow_areas[0]), 0, SCREEN_H, 28, 20, 16, 14, 140, 0,
-                            SCREEN_H, FALSE, 2.3f, 1.5f, 96, 9.0f, snow_light };
+                            SCREEN_H, FALSE, 2.3f, 1.5f, 40, 9.0f, snow_light };
 
 // Where each side's random numbers start, picked as the ones whose sides show the fewest repeats.
-#define SEED_LEFT 1
-#define SEED_RIGHT 14
+#define SEED_LEFT 12
+#define SEED_RIGHT 13
 
 // A part of the picture with a pine, the pine itself `body` pixels wide in it, its shadow to the right of it. White
 // from line `caps` of the part down is the snow on the pine; above it, the bright snow behind its tip.
@@ -163,6 +165,7 @@ void ice_rink_sprite(Gfx** gfx, u8* sprite) {
     picture.edges_again = TRUE;
     drawing = TRUE;
     if (painted_sides_begin(&painting, &picture, 0)) {
+        snow_average = picture_average(&picture, 0, SCREEN_W - 34, 110, 34, 120, 4);
         for (side = 0; side < 2; side++) {
             painted_sides_seed(side ? SEED_RIGHT : SEED_LEFT);
             painted_sides_lay(&picture, side, &snow, painting.sides[side]);
