@@ -139,9 +139,13 @@ extern "C" void mp3_scene_sides_start(uint8_t* rdram, gpr gfx, gpr sprite) {
                 int32_t x = (side == 0) ? -(k + 1) * SIDE_COLUMNS : SCREEN_W + k * SIDE_COLUMNS;
                 piece(out, x, SIDE_COLUMNS, top, bottom, 1, zoom);
             }
+            // One column more under the picture, whose edge column may cover its outermost pixel in part.
+            int32_t under = (side == 0) ? 0 : SCREEN_W - 1;
+            piece(out, under, 1, top, bottom, (side == 0) ? 1 : SIDE_COLUMNS, zoom);
             if (top < SKY_ROWS) {
-                piece(out, (side == 0) ? -CLOUD_COLUMNS : SCREEN_W, CLOUD_COLUMNS, top, std::min(bottom, SKY_ROWS),
-                      SIDES_CLOUD, zoom);
+                int32_t sky = std::min(bottom, SKY_ROWS);
+                piece(out, (side == 0) ? -CLOUD_COLUMNS : SCREEN_W, CLOUD_COLUMNS, top, sky, SIDES_CLOUD, zoom);
+                piece(out, under, 1, top, sky, (side == 0) ? SIDES_CLOUD + CLOUD_COLUMNS - 1 : SIDES_CLOUD, zoom);
             }
             command(out, 0xE7000000, 0);
         }

@@ -487,9 +487,9 @@ typedef struct {
 // - 0x13, Log Jam, 1.78: the sky's top and the grass's front. The hills and the grass are pictures the screen's width
 //   drawn in triangles, which the engine zooms by their own place and scales (us.toml's sprite hook,
 //   mp_hud_sprite_zoom_fields): left at 4:3's size, black corners showed under the zoomed sky.
-// - 0x14, Slot Synch, 1.6: a strip of the sky and of the stage's front. At 1.78 the house's roof and the players' feet
-//   were at the window's edges (mario-party-trinity-recomp#1038); past 1.6 its stage goes on to the window's sides
-//   (sided_scenes) instead of black. The stage's wall is drawn in triangles, zoomed as Log Jam's hills are.
+// - 0x14, Slot Synch, 1.5 about line 63 (zoom_centres): the sky over the house's roof, whose peak is at line 12, and the
+//   stage's front under the players' feet. At 1.78 both were at the window's edges (mario-party-trinity-recomp#1038);
+//   past 1.5 its stage goes on to the window's sides (sided_scenes) instead of black. The stage's wall is drawn in triangles, zoomed as Log Jam's hills are.
 // - 0x16, Toadstool Titan: its room, a picture of the screen's size func_8010AD8C_toadstool_titan draws in rectangles of
 //   its own, and past 4:3 the crowd of Marios coming into it, which the zoom keeps out of view as 4:3 does. At 1.78 the
 //   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
@@ -556,7 +556,7 @@ typedef struct {
 // (us.toml's hook on func_8010A908_bowser_toss).
 static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
-    { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.6f }, { 0x16, 1.78f },
+    { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.5f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
     { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },
@@ -589,8 +589,8 @@ typedef struct {
 } SceneCentre;
 
 static const SceneCentre zoom_centres[] = {
-    { 0x11, 160 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 }, { 0x6D, 60 },
-    { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
+    { 0x11, 160 }, { 0x14, 63 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 },
+    { 0x6D, 60 }, { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
 };
 
 // The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
