@@ -69,8 +69,14 @@
 // - 0x11, Puddle Paddle: the sand round the pool (0x320000's attribute 0), one level sheet from the pool's rim out to
 //   four corners, x 2095 either way at the back and 1175 at the front, where a 1.55 picture ended at the front two.
 //   Its four corners, the only ones further than 1600 from the pool's middle (the rim's furthest is 1315), go out to
-//   three times their x and one and a half times their z, y kept, so the sand still meets the rim; its grains go on at
-//   their own size. In z because its far edge was in view: the screen's top 4 lines were black over it, at 4:3 too.
+//   two and a half times their x and one and a half times their z, y kept, so the sand still meets the rim. In z because
+//   its far edge was in view: the screen's top 4 lines were black over it, at 4:3 too. The game lays its grains by two
+//   maps, one in front of the pool's middle and one behind it, sheared into each other across the long faces at the
+//   sides: 4:3 had the edges where they don't meet outside its picture or close to its sides, but drawn out with their
+//   corners they were straight breaks in the sand's pattern across both sides of a wide window
+//   (mario-party-trinity-recomp#1107). All of it is laid by the front's map instead (sand_map), which goes on over every
+//   edge and leaves the sand nearest the camera as it is. A face's coordinates are kept within 16 repeats of 0, the most
+//   the vertices hold, which is why x goes out no further.
 // - 0x52, the Mushroom Genie's flight: the tunnel of light round it (0x1301F6), two octagonal tubes one inside the
 //   other (attributes 1 and 2) along z, drawn 4 times their size by a camera of its own at z 5000 with a 100 degree
 //   view. Both end at z 1000 (4000 as drawn), where the inner one is just wider than a 4:3 picture, so a wider window
@@ -105,7 +111,8 @@ enum {
     PICK_Z,     // the corners whose z (in the model's units, after its scale) is `value`
     PICK_X_OUT, // the corners further than `value` from x 0, out from it straight along x by their own x times the
                 // gain, their texture by the face's own rate across x (PICK_X_SCALE for those corners alone)
-    PICK_FAR_X_OUT, // PICK_FAR's corners, moved as PICK_X_OUT's are, and along z by their own z times `axis`'s first
+    PICK_FAR_X_OUT, // PICK_FAR's corners, out along x by their own x times the gain and along z by their own z times
+                    // `axis`'s first; the texture of every corner of the attribute by `map`
 };
 
 // Which of the attribute's texture clamps become mirrors, or repeats.
@@ -122,7 +129,15 @@ typedef struct {
                 // and PICK_FAR_X_OUT's distance, PICK_X_OUT's distance in x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
     f32 axis[2]; // PICK_Z_FLARE's axis, its x and y; PICK_X_BETWEEN's other end in x; PICK_FAR_X_OUT's gain along z
+    const f32 (*map)[3]; // PICK_FAR_X_OUT's texture coordinates, s and t: how much each grows across x and across z (in
+                         // the model's units, after its scale), and what it is at x 0, z 0
 } Widening;
+
+// How Puddle Paddle's sand is laid in front of the pool's middle.
+static const f32 sand_map[2][3] = {
+    { 0.00293916f, -0.00143296f, 0.22593956f },
+    { -0.00058649f, -0.00404219f, 0.07338473f },
+};
 
 static const Widening widenings[] = {
     { 0x2D0003, -1, PICK_X_MAX, FALSE, 0.0f, 0.85f },
@@ -153,7 +168,7 @@ static const Widening widenings[] = {
     { 0x4C000D, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
     { 0x3B0000, 4, PICK_X, REPEAT_S, -625.0f, 1.0f },
     { 0x3B0000, 5, PICK_X, FALSE, -625.0f, 1.0f },
-    { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 2.0f, { 0.5f, 0.0f } },
+    { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 1.5f, { 0.5f, 0.0f }, sand_map },
     { 0x1301F6, 1, PICK_Z, FALSE, 1000.0f, 0.064f },
     { 0x1301F6, 2, PICK_Z, FALSE, 1000.0f, 0.064f },
 };
@@ -322,9 +337,68 @@ static void widen(u8* data, s32 file) {
             if ((wd->attr >= 0) && (attr != wd->attr)) {
                 continue;
             }
-            if ((wd->pick == PICK_X_SCALE) || (wd->pick == PICK_X_OUT) || (wd->pick == PICK_FAR_X_OUT)) {
-                // The face's texture coordinates' rates across x and across o, from its first three corners in its plane:
-                // x and whichever of y and z, o, it spans more of.
+            if (wd->pick == PICK_FAR_X_OUT) {
+                f32 uv[CORNERS][2];
+
+                for (k = 0; k < c; k++) {
+                    f32 dx = 0.0f;
+                    f32 dz = 0.0f;
+
+                    if ((pos[k][0] * pos[k][0] + pos[k][2] * pos[k][2]) > (wd->value * wd->value)) {
+                        dx = pos[k][0] * wd->gain;
+                        dz = pos[k][2] * wd->axis[0];
+                        i = (u16)rd16(corner[k]);
+                        for (a = 0; a < count; a++) {
+                            if ((moves[a].vertex == i) && (moves[a].widening == w)) {
+                                break;
+                            }
+                        }
+                        if ((a == count) && (count < MOVES) && (i < nv)) {
+                            moves[count].vertex = i;
+                            moves[count].widening = w;
+                            moves[count].d[0] = dx;
+                            moves[count].d[1] = 0.0f;
+                            moves[count].d[2] = dz;
+                            count++;
+                        }
+                    }
+                    for (j = 0; j < 2; j++) {
+                        uv[k][j] = wd->map[j][0] * (pos[k][0] + dx) + wd->map[j][1] * (pos[k][2] + dz) + wd->map[j][2];
+                    }
+                }
+                // The texture repeats, so a face's coordinates are its own by whole repeats: those nearest 0.
+                for (j = 0; j < 2; j++) {
+                    f32 least = uv[0][j];
+                    f32 most = uv[0][j];
+                    f32 middle;
+                    s32 whole;
+
+                    for (k = 1; k < c; k++) {
+                        if (uv[k][j] < least) {
+                            least = uv[k][j];
+                        }
+                        if (uv[k][j] > most) {
+                            most = uv[k][j];
+                        }
+                    }
+                    middle = (least + most) * 0.5f;
+                    whole = (s32)(middle < 0.0f ? middle - 0.5f : middle + 0.5f);
+                    for (k = 0; k < c; k++) {
+                        uv[k][j] -= (f32)whole;
+                    }
+                }
+                for (k = 0; (k < c) && (nuv < MOVES); k++) {
+                    uvs[nuv].corner = corner[k];
+                    for (j = 0; j < 2; j++) {
+                        uvs[nuv].d[j] = uv[k][j] - rdf(corner[k] + 4 + 4 * j);
+                    }
+                    nuv++;
+                }
+                continue;
+            }
+            if ((wd->pick == PICK_X_SCALE) || (wd->pick == PICK_X_OUT)) {
+                // The face's texture coordinates' rate across x, from its first three corners in its plane: x and
+                // whichever of y and z, o, it spans more of.
                 s32 o = ((hi[1] - lo[1]) > (hi[2] - lo[2])) ? 1 : 2;
                 f32 ax = pos[1][0] - pos[0][0];
                 f32 ao = pos[1][o] - pos[0][o];
@@ -332,31 +406,24 @@ static void widen(u8* data, s32 file) {
                 f32 bo = pos[2][o] - pos[0][o];
                 f32 det = ax * bo - bx * ao;
                 f32 rate[2] = { 0.0f, 0.0f };
-                f32 rate_o[2] = { 0.0f, 0.0f };
 
                 if ((det > 1e-3f) || (det < -1e-3f)) {
                     for (j = 0; j < 2; j++) {
                         f32 du = rdf(corner[1] + 4 + 4 * j) - rdf(corner[0] + 4 + 4 * j);
                         f32 dv = rdf(corner[2] + 4 + 4 * j) - rdf(corner[0] + 4 + 4 * j);
                         rate[j] = (du * bo - dv * ao) / det;
-                        rate_o[j] = (dv * ax - du * bx) / det;
                     }
                 }
                 for (k = 0; k < c; k++) {
                     f32 dx = pos[k][0] * wd->gain;
-                    f32 dz = ((wd->pick == PICK_FAR_X_OUT) && (o == 2)) ? pos[k][2] * wd->axis[0] : 0.0f;
 
                     if ((wd->pick == PICK_X_OUT) && (pos[k][0] <= wd->value) && (pos[k][0] >= -wd->value)) {
                         continue;
                     }
-                    if ((wd->pick == PICK_FAR_X_OUT) &&
-                        ((pos[k][0] * pos[k][0] + pos[k][2] * pos[k][2]) <= (wd->value * wd->value))) {
-                        continue;
-                    }
                     if (nuv < MOVES) {
                         uvs[nuv].corner = corner[k];
-                        uvs[nuv].d[0] = rate[0] * dx + rate_o[0] * dz;
-                        uvs[nuv].d[1] = rate[1] * dx + rate_o[1] * dz;
+                        uvs[nuv].d[0] = rate[0] * dx;
+                        uvs[nuv].d[1] = rate[1] * dx;
                         nuv++;
                     }
                     i = (u16)rd16(corner[k]);
@@ -370,7 +437,7 @@ static void widen(u8* data, s32 file) {
                         moves[count].widening = w;
                         moves[count].d[0] = dx;
                         moves[count].d[1] = 0.0f;
-                        moves[count].d[2] = dz;
+                        moves[count].d[2] = 0.0f;
                         count++;
                     }
                 }
