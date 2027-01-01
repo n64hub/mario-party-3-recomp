@@ -61,7 +61,7 @@
 //   it (attribute 4), one long quad each that ends 984 in front of the eye (the model's x -625, turned to run along z),
 //   which a 1.45 picture ended at, black past it. That end comes on toward the eye and past it by the wall's own length,
 //   so the walls reach a window's sides at any width, the clouds and the boards repeating at their own size. They are
-//   the room's own faces, drawn and lit with the rest of it, so they go dark with it as the lights go out. The floor's
+//   the room's own faces, in the model's own draw, so whatever light or dimming the room gets they get too. The floor's
 //   front edge lies under the picture's bottom, so it needs nothing.
 
 #include "patches.h"
