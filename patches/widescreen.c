@@ -589,8 +589,8 @@ static const SceneCentre zoom_centres[] = {
 // The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
 // window's sides at its own, the picture going on past its sides out to the window's: the engine's
 // recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1 times, and either recomp_hud_scene_pattern, the pattern at
-// its sides drawn again, with the pattern's width in pixels of the 4:3 screen, or, a width of 0 here, pieces of the
-// picture by a table of the scene's own. At 2D Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
+// its sides drawn again, with the pattern's width in pixels of the 4:3 screen, or, a width of 0 here, what a patch of
+// the scene's own draws there. At 2D Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
 // - 0x06, Hide and Sneak, 31: the stage's front, a row of blocks 31 pixels apart, and the wooden floor under it go on
 //   to the window's sides. The forest behind the stage, which the pattern carries too, is under its two narrow
 //   curtains and the drape over them, drawn out past a 32:9 window's sides as their model loads (backdrops.c), which
@@ -600,8 +600,9 @@ static const SceneCentre zoom_centres[] = {
 // - 0x05, Crazy Cogs, 0, none: its floor is drawn on to the window's sides by a patch of its own (crazy_cogs.c). Zoomed
 //   to fill 1.78 it lost the screw at its top, the top of the blue cog and the lowest screws (Mario Party Trinity
 //   #1029).
-// - 0x0B, Eatsa Pizza, a table (eatsa_pizza.c): the wooden table round the plate goes on, into shadow. Zoomed to 1.55
-//   it lost the plate's top and bottom, with black beside it in a wider window (n64hub/mario-party-trinity-recomp#1037).
+// - 0x0B, Eatsa Pizza, 0, none: the wooden table round the plate goes on into shadow, in pieces of the picture by a
+//   table of its own (eatsa_pizza.c, recomp_hud_scene_patches). Zoomed to 1.55 it lost the plate's top and bottom, with
+//   black beside it in a wider window (Mario Party Trinity #1037).
 typedef struct {
     u8 overlay;
     u8 pattern;
