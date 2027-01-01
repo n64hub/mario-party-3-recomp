@@ -36,7 +36,7 @@
 // window, where it would be a black line down the window's edge.
 // A darker cloth hangs behind the hem, where the fringe is cut out. They stand before a dim brick wall (#702): a soft
 // shadow falls from their inner edge on the picture, its end short of the pipes, and their cloth is muted and darker
-// towards a 16:9 window's sides, both as Eatsa Pizza's are.
+// towards a 16:9 window's sides, both as Eatsa Pizza's are. Their inner edge is the cloth's, without the outline.
 //
 // Eatsa Pizza's stand on a painting of a dim wooden table that cuts off two bottles, a fork and a pizza cutter at its
 // sides (Mario Party Trinity #1125). They hang TABLE_IN pixels further in than the other scenes', so that the four end
@@ -103,6 +103,8 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 #define STRAIGHT_EDGE 1.5f
 #define STRAIGHT_PLEAT 28.8f
 #define STRAIGHT_PLEATS 18
+// Where its texture's cloth starts, past its outline, in thirty-seconds of a texel.
+#define STRAIGHT_OUTLINE (3 * 32 + 16)
 // A column's vertices: the cloth at the top, at the hem's top and at the screen's bottom, and the one behind the hem.
 #define STRAIGHT_ROWS 5
 #define STRAIGHT_HEM_TOP 210
@@ -335,8 +337,9 @@ static void sew_straight(void) {
         for (column = 0; column <= STRAIGHT_PLEATS; column++) {
             Vtx* v = straight_mesh[side][column];
             f32 out = STRAIGHT_PLEAT * (f32)column - STRAIGHT_EDGE;
-            // The outline at a panel's sides, half a texel in, and the dark fold between its two pleats.
-            s32 s = (column & 1) ? (CLOTH * 32 - 16) : 16;
+            // The outline at a panel's sides, half a texel in, and the dark fold between its two pleats. The inner edge
+            // starts past the outline, which would be a hard black line between the cloth and its shadow.
+            s32 s = (column == 0) ? STRAIGHT_OUTLINE : ((column & 1) ? (CLOTH * 32 - 16) : 16);
             s32 light = (column == 0) ? 150 : 255;
 
             set_vertex(&v[0], side, out, 0, s, 0, light, 255);
