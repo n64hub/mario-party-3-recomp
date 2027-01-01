@@ -23,10 +23,12 @@ typedef struct {
 
 void recomp_hud_scene_patches(const ScenePatch* patches, s32 count, Gfx* lists, s32 commands);
 
-// Stacked Deck (0x2A): the diamonds of its wall, one row of them every 22 pixels across and one lower at each, and the
-// checkered floor under them in perspective, so each of its rows repeats at a width of its own, quarter pixels and all:
-// the dark squares' run of a row, then the light ones' over its ends. The blocks between the wall and the floor are
-// each picked from the clean floor nearest in color to where they go on. None is of a ? block or its stack.
+// Stacked Deck (0x2A): the petals of its wall, which repeat every 22 pixels across, one row lower at each. The wall's
+// own outermost columns are painted darker, so it goes on by the 22 evenly lit ones in from them (26 to 47 on the left,
+// 264 to 285 on the right), drawn over the dark ones too: repeated, those left a line at every copy. The checkered
+// floor under it is in perspective, so each of its rows repeats at a width of its own, quarter pixels and all: the dark
+// squares' run of a row, then the light ones' over its ends, each picked from the clean floor nearest in color to where
+// it goes on. None is of a ? block or its stack.
 static const ScenePatch stacked_deck_patches[] = {
 #include "stacked_deck_patches.inc"
 };
@@ -37,9 +39,9 @@ static const ScenePatch stacked_deck_patches[] = {
 // cobbles, in perspective, row by row, each at the width its own stones repeat at.
 static const ScenePatch three_door_monty_patches[] = {
     { 51, 0, 0, 42, 22, -42, 0, -42 }, { 51, 292, 0, 28, 22, 320, 0, 28 }, { 51, 0, 22, 40, 10, -40, 22, -40 },
-    { 51, 279, 22, 41, 10, 320, 22, 41 }, { 51, 0, 32, 22, 19, 320, 32, 45 }, { 51, 297, 32, 23, 19, 342, 32, 45 },
-    { 51, 297, 32, 23, 19, -23, 32, -45 }, { 51, 0, 32, 22, 19, -45, 32, -45 }, { 191, 0, 49, 22, 42, 320, 49, 45 },
-    { 191, 297, 49, 23, 42, 342, 49, 45 }, { 191, 297, 49, 23, 42, -23, 49, -45 }, { 191, 0, 49, 22, 42, -45, 49, -45 },
+    { 51, 279, 22, 41, 10, 320, 22, 41 }, { 51, 0, 32, 23, 19, 320, 32, 45 }, { 51, 298, 32, 22, 19, 343, 32, 45 },
+    { 51, 298, 32, 22, 19, -22, 32, -45 }, { 51, 0, 32, 23, 19, -45, 32, -45 }, { 191, 0, 49, 23, 42, 320, 49, 45 },
+    { 191, 298, 49, 22, 42, 343, 49, 45 }, { 191, 298, 49, 22, 42, -22, 49, -45 }, { 191, 0, 49, 23, 42, -45, 49, -45 },
     { 191, 0, 91, 24, 14, -24, 91, -24 }, { 191, 296, 91, 24, 14, 320, 91, 24 }, { 191, 0, 105, 30, 14, -30, 105, -30 },
     { 191, 290, 105, 30, 14, 320, 105, 30 }, { 191, 0, 119, 126, 1, -126, 119, -126 },
     { 191, 194, 119, 126, 1, 320, 119, 126 }, { 191, 0, 120, 126.25, 1, -126.25, 120, -126.25 },
