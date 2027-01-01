@@ -60,6 +60,12 @@
 // - 0x2B, Three Door Monty: the moat's water under the doors (0x4C000D), one quad from x -1600 to 1600 that ends at
 //   4:3's sides. Both its ends go out to three times as far, its ripples repeating as they do across it, so the moat
 //   goes on with the castle's wall (scene_patches.c).
+// - 0x1A, Locked Out: the room's two side walls (0x3B0000), their wallpaper (its attribute 5) and the baseboard under
+//   it (attribute 4), one long quad each that ends 984 in front of the eye (the model's x -625, turned to run along z),
+//   which a 1.45 picture ended at, black past it. That end comes on toward the eye and past it by the wall's own length,
+//   so the walls reach a window's sides at any width, the clouds and the boards repeating at their own size. They are
+//   the room's own faces, in the model's own draw, so whatever light or dimming the room gets they get too. The floor's
+//   front edge lies under the picture's bottom, so it needs nothing.
 // - 0x11, Puddle Paddle: the sand round the pool (0x320000's attribute 0), one level sheet from the pool's rim out to
 //   four corners, x 2095 either way at the back and 1175 at the front, where a 1.55 picture ended at the front two.
 //   Its four corners, the only ones further than 1600 from the pool's middle (the rim's furthest is 1315), go out to
@@ -102,15 +108,16 @@ enum {
     PICK_FAR_X_OUT, // PICK_FAR's corners, moved as PICK_X_OUT's are, and along z by their own z times `axis`'s first
 };
 
-// Which of the attribute's texture clamps become mirrors.
+// Which of the attribute's texture clamps become mirrors, or repeats.
 #define MIRROR_T 1
 #define MIRROR_S 2
+#define REPEAT_S 4 // s's clamp becomes a repeat instead, for a picture whose two ends meet
 
 typedef struct {
     s32 file;   // the data file (directory << 16 | file)
     s16 attr;   // the faces' attribute (-1: every face)
     u8 pick;    // which corners (PICK_*)
-    u8 mirror;  // which of the attribute's clamps become mirrors (MIRROR_*)
+    u8 wrap;    // which of the attribute's clamps become mirrors (MIRROR_*) or repeats (REPEAT_S)
     f32 value;  // PICK_T's t, PICK_Y's y, PICK_Z's z, PICK_X's, PICK_X_BELOW's and PICK_X_ABOVE's x, PICK_FAR's
                 // and PICK_FAR_X_OUT's distance, PICK_X_OUT's distance in x
     f32 gain;   // how far past O, in face lengths from I (PICK_Z_FLARE: in O's distances from the axis)
@@ -144,6 +151,8 @@ static const Widening widenings[] = {
     { 0x240000, 0, PICK_X_OUT, FALSE, 1000.0f, 2.0f },
     { 0x550001, 11, PICK_Z, FALSE, 411.8f, 1.0f },
     { 0x4C000D, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
+    { 0x3B0000, 4, PICK_X, REPEAT_S, -625.0f, 1.0f },
+    { 0x3B0000, 5, PICK_X, FALSE, -625.0f, 1.0f },
     { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 2.0f, { 0.5f, 0.0f } },
     { 0x1301F6, 1, PICK_Z, FALSE, 1000.0f, 0.064f },
     { 0x1301F6, 2, PICK_Z, FALSE, 1000.0f, 0.064f },
@@ -454,17 +463,20 @@ static void widen(u8* data, s32 file) {
                 }
             }
         }
-        if (wd->mirror && (wd->attr >= 0)) {
+        if (wd->wrap && (wd->attr >= 0)) {
             // The attributes: a count, then each a size and its bytes; the fourth byte after its size is s's wrap
             // and the fifth t's, 0x2E clamp, 0x2D repeat, 0x2C mirror.
             atr = hmf_chunk(data, "ATR1", &asize);
             if (atr != NULL) {
                 u8* r = atr + 0xA;
                 for (a = 0; a < rd16(atr + 8); a++) {
-                    if ((a == wd->attr) && (wd->mirror & MIRROR_S) && (r[5] == 0x2E)) {
+                    if ((a == wd->attr) && (wd->wrap & MIRROR_S) && (r[5] == 0x2E)) {
                         r[5] = 0x2C;
                     }
-                    if ((a == wd->attr) && (wd->mirror & MIRROR_T) && (r[6] == 0x2E)) {
+                    if ((a == wd->attr) && (wd->wrap & REPEAT_S) && (r[5] == 0x2E)) {
+                        r[5] = 0x2D;
+                    }
+                    if ((a == wd->attr) && (wd->wrap & MIRROR_T) && (r[6] == 0x2E)) {
                         r[6] = 0x2C;
                     }
                     r += 2 + rd16(r);
