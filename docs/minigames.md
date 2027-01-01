@@ -5,11 +5,12 @@ issues.
 
 - **Widescreen**, with Aspect Ratio Expand, as played in a 32:9 window from a plan `tools/wide_plan.mjs` prints. Work
   that changes what a minigame draws at the sides plays it that way again and corrects its row in the same commit.
-  `tools/ci/check_repo.py` holds each cell to one of these, and *narrower*, *zoomed to* and *4:3* to
-  `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes` and `overlays_4x3`, whose comments give each one's reason
-  in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
+  `tools/ci/check_repo.py` holds each cell to one of these, and *narrower*, *zoomed to*, *curtains* and *4:3*
+  to `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes`, `curtain_scenes` and `overlays_4x3`, whose comments give
+  each one's reason in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern carried on past it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or more of its art drawn
+    on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
@@ -17,6 +18,8 @@ issues.
     about the screen's middle until both reach the window's sides, the top and bottom cut, up to an aspect of N:1 with
     black past it (or what the row says), a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
     on still show. At 2D Backgrounds' Original it is drawn at 4:3.
+  - *curtains: why*: drawn at 4:3 whole, nothing cut, between two red stage curtains that fill the window's sides at any
+    width (`patches/game_guy_curtains.c`). At 2D Backgrounds' Original the sides are black.
   - *4:3: why*: not widened yet: still drawn at 4:3 with black at the sides. The goal is a picture to the window's
     sides in every scene, so a row here is work still to do, not a choice; the reason given is what widening it has to
     solve (what a stretch would distort, or where the stage ends), and the row says what was tried.
@@ -84,7 +87,7 @@ issues.
 | Motor Rooter (0x36) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Motor+Rooter%22) |
 | Silly Screws (0x37) | narrower: 1.78 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Silly+Screws%22) |
 | Crowd Cover (0x38) | zoomed to 1.62: the desk over and under the paper | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crowd+Cover%22) |
-| Tick Tock Hop (0x39) | zoomed to 1.78: the clock's wooden case over and under its face | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tick+Tock+Hop%22) |
+| Tick Tock Hop (0x39) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tick+Tock+Hop%22) |
 | Fowl Play (0x3A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Fowl+Play%22) |
 | Winner's Wheel (0x3B) | zoomed to 1.78: the brick wall's top and the checkered floor's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Winner%27s+Wheel%22) |
 | Hey, Batter, Batter! (0x3C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hey%2C+Batter%2C+Batter%21%22) |
@@ -93,10 +96,10 @@ issues.
 | Swinging with Sharks (0x3F) | narrower: 1.65 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swinging+with+Sharks%22) |
 | Swing 'n' Swipe (0x40) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Swing+%27n%27+Swipe%22) |
 | Stardust Battle (0x41) | narrower: 3.25 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stardust+Battle%22) |
-| Game Guy's Roulette (0x42) | zoomed to 1.78: the curtain's top and the roulette table's front | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Roulette%22) |
-| Game Guy's Lucky 7 (0x43) | zoomed to 1.78: the curtain's top and the checkered floor's front | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Lucky+7%22) |
+| Game Guy's Roulette (0x42) | curtains: a room made for 4:3, drawn whole | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Roulette%22) |
+| Game Guy's Lucky 7 (0x43) | curtains: a room made for 4:3, drawn whole | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Lucky+7%22) |
 | Game Guy's Magic Boxes (0x44) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Magic+Boxes%22) |
-| Game Guy's Sweet Surprise (0x45) | zoomed to 1.78: the curtain's top and the stage's front edge | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Sweet+Surprise%22) |
+| Game Guy's Sweet Surprise (0x45) | curtains: a room made for 4:3, drawn whole | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Game+Guy%27s+Sweet+Surprise%22) |
 | Dizzy Dinghies (0x46) | narrower: 2.4 | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Dizzy+Dinghies%22) |
 
 Not minigames: Story Mode's scenes at the castle (0x6B to 0x6F: a duel's start, its stamp, a loss) are zoomed to 2.2 about a line above the screen's middle, filling a 16:9 window with the Millennium Star at its highest and the players' feet in view, and the opening (0x7A) to 2.0 about a line above the screen's middle, the sky over the castle and the lawn's front cut, the Millennium Star's top point in view, so it fills a window as wide as the title it cuts to. The Stamp Card in them is held at 4:3, its stamps on their slots. The title, the same overlay's other entry, is held at 4:3 whatever 2D Backgrounds says, as a zoom cut the characters at its top and the copyright line at its bottom, and its picture's first and last columns are carried out to the window's sides. The star stage's board and duel results (0x4F, 0x62) are zoomed to 1.78 for the curtain and the cannon, the star over the cannon's top point cut at its highest, the curtain and the spotlight, 2D, drawn on to the cap's sides, and fill the window unzoomed for the cloud ceremony after them, whose 3D a zoom cut (`us.toml`'s hook at its start); the boot logos (0x58), each a 2D picture drawn in the screen's middle over black, are held at 4:3, the black past it going on from the black around them.

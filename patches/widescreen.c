@@ -39,6 +39,8 @@ void recomp_hud_picture_sides(s32 sides);
 void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
 void mp3_scene_sides(u16* textures, s32 widest, s32 line);
+// game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not.
+void game_guy_curtains_hang(s32 curtains);
 
 // What a 4:3 scene has at the window's sides (the engine's recomp_hud_picture_sides): black, or a picture as wide as
 // the screen with its edges carried out to the window's.
@@ -525,7 +527,8 @@ typedef struct {
 //   mp_hud_sprite_zoom_fields): left at 4:3's size, black corners showed under the zoomed sky.
 // - 0x14, Slot Synch, 1.5 about line 63 (zoom_centres): the sky over the house's roof, whose peak is at line 12, and the
 //   stage's front under the players' feet. At 1.78 both were at the window's edges (mario-party-trinity-recomp#1038);
-//   past 1.5 its stage goes on to the window's sides (sided_scenes) instead of black. The stage's wall is drawn in triangles, zoomed as Log Jam's hills are.
+//   past 1.5 its stage goes on to the window's sides (sided_scenes) instead of black. The stage's wall is drawn in
+//   triangles, zoomed as Log Jam's hills are.
 // - 0x16, Toadstool Titan: its room, a picture of the screen's size func_8010AD8C_toadstool_titan draws in rectangles of
 //   its own, and past 4:3 the crowd of Marios coming into it, which the zoom keeps out of view as 4:3 does. At 1.78 the
 //   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
@@ -556,14 +559,10 @@ typedef struct {
 //   the window's top.
 // - 0x38, Crowd Cover, 1.62 about line 164 (zoom_centres): the desk over the paper and under it; the players and the
 //   Toads' cards at the paper's bottom stay whole.
-// - 0x39, Tick Tock Hop, 1.78: the clock's wooden case over and under its face.
 // - 0x3B, Winner's Wheel, 1.78: the brick wall's top and the checkered floor's front, the player's button cut at its
 //   base. The star behind the wheel, a picture the game draws through a viewport of its own that grows as it zooms
 //   out (mp_hud_view_picture_start), is zoomed with the scene: left as RT64 draws it, a 32:9 window stretched it into a
 //   ring three times as wide as it is high.
-// - 0x42, Game Guy's Roulette, 1.78: the curtain's top and the roulette table's front.
-// - 0x43, Game Guy's Lucky 7, 1.78: the curtain's top and the checkered floor's front.
-// - 0x45, Game Guy's Sweet Surprise, 1.78: the curtain's top and the stage's front edge with its lights.
 // - 0x4F, a board's results on the star stage, 1.78, while its curtain and cannon play: the star over the cannon's
 //   top point at its highest. The curtain and the spotlight, 2D, are drawn on to the cap's sides, not zoomed, and the
 //   scene's centre stays the screen's, which keeps the cannon on the spotlight's floor. Held at 4:3, a player waiting
@@ -594,9 +593,8 @@ static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.5f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
-    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x42, 1.78f }, { 0x43, 1.78f },
-    { 0x45, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f }, { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },
-    { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
+    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
+    { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
 };
 
 // The scenes of zoomed_scenes zoomed about a line of the 4:3 screen other than its middle (0 to 239), where what must
@@ -632,7 +630,8 @@ static const SceneCentre zoom_centres[] = {
 // The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
 // window's sides at its own, the picture's pattern drawn again past its sides out to the window's: the engine's
 // recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1 times, and recomp_hud_scene_pattern with the pattern's
-// width in pixels of the 4:3 screen. At 2D Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
+// width in pixels of the 4:3 screen, 0 where the game's patch draws what is past its sides itself. At 2D Backgrounds'
+// Original each is drawn at 4:3, as overlays_4x3's are.
 // - 0x06, Hide and Sneak, 31: the stage's front, a row of blocks 31 pixels apart, and the wooden floor under it go on
 //   to the window's sides. The forest behind the stage, which the pattern carries too, is under its two narrow
 //   curtains and the drape over them, drawn out past a 32:9 window's sides as their model loads (backdrops.c), which
@@ -642,12 +641,15 @@ static const SceneCentre zoom_centres[] = {
 // - 0x05, Crazy Cogs, 0, none: its floor is drawn on to the window's sides by a patch of its own (crazy_cogs.c). Zoomed
 //   to fill 1.78 it lost the screw at its top, the top of the blue cog and the lowest screws (Mario Party Trinity
 //   #1029).
+// - 0x39, Tick Tock Hop, 0: the clock's wooden case goes on to the window's sides along its own lines
+//   (tick_tock_hop_sides.c). Zoomed to 1.78 it lost the top of the 12 and the bottom of the 6, and the stars there
+//   (mario-party-trinity-recomp#1024).
 typedef struct {
     u8 overlay;
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x39, 0 } };
 
 // The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
 // than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
@@ -738,6 +740,16 @@ static const u8 zoomed_split_scenes[] = { 0x08, 0x25 };
 //   off its bottom.
 static const u8 zoomed_piece_scenes[] = { 0x0F };
 
+// The scenes drawn at 4:3 whole, with red stage curtains over the window's sides past it (game_guy_curtains.c): rooms
+// made for 4:3, their 3D ending at its sides, with nothing at their top or bottom a zoom can cut. At 2D Backgrounds'
+// Original the sides are black.
+// - 0x42, Game Guy's Roulette; 0x43, his Lucky 7; 0x45, his Sweet Surprise. All three were zoomed to 1.78, which cut
+//   the lit stars, the curtains over the stage and the number over Lucky 7's star at the top, and the roulette table's
+//   front, the stage's lights and the players' feet at the bottom
+//   (https://github.com/n64hub/mario-party-trinity-recomp/issues/1060). His Magic Boxes (0x44) fills a wide window
+//   with its own room.
+static const u8 curtain_scenes[] = { 0x42, 0x43, 0x45 };
+
 void widescreen_overlay(s32 overlay) {
     static const u8 none[4] = { 0, 0, 0, 0 };
     const u8* edges = none;
@@ -746,6 +758,7 @@ void widescreen_overlay(s32 overlay) {
     s32 line;
     s32 pattern;
     u16* sides = NULL;
+    s32 curtains = FALSE;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
         if (overlays_4x3[i] == overlay) {
@@ -755,6 +768,12 @@ void widescreen_overlay(s32 overlay) {
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;
+        }
+    }
+    for (i = 0; i < sizeof(curtain_scenes); i++) {
+        if (curtain_scenes[i] == overlay) {
+            widest = 4.0f / 3.0f;
+            curtains = TRUE;
         }
     }
     scene_zoomed = 0.0f;
@@ -829,7 +848,10 @@ void widescreen_overlay(s32 overlay) {
     }
     recomp_hud_scene_pieces(zoomed_pieces);
     camera_view_split_right_bare(overlay == 0x33);
-    recomp_hud_picture_sides(SIDES_BLACK);
+    // The cloth is read whatever 2D Backgrounds says, a setting of this PC's own, so the game's heap is the same on all.
+    game_guy_curtains_hang(curtains);
+    // The dark around a spotlight, a picture as wide as the screen in front of the scene, goes on over the curtains.
+    recomp_hud_picture_sides((curtains && recomp_bg_zoom_2d()) ? SIDES_CARRIED : SIDES_BLACK);
     board_back_scene_widest(widest);
     recomp_picture_overscan(edges[0], edges[1], edges[2], edges[3]);
 }
