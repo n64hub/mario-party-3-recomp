@@ -113,12 +113,14 @@ static s32 split_edges(HuCamera* camera, s32* left, s32* right) {
             *left = SPLIT_W / 2 + strip;
         }
     }
-    // An edge beside a line is drawn at the line's middle, as the line slides to the screen's side too.
+    // An edge a pixel short of a line's middle is drawn at it. The line is always at an even x, 160 and then 4 pixels
+    // further each frame as it slides to the screen's side, when the loser's view already ends at it and the winner's
+    // alone is a pixel short: an odd edge is the one short of it.
     if (split_line) {
-        if ((*right > 0) && (*right < SPLIT_W)) {
+        if (*right & 1) {
             *right += 1;
         }
-        if ((*left > 0) && (*left < SPLIT_W)) {
+        if (*left & 1) {
             *left -= 1;
         }
     }
