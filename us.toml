@@ -2605,3 +2605,12 @@ text = "if ((int16_t)ctx->r4 == -2) { void quick_answer(uint8_t*, recomp_context
 func = "func_8010A908_bowser_toss"
 before_vram = 0x8010AA7C
 text = "{ float mp3_play_widening(void); if (mp3_play_widening() > 1.0f) { c1cs = 0; } }"
+
+# Slot Synch's creatures (overlay 0x14) run off to a side and are taken away once they are 600 from the stage's middle
+# (the limit in f2 here, in func_80109754): past a 16:9 picture's side, and inside a wide one's from about 2.3:1, where
+# they vanished in view. The limit is as many times further out as the picture is wider than 4:3. The shape is the one
+# the game plays by, since a creature still there is game state. (Mario Party Trinity #1038)
+[[patches.hook]]
+func = "func_80109754_slot_synch"
+before_vram = 0x80109D88
+text = "{ float mp3_play_widening(void); ctx->f2.d *= mp3_play_widening(); }"
