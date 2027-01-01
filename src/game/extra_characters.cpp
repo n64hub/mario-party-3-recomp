@@ -116,17 +116,18 @@ namespace {
     // The two colours each is known by: what a thing of its own has most of, and what goes with that. Mario Party Trinity has
     // the same in the minigames of the first two games (its docs/decisions.md, 106), but for Belltop, whose first colour is
     // his yellow there and his crimson here, where yellow is Daisy's. They are its own in every party, whoever it plays as.
+    // And the colour of its hands, which have no gloves.
     struct Colours {
-        uint32_t first, second; // 0xRRGGBBAA
+        uint32_t first, second, hand; // 0xRRGGBBAA
     };
     constexpr Colours COLOURS[mp3_extra::Count] = {
-        {0xF5F8FFFF, 0x0B54E6FF}, // Toad's white, with the blue of his spots
-        {0x24F2C2FF, 0xF75C19FF}, // Battle T's turquoise, with his orange
-        {0x620E8CFF, 0xF2AD24FF}, // a Baby Bowser's shell, with his skin: purple,
-        {0x8C0E1BFF, 0xF2AD24FF}, // red
-        {0x1B48B2FF, 0xF2AD24FF}, // and blue
-        {0xCC1448FF, 0xF2D61DFF}, // Belltop
-        {0xF5F8FFFF, 0xF2BC0CFF}, // Toad's white, with yellow
+        {0xF5F8FFFF, 0x0B54E6FF, 0xF2B58CFF}, // Toad's white, with the blue of his spots
+        {0x24F2C2FF, 0xF75C19FF, 0xF2B58CFF}, // Battle T's turquoise, with his orange
+        {0x620E8CFF, 0xF2AD24FF, 0xF2B130FF}, // a Baby Bowser's shell, with his skin: purple,
+        {0x8C0E1BFF, 0xF2AD24FF, 0xF2B130FF}, // red
+        {0x1B48B2FF, 0xF2AD24FF, 0xF2B130FF}, // and blue
+        {0xCC1448FF, 0xF2D61DFF, 0xF2C89DFF}, // Belltop
+        {0xF5F8FFFF, 0xF2BC0CFF, 0xF2B58CFF}, // Toad's white, with yellow
     };
 
     enum class How {
@@ -193,7 +194,7 @@ namespace {
 
     // Something of a minigame's that each character has one of in a colour of its own. An extra one's is made from Luigi's,
     // whose blue nothing else there has: the eight are the same but for the colour, a letter and the head (PIECES).
-    enum Whose : uint8_t { FIRST, SECOND, WHITE };
+    enum Whose : uint8_t { FIRST, SECOND, HAND, WHITE };
     struct Part {
         int texture; // its number, or Paint::OWN
         float first, last; // the hues there that are his
@@ -203,11 +204,14 @@ namespace {
     };
     struct Thing {
         uint32_t dir, file;
-        std::vector<Part> parts; // none for a picture, all of it his first colour
+        std::vector<Part> parts; // none for a picture, all of it in the one colour
         bool one = false; // one file, for all, with a texture a character by its number, which the minigame finds by its name
+        Whose colour = FIRST; // a picture's
     };
     constexpr int LUIGI = 1;
     const Thing THINGS[] = {
+        {0, 106, {}, false, HAND}, // the hand that takes hold (Messy Memory)
+        {33, 16, {}, false, HAND}, // the hand that points (Game Guy's minigames)
         {33, 28, {{0, 210, 230, FIRST, SECOND, true}}}, // a chip, with a star (Game Guy's Sweet Surprise)
         {34, 12, {{2, 210, 225}, {mp3::Paint::OWN, 210, 230}}}, // a fish (Hand, Line and Sinker)
         {37, 4, {{3, 228, 236}}}, // a box (Messy Memory)
@@ -591,8 +595,8 @@ namespace {
 
     // A thing in the colours of the character, from Luigi's, or from `theirs` if all of them have the one file.
     Bytes thing_file(int extra, const Thing& thing, int chr, const Bytes& theirs) {
-        if (thing.parts.empty()) return in_colour(theirs, COLOURS[extra].first);
-        const uint32_t whose[] = {COLOURS[extra].first, COLOURS[extra].second, 0xFFFFFFFF};
+        const uint32_t whose[] = {COLOURS[extra].first, COLOURS[extra].second, COLOURS[extra].hand, 0xFFFFFFFF};
+        if (thing.parts.empty()) return in_colour(theirs, whose[thing.colour]);
         std::vector<mp3::Paint> paints;
         for (const Part& p : thing.parts) {
             paints.push_back({thing.one ? chr : p.texture, p.first, p.last, whose[p.colour], whose[p.pale], p.whites, p.flat,
