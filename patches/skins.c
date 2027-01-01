@@ -3,8 +3,8 @@
 //
 // What there is to choose for the character under a cursor shows around its portrait, for each cursor by itself:
 // - with outfits, the game's own yellow arrows beside it, with L and R in them, and the name of the one it wears under
-//   it. R gives it the next one and L the one before. Only a party's select has them, and not while the whole party wears
-//   an outfit.
+//   it. R gives it the next one and L the one before. Only the selects of a party and of the Mini-Game Room have them, and
+//   not while everybody wears the party's outfit.
 // - with colours or skins, the Z button in its upper left corner. Z gives it the next one, and its two portraits change.
 //   Not while the whole party wears an outfit either. The extra characters' squares (patches/extra_squares.c) that can be
 //   more than one of them do the same, outfit or not.
@@ -347,7 +347,7 @@ static void labels_show(SkinCursor* cursor, s32 pad) {
     } else {
         label_chr[pad] = D_80119C68_msetup[at];
         colors = bar_open() || bar_worn() ? 0 : mp3_looks(label_chr[pad], 1);
-        outfits = squares_party() && !bar_open() && !bar_worn() ? mp3_looks(label_chr[pad], 0) : 0;
+        outfits = squares_choices() && !bar_open() && !bar_worn() ? mp3_looks(label_chr[pad], 0) : 0;
     }
     for (kind = 0; kind < LABELS_EACH; kind++) {
         Label* label = &labels[pad][kind];
@@ -485,7 +485,7 @@ u32 skins_buttons(SkinCursor* cursor, u32 buttons) {
         return UP | (buttons & B_PRESSED);
     }
     if (!bar && !bar_open() && (tile->taken == 0 || tile->taken == UNDER_CURSOR)) {
-        if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_party() && !bar_worn() &&
+        if ((buttons & (L_BUTTON | R_BUTTON)) && at < TILES && squares_choices() && !bar_worn() &&
             mp3_outfit_step(D_80119C68_msetup[at], (buttons & L_BUTTON) ? -1 : 1)) {
             shown[pad] = at;
             labels_show(cursor, pad);

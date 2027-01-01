@@ -22,7 +22,7 @@ python -I tools/mods/character_pack.py --rom path/to/MarioParty3.z64 --pack path
 `character_mods` is a folder beside the game's `saves`: `%LOCALAPPDATA%\MarioParty3Recompiled\character_mods` on
 Windows, `~/.config/MarioParty3Recompiled/character_mods` on Linux, or beside the program where there is a
 `portable.txt`. Then start the game again. Every character in the folder is there
-to pick with Z on a party's character select: take one out of the folder to be rid of it.
+to pick with Z on the character select: take one out of the folder to be rid of it.
 
 ## What a pack is
 
