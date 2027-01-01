@@ -5,9 +5,6 @@ patched ROM, as skins of the characters they stand in for. `tools/mods/character
 it changes, and the game reads that folder (`src/game/character_mods.cpp`, `patches/character_mods.c`). This repository
 has no such character and downloads none: a player finds a pack, and installs it, by hand.
 
-The extra characters on the character select are something else: they are made from the player's own ROM, and need nothing
-installed (`src/game/extra_characters.cpp`).
-
 ## Installing
 
 It takes Python 3, your own ROM of the USA release (`.z64`) and the pack, as an archive or a folder. Download this

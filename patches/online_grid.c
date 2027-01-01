@@ -42,7 +42,7 @@
 #define SFX_CHOSEN 3
 
 #define PICTURE 0x140012 // the game's file that a label (mp3_label) is read in place of
-#define NEW_BADGE 15 // mp3_label's kind
+#define NEW_BADGE 5 // mp3_label's kind
 #define HIDDEN 0x8000
 #define BADGE_FRAMES 8 // the first without the light
 #define BADGE_TICKS 3 // each is shown for

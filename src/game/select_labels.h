@@ -6,9 +6,9 @@
 #include <string>
 #include <vector>
 
-// The pictures the character select shows around a portrait (patches/skins.c) and in the bar over its panel
-// (patches/select_bar.c), put together from the arrows, the guide's window and the dialogue's letters and buttons in the player's ROM: files of the
-// game's, for its sprites.
+// The pictures the character select shows around a portrait (patches/skins.c), and those a program this one is part of
+// (Mario Party Trinity) has over its panel, put together from the arrows, the guide's window and the dialogue's letters
+// and buttons in the player's ROM: files of the game's, for its sprites.
 namespace mp3 {
     struct Label {
         std::vector<uint8_t> file;
