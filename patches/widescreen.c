@@ -18,6 +18,7 @@
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
 #include "overlays/ovl_80_shared_board/FA250.h"
+#include "slot_synch.h"
 
 extern s16 D_800D418E_main;
 extern Gfx D_800A09C8_main[];
@@ -38,6 +39,7 @@ void recomp_hud_picture_sides(s32 sides);
 void scene_patches_overlay(s32 overlay);
 void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
+void mp3_scene_sides(u16* textures, s32 widest, s32 line);
 void eatsa_pizza_sides(void);
 // game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not.
 void game_guy_curtains_hang(s32 curtains);
@@ -468,7 +470,6 @@ static const u8 overlays_4x3[] = { 0x58 };
 // out past a 32:9 window's sides as their model loads (backdrops.c) instead.
 // - 0x01, Hand, Line and Sinker: the grass platform's far edge, 2.05, past it the clear's blue.
 // - 0x15, Treadmill Grill: the floor's far corner, off the middle, 1.6 on its left.
-// - 0x1A, Locked Out: the room's walls, 1.45.
 // - 0x20, The Beat Goes On: the water's far edge under the sky, 1.8.
 // - 0x26, Cheep Cheep Chase: the corridor's blocks, drawn as far as the camera sees from the middle, 1.8, so that they
 //   don't come and go at a wider window's sides.
@@ -522,8 +523,10 @@ typedef struct {
 // - 0x13, Log Jam, 1.78: the sky's top and the grass's front. The hills and the grass are pictures the screen's width
 //   drawn in triangles, which the engine zooms by their own place and scales (us.toml's sprite hook,
 //   mp_hud_sprite_zoom_fields): left at 4:3's size, black corners showed under the zoomed sky.
-// - 0x14, Slot Synch, 1.78: the sky over the stands and the stage's front; the score panels and the slots stay in view.
-//   The stage's wall is drawn in triangles, zoomed as Log Jam's hills are.
+// - 0x14, Slot Synch, 1.45 about its top line (zoom_centres): all of the house's roof, which the game's own picture cuts
+//   just under its peak at line 0, and the stage's front under the players' feet, to line 221. At 1.78 about the middle both
+//   were cut or at the window's edges (mario-party-trinity-recomp#1038); past 1.45 its stage goes on to the window's sides
+//   (sided_scenes) instead of black. The stage's wall is drawn in triangles, zoomed as Log Jam's hills are.
 // - 0x16, Toadstool Titan: its room, a picture of the screen's size func_8010AD8C_toadstool_titan draws in rectangles of
 //   its own, and past 4:3 the crowd of Marios coming into it, which the zoom keeps out of view as 4:3 does. At 1.78 the
 //   room's middle three quarters of its height show (rows 30-210 of 240): the top of the back wall and the floor's front
@@ -586,7 +589,7 @@ typedef struct {
 // (us.toml's hook on func_8010A908_bowser_toss).
 static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f },
-    { 0x0F, 1.78f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
+    { 0x0F, 1.78f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.45f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f }, { 0x2A, 1.78f }, { 0x2B, 1.55f },
     { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
     { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
@@ -596,6 +599,8 @@ static const ShortScene zoomed_scenes[] = {
 // stay in view is nearer one edge than the other: that line stays where it is, and the zoom cuts less off the side
 // it is nearer, more off the other (recomp_hud_scene_centre). Zoomed by z (the widest over 4:3) about line c, the
 // window shows lines c - c / z to c + (240 - c) / z; to show lines a to b, c is a * z / (z - 1), b following from it.
+// - 0x14, Slot Synch: the house's roof from line 0, and the players' feet down to about 207. About line 1, 1.45 shows
+//   lines 0 to 221; about the middle 1.78 showed 30 to 210.
 // - 0x1E, Picture Imperfect: the top quarters' ! buttons from line 12, the bottom players on their pipes down to about
 //   205. About line 64, 1.55 shows lines 9 to 215; about the middle it cut the ! buttons at the window's top.
 // - 0x25, Awful Tower: the players at the towers' feet, on lines 199 to 224, the ground under them to 240. About line
@@ -616,8 +621,8 @@ typedef struct {
 } SceneCentre;
 
 static const SceneCentre zoom_centres[] = {
-    { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 }, { 0x6D, 60 },
-    { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
+    { 0x14, 1 }, { 0x1E, 64 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x38, 164 }, { 0x6B, 60 }, { 0x6C, 60 },
+    { 0x6D, 60 }, { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
 };
 
 // The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
@@ -652,8 +657,19 @@ typedef struct {
 
 static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x29, 0 }, { 0x2F, 0 }, { 0x39, 0 } };
 
+// The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
+// than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
+// going on over them to the window's sides.
+// - 0x14, Slot Synch: its sky, stands, wall and floor (slot_synch.c).
+typedef struct {
+    u8 overlay;
+    u16* textures;
+} SidedScene;
+
+static const SidedScene sided_scenes[] = { { 0x14, &slot_synch_sides[0][0][0] } };
+
 static const ShortScene short_scenes[] = {
-    { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x1A, 1.45f }, { 0x20, 1.8f }, { 0x26, 1.8f },
+    { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x20, 1.8f }, { 0x26, 1.8f },
     { 0x37, 1.78f }, { 0x3E, 2.55f }, { 0x3F, 1.65f }, { 0x41, 3.25f }, { 0x46, 2.4f },
 };
 
@@ -747,6 +763,7 @@ void widescreen_overlay(s32 overlay) {
     u32 i;
     s32 line;
     s32 pattern;
+    u16* sides = NULL;
     s32 curtains = FALSE;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
@@ -770,6 +787,12 @@ void widescreen_overlay(s32 overlay) {
         if (zoomed_scenes[i].overlay == overlay) {
             scene_zoomed = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 0.0f;
             widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
+        }
+    }
+    for (i = 0; i < sizeof(sided_scenes) / sizeof(sided_scenes[0]); i++) {
+        if ((scene_zoomed > 0.0f) && (sided_scenes[i].overlay == overlay)) {
+            sides = sided_scenes[i].textures;
+            widest = 0.0f;
         }
     }
     pattern = 0;
@@ -800,6 +823,7 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     recomp_hud_scene_centre(line);
+    mp3_scene_sides(sides, (s32)(scene_zoomed * 100.0f + 0.5f), (line != 0) ? line : SPLIT_H / 2);
     for (i = 0; i < sizeof(overscan_scenes) / sizeof(overscan_scenes[0]); i++) {
         if (overscan_scenes[i].overlay == overlay) {
             edges = overscan_scenes[i].edges;
