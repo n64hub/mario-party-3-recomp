@@ -32,7 +32,8 @@
 //
 // Pipe Cleaners' are blue, the others' red, and hang straight, as Hide and Sneak's stage has them (#689): its curtain's
 // own texture, two pleats mirrored to a panel with a black outline down both sides and the gold hem at the bottom, and
-// its panels side by side from 4:3's side out. A panel is as wide as a 16:9 window's side, so one whole panel fills it.
+// its panels side by side from 4:3's side out. One panel fills a 16:9 window's side, its outer outline just past the
+// window, where it would be a black line down the window's edge.
 // A darker cloth hangs behind the hem, where the fringe is cut out, and a soft shadow falls from the inner edge on the
 // picture's first pixels.
 
@@ -90,10 +91,10 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 #define PART_GROUP 0x43555200
 #define FRAMES 3
 // The blue curtains' scene, and their shape: how far over the picture their inner edge is, a pleat's width, half of
-// 16:9's side and that, and enough pleats to hang out past FAR.
+// 16:9's side and that and the outline's two and a half pixels, and enough pleats to hang out past FAR.
 #define PIPES 0x27
 #define STRAIGHT_EDGE 1.5f
-#define STRAIGHT_PLEAT 27.4f
+#define STRAIGHT_PLEAT 28.8f
 #define STRAIGHT_PLEATS 18
 // A column's vertices: the cloth at the top, at the hem's top and at the screen's bottom, and the one behind the hem.
 #define STRAIGHT_ROWS 5
