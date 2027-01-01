@@ -40,7 +40,6 @@ void scene_patches_overlay(s32 overlay);
 void mp3_map_view(s32 marks, s32 top, s32 bottom, s16* places);
 s32 mp3_map_line(void);
 void mp3_scene_sides(u16* textures, s32 widest, s32 line);
-void eatsa_pizza_sides(void);
 void crowd_cover_sides(void);
 // game_guy_curtains.c's: the scene that starts has the red curtains at a wide window's sides, or not, and whether they
 // are over the sprites in front of its 3D.
@@ -630,9 +629,6 @@ static const SceneCentre zoom_centres[] = {
 // - 0x05, Crazy Cogs, 0, none: its floor is drawn on to the window's sides by a patch of its own (crazy_cogs.c). Zoomed
 //   to fill 1.78 it lost the screw at its top, the top of the blue cog and the lowest screws (Mario Party Trinity
 //   #1029).
-// - 0x0B, Eatsa Pizza, 0, none: the wooden table round the plate goes on into shadow, in pieces of the picture by a
-//   table of its own (eatsa_pizza.c, recomp_hud_scene_patches). Zoomed to 1.55 it lost the plate's top and bottom, with
-//   black beside it in a wider window (Mario Party Trinity #1037).
 // - 0x29, All Fired Up, and 0x2F, Storm Chasers: the octagonal pit and the round fenced arena are painted, the players
 //   and what chases them 3D at their own size on them. Left to fill the window the painting alone was stretched, the
 //   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
@@ -655,8 +651,8 @@ typedef struct {
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x29, 0 }, { 0x2A, 0 }, { 0x2B, 0 },
-                                         { 0x2F, 0 }, { 0x38, 0 }, { 0x39, 0 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x29, 0 }, { 0x2A, 0 }, { 0x2B, 0 }, { 0x2F, 0 },
+                                         { 0x38, 0 }, { 0x39, 0 } };
 
 // The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
 // than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
@@ -749,6 +745,10 @@ static const u8 zoomed_piece_scenes[] = { 0x0F };
 // The scenes drawn at 4:3 whole, with red stage curtains over the window's sides past it (game_guy_curtains.c): rooms
 // made for 4:3, their 3D or their picture ending at its sides, with nothing at their top or bottom a zoom can cut. At
 // 2D Backgrounds' Original the sides are black.
+// - 0x0B, Eatsa Pizza: a painting of the screen's size, the plate on a wooden table, its sides cutting off two bottles,
+//   a fork and a pizza cutter, which end behind the curtains. Zoomed to 1.55 it lost the plate's top and bottom (Mario
+//   Party Trinity #1037), and with the table drawn on past its sides into shadow the four were cut off in plain view
+//   (#1108).
 // - 0x1D, Messy Memory: one room in a split screen's four quarters, its window at the top and the floor's front edge
 //   at the bottom. Its preview, as wide as the screen, shrinks into the quarters' middle, which a wider view of each
 //   quarter would pull apart. Zoomed to 1.45 it lost the window and the floor's edge, with black beside it in a 16:9
@@ -765,7 +765,7 @@ static const u8 zoomed_piece_scenes[] = { 0x0F };
 //   front, the stage's lights and the players' feet at the bottom
 //   (https://github.com/n64hub/mario-party-trinity-recomp/issues/1060). His Magic Boxes (0x44) fills a wide window
 //   with its own room.
-static const u8 curtain_scenes[] = { 0x1D, 0x1E, 0x27, 0x3B, 0x42, 0x43, 0x45 };
+static const u8 curtain_scenes[] = { 0x0B, 0x1D, 0x1E, 0x27, 0x3B, 0x42, 0x43, 0x45 };
 
 // Those whose curtains hang over the sprites in front of the 3D too, as some of them are the stage's own and as wide as
 // the screen: Messy Memory's and Pipe Cleaners' bars between the quarters, Picture Imperfect's, and the picture of the
@@ -832,9 +832,7 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_scene_pattern(pattern);
     if (scene_zoomed > 0.0f) {
         scene_patches_overlay(overlay);
-        if (overlay == 0x0B) {
-            eatsa_pizza_sides();
-        } else if (overlay == 0x38) {
+        if (overlay == 0x38) {
             crowd_cover_sides();
         }
     }
