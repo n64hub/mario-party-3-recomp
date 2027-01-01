@@ -69,8 +69,8 @@ issues.
 | Pipe Cleaners (0x27) | zoomed to 1.55: the tiled wall's top and bottom bands | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pipe+Cleaners%22) |
 | Snowball Summit (0x28) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Snowball+Summit%22) |
 | All Fired Up (0x29) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22All+Fired+Up%22) |
-| Stacked Deck (0x2A) | zoomed to 1.78: the carpet's far band, the ? marks' tops, its near edge | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stacked+Deck%22) |
-| Three Door Monty (0x2B) | zoomed to 1.55: the wall's top over the door signs and the cobbles' front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Three+Door+Monty%22) |
+| Stacked Deck (0x2A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stacked+Deck%22) |
+| Three Door Monty (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Three+Door+Monty%22) |
 | Rockin' Raceway (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Rockin%27+Raceway%22) |
 | Merry-Go-Chomp (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Merry-Go-Chomp%22) |
 | Slap Down (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slap+Down%22) |
