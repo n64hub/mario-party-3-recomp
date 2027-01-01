@@ -803,6 +803,28 @@ func = "func_8010A738_baby_bowser_broadside"
 before_vram = 0x8010A738
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); gpr slot = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80110018) + (int16_t)ctx->r4 * 8; if (MEM_B(0, slot) != 0) { gpr group = (gpr)(int32_t)MEM_W(MEM_BU(1, slot) * 4, (gpr)(int32_t)0x800CDD70); if (group != 0) mp_hud_side_group(rdram, group, 0x10, (int16_t)ctx->r5); } }"
 
+# Puddle Paddle's two team coin boxes (mp_hud_side_group, mario-party-trinity-recomp#1107), made as Baby Bowser
+# Broadside's panels are: func_8010BEE8_puddle_paddle makes each piece of the HUD as a sprite group of one in a slot of
+# the minigame's table of 20, 8 bytes each at the pointer at 0x80111664 (a state byte, nonzero once made, then the
+# group's index), and func_8010C088_puddle_paddle(slot, x, y), which only its HUD calls, puts it: each team's box (x 76
+# and 236) and the piece over it (92 and 252), its faces (40 and 58, 200 and 218) and its digits (104, 264 and on).
+# Each is drawn at the side of the window its x is on, from the function's start, so the boxes sit in a wide window's
+# top corners; the timer, the minigame overlay's, stays in the middle.
+[[patches.hook]]
+func = "func_8010C088_puddle_paddle"
+before_vram = 0x8010C088
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); gpr slot = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80111664) + (int16_t)ctx->r4 * 8; if (MEM_B(0, slot) != 0) { gpr group = (gpr)(int32_t)MEM_W(MEM_BU(1, slot) * 4, (gpr)(int32_t)0x800CDD70); if (group != 0) mp_hud_side_group(rdram, group, 0x10, (int16_t)ctx->r5); } }"
+
+# Slot Synch's two score boxes (mp_hud_side_group, mario-party-trinity-recomp#1107). func_8010A480_slot_synch(team, ...)
+# makes each team's box as one sprite group of 6 (HuSprGrpCreate(6, 0), its index in s0 from 0x8010A534): its two
+# digits, which func_8010A7D0_slot_synch puts again inside the group as they bounce, its two faces, the box and pts,
+# round the x at 0x2 of the team's 16 bytes, in s5. Each group is drawn at the side of the window that x is on, from
+# there, so the boxes sit in a wide window's top corners rather than over the stands; the timer stays on the roof.
+[[patches.hook]]
+func = "func_8010A480_slot_synch"
+before_vram = 0x8010A534
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r16; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70), 0x10, MEM_H(2, ctx->r21)); }"
+
 # Baby Bowser Bonkers' two score boxes (mp_hud_side_group). func_80109BFC_baby_bowser_bonkers(player, character) makes
 # each player's box as one sprite group of 4 (HuSprGrpCreate(4, 0), its index kept in s2): its two digits, its face
 # and the box, round x 56 for the left player and 266 for the right (in s5), y 30; each frame
@@ -2719,6 +2741,19 @@ text = "if ((int16_t)ctx->r4 == -2) { void quick_answer(uint8_t*, recomp_context
 func = "func_8010A908_bowser_toss"
 before_vram = 0x8010AA7C
 text = "{ float mp3_play_widening(void); if (mp3_play_widening() > 1.0f) { c1cs = 0; } }"
+
+# Slot Synch's crowd (overlay 0x14) goes on in the stands past the picture's sides (patches/slot_synch.c): copies of
+# its spectators, made once func_80107BAC has made them, and each frame put where func_80107D54 has moved them to.
+# (mario-party-trinity-recomp#1107)
+[[patches.hook]]
+func = "func_80107BAC_slot_synch"
+before_vram = 0x80107D38
+text = "{ void slot_synch_crowd_make(uint8_t*, recomp_context*); recomp_context saved = *ctx; slot_synch_crowd_make(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80107D54_slot_synch"
+before_vram = 0x80107FE8
+text = "{ void slot_synch_crowd(uint8_t*, recomp_context*); recomp_context saved = *ctx; slot_synch_crowd(rdram, ctx); *ctx = saved; }"
 
 # Slot Synch's creatures (overlay 0x14) run off to a side and are taken away once they are 600 from the stage's middle
 # (the limit in f2 here, in func_80109754): past a 16:9 picture's side, and inside a wide one's from about 2.3:1, where

@@ -640,13 +640,13 @@ static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x29, 0 },
 // The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
 // than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
 // going on over them to the window's sides.
-// - 0x14, Slot Synch: its sky, stands, wall and floor (slot_synch.c).
+// - 0x14, Slot Synch: its sky, flags, stands, wall and floor (slot_synch.c, which makes its crowd past them too).
 typedef struct {
     u8 overlay;
     u16* textures;
 } SidedScene;
 
-static const SidedScene sided_scenes[] = { { 0x14, &slot_synch_sides[0][0][0] } };
+static const SidedScene sided_scenes[] = { { 0x14, &slot_synch_sides[0][0][0][0] } };
 
 static const ShortScene short_scenes[] = {
     { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x20, 1.8f }, { 0x26, 1.8f },
