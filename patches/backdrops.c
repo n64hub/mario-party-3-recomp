@@ -79,6 +79,10 @@
 //   edge. A face's coordinates are kept within 16 repeats of 0, the most the vertices hold, and the back face, which
 //   spans both back corners, would need more than that to reach 32:9 at the game's own size, so the grains are a ninth
 //   larger.
+// - 0x15, Treadmill Grill: the checkered floor (0x360005), one quad 1500 either way from its middle, which the game puts
+//   at x 100, z -1200, its checks repeating 15 times across it. Its far left corner ended a 1.6 picture, black past it
+//   (#691), so both its sides go out to three times as far, the checks repeating at their own size. Its near edge was in
+//   view too, the screen's bottom lines black under it, so that one goes on toward the camera by 0.4 of its length.
 // - 0x52, the Mushroom Genie's flight: the tunnel of light round it (0x1301F6), two octagonal tubes one inside the
 //   other (attributes 1 and 2) along z, drawn 4 times their size by a camera of its own at z 5000 with a 100 degree
 //   view. Both end at z 1000 (4000 as drawn), where the inner one is just wider than a 4:3 picture, so a wider window
@@ -173,6 +177,8 @@ static const Widening widenings[] = {
     { 0x3B0000, 4, PICK_X, REPEAT_S, -625.0f, 1.0f },
     { 0x3B0000, 5, PICK_X, FALSE, -625.0f, 1.0f },
     { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 1.8f, { 0.75f, 3.5f }, sand_map },
+    { 0x360005, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
+    { 0x360005, -1, PICK_Z_MAX, FALSE, 0.0f, 0.4f },
     { 0x1301F6, 1, PICK_Z, FALSE, 1000.0f, 0.064f },
     { 0x1301F6, 2, PICK_Z, FALSE, 1000.0f, 0.064f },
 };

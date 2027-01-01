@@ -483,11 +483,11 @@ static const u8 overlays_4x3[] = { 0x58 };
 // Sinker's grass and The Beat Goes On's water are each one model with the pond or the island in it, which stretched
 // as much, and the others are rooms, backdrops or courses with something at their edges. Spotlight Swim (0x03) was
 // here at 1.55, where its brick floor ends; that floor's outer edge is drawn out past a 32:9 window's sides as its
-// model loads (backdrops.c), the pool in its middle kept. Curtain Call (0x22) was here at 1.44, where its outer red curtains end, past them the wings where the Boos,
+// model loads (backdrops.c), the pool in its middle kept. Treadmill Grill (0x15) was here at 1.6, where its checkered
+// floor's far left corner ends; that floor is drawn out past a 32:9 window's sides the same way. Curtain Call (0x22) was here at 1.44, where its outer red curtains end, past them the wings where the Boos,
 // Koopas and Goombas wait to walk on, which a wider picture showed and so spoiled the count; those curtains are drawn
 // out past a 32:9 window's sides as their model loads (backdrops.c) instead.
 // - 0x01, Hand, Line and Sinker: the grass platform's far edge, 2.05, past it the clear's blue.
-// - 0x15, Treadmill Grill: the floor's far corner, off the middle, 1.6 on its left.
 // - 0x20, The Beat Goes On: the water's far edge under the sky, 1.8.
 // - 0x26, Cheep Cheep Chase: the corridor's blocks, drawn as far as the camera sees from the middle, 1.8, so that they
 //   don't come and go at a wider window's sides.
@@ -666,7 +666,7 @@ typedef struct {
 static const SidedScene sided_scenes[] = { { 0x14, &slot_synch_sides[0][0][0][0] } };
 
 static const ShortScene short_scenes[] = {
-    { 0x01, 2.05f }, { 0x15, 1.6f },  { 0x20, 1.8f }, { 0x26, 1.8f },
+    { 0x01, 2.05f }, { 0x20, 1.8f }, { 0x26, 1.8f },
     { 0x37, 1.78f }, { 0x3E, 2.55f }, { 0x3F, 1.65f }, { 0x41, 3.25f }, { 0x46, 2.4f },
 };
 
