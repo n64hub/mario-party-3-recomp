@@ -9,7 +9,7 @@
 
 #include "patches.h"
 
-void recomp_hud_scene_patches(const void* patches, s32 count, Gfx* lists, s32 commands);
+void scene_patches_table(const void* patches, s32 count);
 
 // One piece: x, y, w and h in the picture, and where it is drawn again, in pixels of the 4:3 screen.
 typedef struct {
@@ -760,13 +760,9 @@ static const Piece pieces[] = {
 
 #define PIECES ((s32)(sizeof(pieces) / sizeof(pieces[0])))
 
-// The lists the engine draws the pieces in, as many as it takes (PATCH_LISTS). The painting is drawn in strips, and a
-// piece takes three commands for each strip it is cut from: some 15500 in all at 32:9.
-#define LISTS 8
-#define COMMANDS 18432
-
+// The engine draws the pieces in scene_patches.c's lists. The painting is drawn in strips, and a piece takes three
+// commands for each strip it is cut from: some 15500 in all at 32:9.
 static ScenePatch patches[PIECES];
-static Gfx lists[LISTS][COMMANDS];
 
 // From widescreen_overlay as the minigame is loaded, after recomp_hud_scene_zoom, which forgets the scene before's.
 void crowd_cover_sides(void) {
@@ -782,5 +778,5 @@ void crowd_cover_sides(void) {
         patches[i].to_y = pieces[i].to_y;
         patches[i].step = 0.0f;
     }
-    recomp_hud_scene_patches(patches, PIECES, &lists[0][0], COMMANDS);
+    scene_patches_table(patches, PIECES);
 }

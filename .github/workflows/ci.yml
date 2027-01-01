@@ -71,7 +71,7 @@ jobs:
           prefix="build-v2-${ENGINE_REF:+mp3-}$ImageOS-"
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           echo "key=$prefix$ImageVersion-$(git ls-tree HEAD lib | git hash-object --stdin)${ENGINE_REF:+-$ENGINE_REF}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: cache
         with:
           path: |
@@ -169,12 +169,12 @@ jobs:
       SCCACHE_GHA_ENABLED: "true"
       ENGINE_REF: ${{ inputs.engine-ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.engine-ref && 'n64hub/mario-party-3-recomp' || github.repository }}
           ref: ${{ inputs.engine-ref && 'main' || '' }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: No ROM data tracked, TOML parses, Python compiles, minigames doc matches widescreen.c
@@ -190,7 +190,7 @@ jobs:
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           echo "key=$prefix$ImageVersion-$(git ls-tree HEAD lib | git hash-object --stdin)${ENGINE_REF:+-$ENGINE_REF}" >> "$GITHUB_OUTPUT"
           echo "apt=apt-$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: cache
         with:
           path: |
@@ -223,7 +223,7 @@ jobs:
             echo "$name: N64Recomp-browser $base, here $pinned"
             [ "$pinned" = "$base" ] || { echo "lib/$path isn't at the commit N64Recomp-browser's patches.txt names" >&2; exit 1; }
           done
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/apt-archives
           key: ${{ steps.key.outputs.apt }}

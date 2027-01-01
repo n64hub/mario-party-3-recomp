@@ -1,5 +1,5 @@
-// New Characters, Off by default: whether a party's character select shows the characters this program adds
-// (src/game/extra_characters.cpp and character_mods.cpp). Z changes it there, in the bar that Start opens
+// New Characters, Off by default: whether the character select of a party and of the Mini-Game Room shows the characters
+// this program adds (src/game/extra_characters.cpp and character_mods.cpp). Z changes it there, in the bar that Start opens
 // (patches/select_bar.c), and it is kept with the General tab's options, hidden there: its name is that of the Party
 // Extras switch it once was, so that who had that On has them shown. The page has no folder to install any to and no new
 // characters, so it has not the choice either.

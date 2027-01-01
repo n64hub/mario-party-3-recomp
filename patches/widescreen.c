@@ -538,13 +538,6 @@ typedef struct {
 //   under the players. The players at the towers' feet stay whole: about the middle they were cut at the window's
 //   bottom. Each quarter's trees (us.toml's hooks on func_80107858_awful_tower) are zoomed with its 3D, and its 3D cut
 //   as a widened split screen's, as Thwomp Pull's halves are.
-// - 0x2A, Stacked Deck, 1.78: the carpet's far band, the tops of its three ? marks, and its near edge.
-// - 0x2B, Three Door Monty, 1.55 about line 140 (zoom_centres): the brick wall's top over the doors' button signs, and
-//   a strip of the cobbles' front under the players. The signs, which say which button opens which door, stay whole:
-//   1.6 about line 210 cut them in half.
-//   The wall, drawn in strips of its own (us.toml's wide strips hooks), is zoomed with the scene (the engine's
-//   mp_hud_wide_strips_picture_start): stretched to the window's sides as a wide strips picture is, it grew about twice
-//   as much as the players at 32:9, only the middle door in view, and the moat under the doors went black at 16:9.
 // - 0x31, Vine With Me, 1.55: the top of the upper team's jungle and the bottom of the lower team's; the band between
 //   the views, its players' heads and the goal stay in view, and each view's vines and Piranha Plants are zoomed with
 //   it. The upper team swings as high as line 26; 1.55 shows lines 17 to 223, 1.78 showed 30 to 210 and cut them at
@@ -582,7 +575,7 @@ typedef struct {
 static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f },
     { 0x0F, 1.78f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.45f }, { 0x16, 1.78f },
-    { 0x25, 1.78f }, { 0x2A, 1.78f }, { 0x2B, 1.55f }, { 0x31, 1.55f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
+    { 0x25, 1.78f }, { 0x31, 1.55f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
     { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
 };
 
@@ -594,8 +587,6 @@ static const ShortScene zoomed_scenes[] = {
 //   lines 0 to 221; about the middle 1.78 showed 30 to 210.
 // - 0x25, Awful Tower: the players at the towers' feet, on lines 199 to 224, the ground under them to 240. About line
 //   208, 1.78 shows lines 52 to 232; about the middle it showed 30 to 210, the players cut off at the window's bottom.
-// - 0x2B, Three Door Monty: the doors' button signs from line 24, and the players' feet down to 212. About line 140,
-//   1.55 shows lines 20 to 226; about line 210, 1.6 showed 35 to 235, the signs cut in half.
 // - 0x6B to 0x6F, Story Mode's scenes at the castle: the Millennium Star at its highest from about line 25, the
 //   players' feet down to about 165. About line 60, 2.2 shows lines 24 to 169 and 1.78 lines 15 to 195; about the
 //   middle 1.78 showed 30 to 210, the star's points cut.
@@ -608,8 +599,8 @@ typedef struct {
 } SceneCentre;
 
 static const SceneCentre zoom_centres[] = {
-    { 0x14, 1 }, { 0x25, 208 }, { 0x2B, 140 }, { 0x6B, 60 }, { 0x6C, 60 },
-    { 0x6D, 60 }, { 0x6E, 60 }, { 0x6F, 60 }, { 0x7A, 108 },
+    { 0x14, 1 },  { 0x25, 208 }, { 0x6B, 60 }, { 0x6C, 60 }, { 0x6D, 60 }, { 0x6E, 60 }, { 0x6F, 60 },
+    { 0x7A, 108 },
 };
 
 // The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
@@ -634,6 +625,12 @@ static const SceneCentre zoom_centres[] = {
 //   pit and the fence 1.33 times as wide at 16:9 and the players no wider, and its edge was not where they stop
 //   (n64hub/mario-party-trinity-recomp#1033). Neither has a pattern at its sides: scene_patches.c has the blocks of
 //   the wall and the sand that go on to the window's.
+// - 0x2A, Stacked Deck, and 0x2B, Three Door Monty: no pattern of a width of its own carries their pictures on, so
+//   blocks of them do (scene_patches.c), 0 here. Zoomed, Stacked Deck 1.78 times and Three Door Monty 1.55, the first
+//   lost the tops of its three ? marks and the floor's front, the second the castle's roofs and the cobbles' front, and
+//   a wider window was black at its sides (n64hub/mario-party-trinity-recomp#1035). Three Door Monty's wall is drawn in
+//   strips of its own (us.toml's wide strips hooks), held with the scene by the engine's
+//   mp_hud_wide_strips_picture_start; the moat's water under its doors is 3D (backdrops.c).
 // - 0x38, Crowd Cover, 0: the desk under the paper goes on to the window's sides in pieces of its own, and what the
 //   painting's edges cut off is finished there (crowd_cover.c). Zoomed to 1.62 it lost the desk over the paper and
 //   under it, with black beside it in a wider window (Mario Party Trinity #1098).
@@ -645,8 +642,8 @@ typedef struct {
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x29, 0 }, { 0x2F, 0 }, { 0x38, 0 },
-                                         { 0x39, 0 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x0B, 0 }, { 0x29, 0 }, { 0x2A, 0 }, { 0x2B, 0 },
+                                         { 0x2F, 0 }, { 0x38, 0 }, { 0x39, 0 } };
 
 // The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
 // than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
