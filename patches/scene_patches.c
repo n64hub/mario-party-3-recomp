@@ -147,10 +147,10 @@ static const PatchedScene patched_scenes[] = {
     { 0x2F, PATCHES(storm_chasers_sides) },
 };
 
-// The engine's eight lists (PATCH_LISTS) the copies are drawn from, one for each picture in turn, three commands a copy
-// and one more for each of the picture's rectangles: as many as the
-// larger of them, All Fired Up, takes at 32:9, and a quarter more.
-#define PATCH_COMMANDS 3000
+// The engine's eight lists (PATCH_LISTS) the copies are drawn from, one for each picture in turn, with three commands a
+// copy and one more for each of the picture's rectangles: a piece that doesn't fit isn't drawn, so there are as many as
+// the scene with the most takes at 32:9, and some over.
+#define PATCH_COMMANDS 14336
 
 static Gfx patch_lists[8][PATCH_COMMANDS];
 
