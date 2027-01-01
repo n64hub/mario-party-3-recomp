@@ -99,6 +99,33 @@ func = "func_80052330_main"
 before_vram = 0x80052330
 text = "{ void mp_hud_reset(uint8_t*); void mp3_netplay_sprites_reset(uint8_t*); mp_hud_reset(rdram); mp3_netplay_sprites_reset(rdram); }"
 
+# The screen before a minigame's rules (the mgenter overlay) slides its title and its picture in from 4:3's left edge,
+# x 0 and -80, to the screen's middle, x 160. For a minigame with several courses (Dizzy Dinghies' three) it is the
+# choice of one: a sprite group a course's name, the one picked at the middle and a name not picked waiting 240 to the
+# side, where the picture too slides out to be changed for the next course's and back in. A wider window showed the
+# names beside 4:3 from 16:9 on, stuck at its sides, and the title and the picture as they came and as it was changed
+# (n64hub/mario-party-trinity-recomp#1066). Each goes to the engine's mp_hud_slide_group_at, which draws it out past
+# the window's edge there and at its own place at the middle, with the x its group is moved by, its first member's at
+# 0x48 (func_80054904), so a name's letters stay together and the name over its picture. func_80106568_mgenter has
+# made the title: the group last made in s1, an index of the groups' numbers at 0x38 on the stack.
+# func_8010677C_mgenter has made a name: its struct in s0, the group last made in s3, an index of the groups' numbers
+# at 0x20. func_801095F4_mgenter has made the picture's basic sprite, its index in s0: 36 bytes each from the address
+# at 0x800CD1DC, its group's number at 0x4.
+[[patches.hook]]
+func = "func_80106568_mgenter"
+before_vram = 0x801065E8
+text = "{ void mp_hud_slide_group_at(uint8_t*, gpr, int32_t, int32_t, gpr); int32_t i = (int16_t)ctx->r17; if (i >= 0) { int16_t g = (int16_t)MEM_H(0x38 + i * 2, ctx->r29); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_slide_group_at(rdram, group, 0x10, 160, (gpr)(int32_t)MEM_W(0x10, group) + 0x48); } } }"
+
+[[patches.hook]]
+func = "func_8010677C_mgenter"
+before_vram = 0x801068D0
+text = "{ void mp_hud_slide_group_at(uint8_t*, gpr, int32_t, int32_t, gpr); int32_t i = (int16_t)ctx->r19; if (i >= 0) { int16_t g = (int16_t)MEM_H(0x20 + i * 2, ctx->r16); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_slide_group_at(rdram, group, 0x10, 160, (gpr)(int32_t)MEM_W(0x10, group) + 0x48); } } }"
+
+[[patches.hook]]
+func = "func_801095F4_mgenter"
+before_vram = 0x801096D4
+text = "{ void mp_hud_slide_group_at(uint8_t*, gpr, int32_t, int32_t, gpr); int32_t i = (int16_t)ctx->r16; if (i >= 0) { int16_t g = (int16_t)MEM_H(i * 36 + 0x4, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800CD1DC)); if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_slide_group_at(rdram, group, 0x10, 160, (gpr)(int32_t)MEM_W(0x10, group) + 0x48); } } }"
+
 # Story Mode's and Party Mode's setups (omovl 0x78, the word at 0x800CE200) fly their Lakitus' cloud menus in and out,
 # each a puff, a green border and a row of stars drawn as dozens of sprites of a few pictures, by about 11 pixels a
 # frame and growing as they come: RT64 paired many with a look-alike beside them, so between the game's frames a menu's
@@ -1558,6 +1585,24 @@ text = "{ int mp_map_scrolling_fast(void); if (mp_map_scrolling_fast()) ctx->f12
 func = "func_801008E8_name_81"
 before_vram = 0x801009C8
 text = "{ int mp_map_scrolling_fast(void); if (mp_map_scrolling_fast()) ctx->f12.fl *= 2.0f; }"
+
+# The map's view's arrows (lib/mario-party-engine/src/hud.cpp, mp_hud_side_member): left, right, up and down, one
+# sprite group of four, each shown while the map goes on that way. The game slides them out from the screen's middle to
+# hardcoded 4:3 places (x 34 and 286 for the left and the right), so in a wide window, whose panels are at its sides,
+# those two stood inside the picture, and the right one going out at the map's end looked like one cut off at 4:3's edge
+# (n64hub/mario-party-trinity-recomp#979). The two are drawn at the window's sides, as far in as they are from 4:3's,
+# and the up and down arrows stay in the middle. The function is the one that moves them each frame, a board's and a
+# duel board's own copy of it, with what it made for them at the pointer at 0x801056C4 and 0x80105504: their group's
+# index, an s16, at 0xA.
+[[patches.hook]]
+func = "func_800FFB30_shared_board_00113750"
+before_vram = 0x800FFB30
+text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); gpr arrows = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x801056C4); int16_t g = (arrows != 0) ? MEM_H(0xA, arrows) : -1; if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_side_member(rdram, group, 0x10, 0, 34); mp_hud_side_member(rdram, group, 0x10, 1, 286); } }"
+
+[[patches.hook]]
+func = "func_800FFD10_name_81"
+before_vram = 0x800FFD10
+text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); gpr arrows = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x80105504); int16_t g = (arrows != 0) ? MEM_H(0xA, arrows) : -1; if (g >= 0) { gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800CDD70); mp_hud_side_member(rdram, group, 0x10, 0, 34); mp_hud_side_member(rdram, group, 0x10, 1, 286); } }"
 
 # Ridiculous Relay's water (func_80108DE8_ridiculous_relay) is a see-through picture drawn in strips 40 pixels apart,
 # each from a whole pixel to 40.75 pixels on, so each strip reaches 0.75 of a pixel into the next. The console draws
