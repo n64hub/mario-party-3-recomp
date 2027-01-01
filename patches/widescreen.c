@@ -7,8 +7,9 @@
 // projection and its scissor the engine's split screen's (camera_view_split_scissor, a pass of RT64's own with its edges
 // as origins, or from the window's centre where RT64 fits the pass to 4:3, as it does a half's and a quarter's, so that
 // Motor Rooter's and Fowl Play's halves and Frigid Bridges' quarters reach the window's sides under the HUD placement
-// 16:9 too), so an edge short of the screen's middle (Motor Rooter's halves, 8 pixels short of it) is drawn where the
-// piece's widened 3D ends; any other split screen stays inside 4:3, as camera_view.c keeps it.
+// 16:9 too), so an edge short of the screen's middle is drawn where the piece's widened 3D ends, but for Motor Rooter's
+// halves, 8 pixels short of it, which end at the bar between them (split_strip); any other split screen stays inside
+// 4:3, as camera_view.c keeps it.
 
 #include "patches.h"
 #include "game/board.h"
@@ -66,6 +67,19 @@ static f32 scene_zoom(void) {
 // (split_scenes, widescreen_overlay).
 static s32 split_scene = FALSE;
 
+// How far from the screen's middle those pieces' inner edges are, in pixels, where the game draws a bar between them
+// (widescreen_overlay), 0 in any other scene: Motor Rooter's 8, its halves x 0 to 152 and 168 to 320. The engine draws
+// an inner edge as much further from the window's centre as the window is wider than 4:3, and the bar stays the game's
+// width, so from about 8:3 on a strip of the frame's clear, white, stood between it and each half, 16 pixels wide at
+// 2560x720.
+#define MOTOR_ROOTER_STRIP 8
+static s32 split_strip = 0;
+
+// Whether those pieces meet under a line the game draws 2 pixels wide, each ending a pixel short of its middle
+// (widescreen_overlay): End of the Line's, x 0 to 159 and 161 to 320. Drawn further out with the window's width, those
+// edges left strips of the frame's clear, sky blue, beside the line, 2 and 7 pixels wide at 2560x720.
+static s32 split_line = FALSE;
+
 // The screen's width in whole pixels (macros.h's SCREEN_WIDTH is a float).
 #define SPLIT_W 320
 
@@ -87,6 +101,28 @@ static s32 split_edges(HuCamera* camera, s32* left, s32* right) {
     }
     if (*right >= SPLIT_W - 2) {
         *right = SPLIT_W;
+    }
+    // An edge beside a bar as far from the middle as is drawn where the game has it, or less than a pixel nearer.
+    if (split_strip > 0) {
+        s32 strip = (s32)(split_strip / (1.0f + camera_view_split_x(SPLIT_W / 2 + 1, 0.0f)));
+
+        if (*right == SPLIT_W / 2 - split_strip) {
+            *right = SPLIT_W / 2 - strip;
+        }
+        if (*left == SPLIT_W / 2 + split_strip) {
+            *left = SPLIT_W / 2 + strip;
+        }
+    }
+    // An edge a pixel short of a line's middle is drawn at it. The line is always at an even x, 160 and then 4 pixels
+    // further each frame as it slides to the screen's side, when the loser's view already ends at it and the winner's
+    // alone is a pixel short: an odd edge is the one short of it.
+    if (split_line) {
+        if (*right & 1) {
+            *right += 1;
+        }
+        if (*left & 1) {
+            *left -= 1;
+        }
     }
     return TRUE;
 }
@@ -650,14 +686,14 @@ static const OverscanScene overscan_scenes[] = {
 // - 0x30, Eye Sore: its four players' views, the brick strips between them kept in the window's middle. Each view's
 //   room is 3D and drawn whole in its widened view, the dark the game shows past its walls at 4:3's corners beside it.
 // - 0x33, End of the Line: its two views side by side, x 0 to 159 and 161 to 320, the line the game draws between them
-//   kept in the window's middle; then its finish shot, the winner's view slid out to the whole screen, a camera from x
-//   1 to 320 widened as the whole screen (split_edges), the line, slid to the screen's side with it, not drawn there
-//   (us.toml's hook in func_8010B640_end_of_the_line). Drawn from x 1, and with the line at x 0, it left a black
-//   column at 4:3's left edge. Its right view draws no triangle of no area in its pass (the engine's
-//   camera_view_split_right_bare): with one, its lane sign, the 1 on its post by the tunnels, was a square of the
-//   screen's own colours in specks.
+//   kept in the window's middle, each view drawn up to its middle (split_line); then its finish shot, the winner's view
+//   slid out to the whole screen, a camera from x 1 to 320 widened as the whole screen (split_edges), the line, slid to
+//   the screen's side with it, not drawn there (us.toml's hook in func_8010B640_end_of_the_line). Drawn from x 1, and
+//   with the line at x 0, it left a black column at 4:3's left edge. Its right view draws no triangle of no area in its
+//   pass (the engine's camera_view_split_right_bare): with one, its lane sign, the 1 on its post by the tunnels, was a
+//   square of the screen's own colours in specks.
 // - 0x36, Motor Rooter: the solo player's half, x 0 to 152, and the team's, 168 to 320, the lightning strip the game
-//   draws in the 16 pixels between them kept in the window's middle.
+//   draws over the 16 pixels between them kept in the window's middle, each half drawn up to it (split_strip).
 // - 0x37, Silly Screws: its two halves, x 0 to 159 and 161 to 320, the rope the game draws between them (a sprite at
 //   the screen's middle) kept in the window's middle. Each half's wall, a checkered model (0x580001) with its pipes, is
 //   3D, and drawn up to 1.78 (short_scenes).
@@ -748,6 +784,8 @@ void widescreen_overlay(s32 overlay) {
             split_scene = TRUE;
         }
     }
+    split_strip = (overlay == 0x36) ? MOTOR_ROOTER_STRIP : 0;
+    split_line = (overlay == 0x33);
     for (i = 0; i < SPLIT_CAMERAS; i++) {
         drawn_split[i] = -1;
     }
