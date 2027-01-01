@@ -108,9 +108,11 @@ void netplay_loader_started(s32 loader);
 void netplay_loader_drained(s32 loader);
 void netplay_loader_stopped(s32 loader);
 
-// The slots past the game's 36, and their tiles.
+// The slots past the game's 36, and their tiles, whose buffers a duel board's slots (duel_background.c) have too: the
+// game loads the two kinds of board's code at the same place, so only one is there at a time, and two sets are more than
+// the patches' memory holds in a build that adds patches of its own.
 static OverlayBgEntry extra_slots[SLOTS - GAME_SLOTS];
-static u16 extra_slot_data[SLOTS - GAME_SLOTS][SLOT_BYTES / 2] __attribute__((aligned(16)));
+u16 board_slot_data[BOARD_BACK_ARCHIVES][SLOT_BYTES / 2] __attribute__((aligned(16)));
 // The tiles to draw: [column][row], from (first_column, first_row) on the map.
 static OverlayBgEntry* grid[COLUMNS][ROWS];
 static s32 first_column, first_row;
@@ -187,7 +189,7 @@ RECOMP_PATCH void func_800E7130_shared_board_000FAD50(void) {
         s->unk1 = 0;
         s->unk2 = -1;
         // @recomp The game's 36 from its heap, as before, the others from here.
-        s->pixels = (i < GAME_SLOTS) ? HuMemAlloc(SLOT_BYTES) : extra_slot_data[i - GAME_SLOTS];
+        s->pixels = (i < GAME_SLOTS) ? HuMemAlloc(SLOT_BYTES) : board_slot_data[i - GAME_SLOTS];
         s->compressedData = NULL;
     }
     bzero(grid, sizeof(grid));
