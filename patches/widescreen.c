@@ -549,7 +549,6 @@ typedef struct {
 //   the window's top.
 // - 0x38, Crowd Cover, 1.62 about line 164 (zoom_centres): the desk over the paper and under it; the players and the
 //   Toads' cards at the paper's bottom stay whole.
-// - 0x39, Tick Tock Hop, 1.78: the clock's wooden case over and under its face.
 // - 0x3B, Winner's Wheel, 1.78: the brick wall's top and the checkered floor's front, the player's button cut at its
 //   base. The star behind the wheel, a picture the game draws through a viewport of its own that grows as it zooms
 //   out (mp_hud_view_picture_start), is zoomed with the scene: left as RT64 draws it, a 32:9 window stretched it into a
@@ -584,7 +583,7 @@ static const ShortScene zoomed_scenes[] = {
     { 0x07, 1.5f },  { 0x08, 1.78f }, { 0x09, 1.78f }, { 0x0B, 1.55f },
     { 0x0F, 1.78f }, { 0x11, 1.55f }, { 0x12, 1.78f }, { 0x13, 1.78f }, { 0x14, 1.78f }, { 0x16, 1.78f },
     { 0x1D, 1.45f }, { 0x1E, 1.55f }, { 0x25, 1.78f }, { 0x27, 1.55f },
-    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x39, 1.78f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
+    { 0x31, 1.55f }, { 0x38, 1.62f }, { 0x3B, 1.78f }, { 0x4F, 1.78f }, { 0x62, 1.78f },
     { 0x6B, 2.2f },  { 0x6C, 2.2f },  { 0x6D, 2.2f },  { 0x6E, 2.2f },  { 0x6F, 2.2f },  { 0x7A, 2.0f },
 };
 
@@ -619,7 +618,8 @@ static const SceneCentre zoom_centres[] = {
 // The minigames whose picture, a 2D picture of the screen's size, is held at its 4:3 size while their 3D goes to the
 // window's sides at its own, the picture's pattern drawn again past its sides out to the window's: the engine's
 // recomp_hud_scene_zoom at a widest of 4:3 itself, zoomed 1 times, and recomp_hud_scene_pattern with the pattern's
-// width in pixels of the 4:3 screen. At 2D Backgrounds' Original each is drawn at 4:3, as overlays_4x3's are.
+// width in pixels of the 4:3 screen, 0 where the game's patch draws what is past its sides itself. At 2D Backgrounds'
+// Original each is drawn at 4:3, as overlays_4x3's are.
 // - 0x06, Hide and Sneak, 31: the stage's front, a row of blocks 31 pixels apart, and the wooden floor under it go on
 //   to the window's sides. The forest behind the stage, which the pattern carries too, is under its two narrow
 //   curtains and the drape over them, drawn out past a 32:9 window's sides as their model loads (backdrops.c), which
@@ -635,12 +635,15 @@ static const SceneCentre zoom_centres[] = {
 //   a wider window was black at its sides (n64hub/mario-party-trinity-recomp#1035). Three Door Monty's wall is drawn in
 //   strips of its own (us.toml's wide strips hooks), held with the scene by the engine's
 //   mp_hud_wide_strips_picture_start; the moat's water under its doors is 3D (backdrops.c).
+// - 0x39, Tick Tock Hop, 0: the clock's wooden case goes on to the window's sides along its own lines
+//   (tick_tock_hop_sides.c). Zoomed to 1.78 it lost the top of the 12 and the bottom of the 6, and the stars there
+//   (mario-party-trinity-recomp#1024).
 typedef struct {
     u8 overlay;
     u8 pattern;
 } HeldScene;
 
-static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x2A, 0 }, { 0x2B, 0 } };
+static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x2A, 0 }, { 0x2B, 0 }, { 0x39, 0 } };
 void scene_patches_overlay(s32 overlay);
 
 static const ShortScene short_scenes[] = {

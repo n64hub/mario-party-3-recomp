@@ -9,7 +9,8 @@ issues.
   to `patches/widescreen.c`'s `short_scenes`, `zoomed_scenes`, `curtain_scenes` and `overlays_4x3`, whose comments give
   each one's reason in full. N is a window's width over its height: 16:9 is 1.78, 21:9 is 2.33 and 32:9 is 3.56.
   - *fills*: the picture reaches the sides of a 32:9 window, its 3D by showing more of the stage, never stretched, with
-    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern carried on past it.
+    a backdrop as wide as the screen stretched with it, or held at its 4:3 size with its pattern or more of its art drawn
+    on past it.
   - *fills to N: what ends*: in a window wider than N:1, what is named ends before the window's sides, in all of the
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
@@ -86,7 +87,7 @@ issues.
 | Motor Rooter (0x36) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Motor+Rooter%22) |
 | Silly Screws (0x37) | narrower: 1.78 | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Silly+Screws%22) |
 | Crowd Cover (0x38) | zoomed to 1.62: the desk over and under the paper | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Crowd+Cover%22) |
-| Tick Tock Hop (0x39) | zoomed to 1.78: the clock's wooden case over and under its face | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tick+Tock+Hop%22) |
+| Tick Tock Hop (0x39) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tick+Tock+Hop%22) |
 | Fowl Play (0x3A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Fowl+Play%22) |
 | Winner's Wheel (0x3B) | zoomed to 1.78: the brick wall's top and the checkered floor's front | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Winner%27s+Wheel%22) |
 | Hey, Batter, Batter! (0x3C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hey%2C+Batter%2C+Batter%21%22) |
