@@ -97,7 +97,12 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 #define STRAIGHT_PLEATS 18
 // A column's vertices: the cloth at the top, at the hem's top and at the screen's bottom, and the one behind the hem.
 #define STRAIGHT_ROWS 5
-#define STRAIGHT_HEM_TOP 212
+#define STRAIGHT_HEM_TOP 210
+// Its texture's rows to its fringe's end.
+#define STRAIGHT_HEM_ROWS 31
+// The commands of both sides: a load of vertices and three quads a pleat, then the shadows' state, their load and quad a
+// side, and the end.
+#define STRAIGHT_COMMANDS (SIDES * (STRAIGHT_PLEATS * 4 + 2) + 4)
 // The shadow on the picture: how wide, and how dark at the curtain, out of 255.
 #define SHADOW 6.0f
 #define SHADOW_ALPHA 110
@@ -113,7 +118,7 @@ static Vtx straight_mesh[SIDES][STRAIGHT_PLEATS + 1][STRAIGHT_ROWS];
 static Vtx shadow_mesh[SIDES][4];
 static Gfx ready[80];
 static Gfx draw[SIDES][COMMANDS];
-static Gfx straight_draw[SIDES * (STRAIGHT_PLEATS * 3 + 2) + 8];
+static Gfx straight_draw[STRAIGHT_COMMANDS];
 static Gfx done[24];
 static Gfx restore[16];
 static Mtx projection;
@@ -166,6 +171,11 @@ static void read_cloth(s32 file, s32 id) {
             const u8* c = pal + 4 + index * 4;
 
             cloth[i] = (index < be16(pal + 2)) ? GPACK_RGBA5551(c[0], c[1], c[2], c[3] >> 7) : 1;
+        }
+        // The blue one's first column is cut out whole, and the picture would show through it beside a panel: its black
+        // outline, the next column, covers it too.
+        for (i = 0; straight && (i < CLOTH); i++) {
+            cloth[i * CLOTH] = cloth[i * CLOTH + 1];
         }
     }
     DataClose(data);
@@ -279,7 +289,7 @@ static void sew_straight(void) {
 
             set_vertex(&v[0], side, out, 0, s, 0, light, 255);
             set_vertex(&v[1], side, out, STRAIGHT_HEM_TOP, s, 0, light, 255);
-            set_vertex(&v[2], side, out, SCREEN_H, s, HEM_ROWS * 32, light, 255);
+            set_vertex(&v[2], side, out, SCREEN_H, s, STRAIGHT_HEM_ROWS * 32, light, 255);
             set_vertex(&v[3], side, out, STRAIGHT_HEM_TOP, s, 0, 70, 255);
             set_vertex(&v[4], side, out, SCREEN_H, s, 0, 70, 255);
         }
