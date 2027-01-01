@@ -87,6 +87,12 @@ static s32 split_strip = 0;
 // edges left strips of the frame's clear, sky blue, beside the line, 2 and 7 pixels wide at 2560x720.
 static s32 split_line = FALSE;
 
+// Whether those pieces meet under lines the game draws through one moving point, each piece's inner edge a pixel short
+// of it (widescreen_overlay): Aces High's quarters, whose point starts at the screen's middle and moves to the far
+// corner of the winner's once a player wins. Drawn further out with the window's width, those edges left strips of the
+// frame's clear, sky blue, beside the line down the screen.
+static s32 split_point = FALSE;
+
 // The screen's width in whole pixels (macros.h's SCREEN_WIDTH is a float).
 #define SPLIT_W 320
 
@@ -128,6 +134,17 @@ static s32 split_edges(HuCamera* camera, s32* left, s32* right) {
             *right += 1;
         }
         if (*left & 1) {
+            *left -= 1;
+        }
+    }
+    // An inner edge a pixel short of the point the pieces meet at is drawn at it, under the line there. The point's x
+    // isn't whole as it moves, and the edges and the line are each cut to a whole pixel, the edges still a pixel short.
+    // A piece the winner's has left no room, its edge at the screen's side itself, stays there.
+    if (split_point) {
+        if ((*right > 0) && (*right < SPLIT_W)) {
+            *right += 1;
+        }
+        if ((*left > 0) && (*left < SPLIT_W)) {
             *left -= 1;
         }
     }
@@ -679,12 +696,13 @@ static const OverscanScene overscan_scenes[] = {
 //   4:3 to the window's side.
 // - 0x10, Cosmic Coaster: its two tracks side by side, the strip of track the game draws between them kept in the
 //   window's middle. Each track's space, its stars, rocks and the Bowser panels, is 3D and goes on past 4:3.
-// - 0x17, Aces High: its four players' quarters, the black lines between them and the radar where they meet kept in
-//   the window's middle. Each quarter's sky and its bank of cloud are 3D and go on past 4:3. Once a player wins, the
-//   point where the quarters meet moves to the screen's far corner of theirs, the line down the screen moved with
-//   their widened quarter's edge and not drawn once it is at the side, nor the line across once it is at the top or
-//   bottom (us.toml's hook in func_8010D1D8_aces_high), the winner's view, x 0 to 318 or 2 to 320 by y 0 to 238 or 2
-//   to 240, then widened as the whole screen (split_edges, split_rows).
+// - 0x17, Aces High: its four players' quarters, the black lines between them and the radar where they meet kept in the
+//   window's middle, each quarter drawn up to the middle of the line down the screen (split_point). Each quarter's sky
+//   and its bank of cloud are 3D and go on past 4:3. Once a player wins, the point where the quarters meet moves to the
+//   screen's far corner of theirs, the line down the screen moved with their widened quarter's edge and not drawn once
+//   it is at the side, nor the line across once it is at the top or bottom (us.toml's hook in func_8010D1D8_aces_high),
+//   the winner's view, x 0 to 318 or 2 to 320 by y 0 to 238 or 2 to 240, then widened as the whole screen (split_edges,
+//   split_rows).
 // - 0x24, Frigid Bridges: its four players' quarters, x 1 to 159 and 161 to 319, y 1 to 119 and 121 to 239.
 // - 0x30, Eye Sore: its four players' views, the brick strips between them kept in the window's middle. Each view's
 //   room is 3D and drawn whole in its widened view, the dark the game shows past its walls at 4:3's corners beside it.
@@ -841,6 +859,7 @@ void widescreen_overlay(s32 overlay) {
     }
     split_strip = (overlay == 0x36) ? MOTOR_ROOTER_STRIP : 0;
     split_line = (overlay == 0x33);
+    split_point = (overlay == 0x17);
     for (i = 0; i < SPLIT_CAMERAS; i++) {
         drawn_split[i] = -1;
     }
