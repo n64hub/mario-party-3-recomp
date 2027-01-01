@@ -1,4 +1,4 @@
-// The red stage curtains at a wide window's sides in Game Guy's Roulette (omovl 0x42), Lucky 7 (0x43) and Sweet
+// The stage curtains at a wide window's sides in Game Guy's Roulette (omovl 0x42), Lucky 7 (0x43) and Sweet
 // Surprise (0x45), and in Eatsa Pizza (0x0B), Messy Memory (0x1D), Picture Imperfect (0x1E), Pipe Cleaners (0x27) and
 // Winner's Wheel (0x3B).
 // They are made for 4:3: the 3D or the picture ends at the screen's sides, and what is in it reaches the top and
@@ -29,6 +29,13 @@
 // picture's sides, and are drawn aside as far as the camera has come, to stand where the other scenes' do as it stops.
 // Each is drawn in to its outer end, which stays where it is, so a window of any width is covered all the while. They go
 // by the distance the game has and keep nothing of their own, so they can't come apart from the camera.
+//
+// Pipe Cleaners' are blue, the others' red, and hang straight, as Hide and Sneak's stage has them (#689): its curtain's
+// own texture, two pleats mirrored to a panel with a black outline down both sides and the gold hem at the bottom, and
+// its panels side by side from 4:3's side out. One panel fills a 16:9 window's side, its outer outline just past the
+// window, where it would be a black line down the window's edge.
+// A darker cloth hangs behind the hem, where the fringe is cut out, and a soft shadow falls from the inner edge on the
+// picture's first pixels.
 
 #include "patches.h"
 #include "game/data.h"
@@ -50,6 +57,9 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 
 #define CURTAIN_FILE 0x430002
 #define CURTAIN_BMP 15
+// Hide and Sneak's stage, and its curtain's texture: 32x32 texels too, of 41 colours.
+#define BLUE_FILE 0x270002
+#define BLUE_BMP 11
 #define CLOTH 32 // texels across and down
 #define COLORS 16
 
@@ -80,15 +90,36 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 // The matrix groups of the curtains that part, one a side, so RT64 draws them between the game's frames too.
 #define PART_GROUP 0x43555200
 #define FRAMES 3
+// The blue curtains' scene, and their shape: how far over the picture their inner edge is, a pleat's width, half of
+// 16:9's side and that and the outline's two and a half pixels, and enough pleats to hang out past FAR.
+#define PIPES 0x27
+#define STRAIGHT_EDGE 1.5f
+#define STRAIGHT_PLEAT 28.8f
+#define STRAIGHT_PLEATS 18
+// A column's vertices: the cloth at the top, at the hem's top and at the screen's bottom, and the one behind the hem.
+#define STRAIGHT_ROWS 5
+#define STRAIGHT_HEM_TOP 210
+// Its texture's rows to its fringe's end.
+#define STRAIGHT_HEM_ROWS 31
+// The commands of both sides: a load of vertices and three quads a pleat, then the shadows' state, their load and quad a
+// side, and the end.
+#define STRAIGHT_COMMANDS (SIDES * (STRAIGHT_PLEATS * 4 + 2) + 4)
+// The shadow on the picture: how wide, and how dark at the curtain, out of 255.
+#define SHADOW 6.0f
+#define SHADOW_ALPHA 110
 
 static s32 hung; // whether the scene playing has the curtains, and the sides are theirs and not black
 static s32 front; // whether they are over the sprites in front of the 3D too
 static s32 parts; // whether they part with Winner's Wheel's camera
+static s32 straight; // whether they are the blue ones, which hang straight
 static s32 sewn; // whether the mesh and the lists are made
 static u16 cloth[CLOTH * CLOTH] __attribute__((aligned(8)));
 static Vtx mesh[SIDES][COLUMNS][ROWS];
+static Vtx straight_mesh[SIDES][STRAIGHT_PLEATS + 1][STRAIGHT_ROWS];
+static Vtx shadow_mesh[SIDES][4];
 static Gfx ready[80];
 static Gfx draw[SIDES][COMMANDS];
+static Gfx straight_draw[STRAIGHT_COMMANDS];
 static Gfx done[24];
 static Gfx restore[16];
 static Mtx projection;
@@ -120,25 +151,32 @@ static const u8* chunk(const u8* data, u32 tag, s32 id) {
 }
 
 // The cloth from the game's file, its colours 16-bit: a BMP1 chunk is the texture's id, its format, its width, its
-// height, its palette's id and its pixels from byte 17, two to a byte; a PAL1 chunk the palette's id, its count and its
-// colours, 4 bytes each.
-static void read_cloth(void) {
-    u8* data = DataRead(CURTAIN_FILE);
+// height, its palette's id, its pixels' size in bytes at byte 13 and its pixels from byte 17, two to a byte or one; a
+// PAL1 chunk the palette's id, its count and its colours, 4 bytes each.
+static void read_cloth(s32 file, s32 id) {
+    u8* data = DataRead(file);
     const u8* bmp;
     const u8* pal;
+    s32 bytes;
     s32 i;
 
     if (data == NULL) {
         return;
     }
-    bmp = chunk(data, 0x424D5031, CURTAIN_BMP);
+    bmp = chunk(data, 0x424D5031, id);
     pal = (bmp != NULL) ? chunk(data, 0x50414C31, be16(bmp + 9)) : NULL;
     if ((pal != NULL) && (be16(bmp + 5) == CLOTH) && (be16(bmp + 7) == CLOTH)) {
+        bytes = (be32(bmp + 13) == CLOTH * CLOTH);
         for (i = 0; i < CLOTH * CLOTH; i++) {
-            s32 index = (i & 1) ? (bmp[17 + i / 2] & 0xF) : (bmp[17 + i / 2] >> 4);
+            s32 index = bytes ? bmp[17 + i] : ((i & 1) ? (bmp[17 + i / 2] & 0xF) : (bmp[17 + i / 2] >> 4));
             const u8* c = pal + 4 + index * 4;
 
             cloth[i] = (index < be16(pal + 2)) ? GPACK_RGBA5551(c[0], c[1], c[2], c[3] >> 7) : 1;
+        }
+        // The blue one's first column is cut out whole, and the picture would show through it beside a panel: its black
+        // outline, the next column, covers it too.
+        for (i = 0; straight && (i < CLOTH); i++) {
+            cloth[i * CLOTH] = cloth[i * CLOTH + 1];
         }
     }
     DataClose(data);
@@ -225,6 +263,58 @@ static Gfx* draw_curtain(Gfx* gfx, Vtx (*columns)[ROWS], s32 pleats) {
     return gfx;
 }
 
+static void set_vertex(Vtx* v, s32 side, f32 out, s32 y, s32 s, s32 t, s32 light, s32 alpha) {
+    v->v.ob[0] = (s16)((side == 0) ? (-out * UNIT) : ((SCREEN_W + out) * UNIT));
+    v->v.ob[1] = y * UNIT;
+    v->v.ob[2] = 0;
+    v->v.flag = 0;
+    v->v.tc[0] = s;
+    v->v.tc[1] = t;
+    v->v.cn[0] = v->v.cn[1] = v->v.cn[2] = light;
+    v->v.cn[3] = alpha;
+}
+
+// The blue curtains of both sides and their shadows.
+static void sew_straight(void) {
+    Gfx* gfx = straight_draw;
+    s32 side;
+    s32 column;
+
+    for (side = 0; side < SIDES; side++) {
+        for (column = 0; column <= STRAIGHT_PLEATS; column++) {
+            Vtx* v = straight_mesh[side][column];
+            f32 out = STRAIGHT_PLEAT * (f32)column - STRAIGHT_EDGE;
+            // The outline at a panel's sides, half a texel in, and the dark fold between its two pleats.
+            s32 s = (column & 1) ? (CLOTH * 32 - 16) : 16;
+            s32 light = (column == 0) ? 150 : 255;
+
+            set_vertex(&v[0], side, out, 0, s, 0, light, 255);
+            set_vertex(&v[1], side, out, STRAIGHT_HEM_TOP, s, 0, light, 255);
+            set_vertex(&v[2], side, out, SCREEN_H, s, STRAIGHT_HEM_ROWS * 32, light, 255);
+            set_vertex(&v[3], side, out, STRAIGHT_HEM_TOP, s, 0, 70, 255);
+            set_vertex(&v[4], side, out, SCREEN_H, s, 0, 70, 255);
+        }
+        for (column = 0; column < STRAIGHT_PLEATS; column++) {
+            gSPVertex(gfx++, straight_mesh[side][column], STRAIGHT_ROWS * 2, 0);
+            gSP2Triangles(gfx++, 3, 8, 9, 0, 3, 9, 4, 0);
+            gSP2Triangles(gfx++, 0, 5, 6, 0, 0, 6, 1, 0);
+            gSP2Triangles(gfx++, 1, 6, 7, 0, 1, 7, 2, 0);
+        }
+        set_vertex(&shadow_mesh[side][0], side, -STRAIGHT_EDGE, 0, 0, 0, 0, SHADOW_ALPHA);
+        set_vertex(&shadow_mesh[side][1], side, -STRAIGHT_EDGE, SCREEN_H, 0, 0, 0, SHADOW_ALPHA);
+        set_vertex(&shadow_mesh[side][2], side, -STRAIGHT_EDGE - SHADOW, 0, 0, 0, 0, 0);
+        set_vertex(&shadow_mesh[side][3], side, -STRAIGHT_EDGE - SHADOW, SCREEN_H, 0, 0, 0, 0);
+    }
+    gDPPipeSync(gfx++);
+    gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
+    for (side = 0; side < SIDES; side++) {
+        gSPVertex(gfx++, shadow_mesh[side], 4, 0);
+        gSP2Triangles(gfx++, 0, 1, 3, 0, 0, 3, 2, 0);
+    }
+    gSPEndDisplayList(gfx++);
+}
+
 // A side's matrix, its curtains drawn in pixels further in: the mesh's units to pixels, and wider about FAR.
 static void place(Mtx* mtx, s32 side, f32 in) {
     f32 wider = (FAR + in) / FAR;
@@ -294,6 +384,7 @@ static void sew(void) {
         gfx = draw_curtain(gfx, mesh[side] + BACK_PLEATS + 1, FRONT_PLEATS);
         gSPEndDisplayList(gfx++);
     }
+    sew_straight();
 
     gfx = done;
     gEXEnable(gfx++);
@@ -322,11 +413,12 @@ void game_guy_curtains_hang(s32 overlay, s32 curtains, s32 in_front) {
     hung = curtains && recomp_bg_zoom_2d();
     front = in_front;
     parts = (overlay == WHEEL);
+    straight = (overlay == PIPES);
     if (curtains) {
         if (!sewn) {
             sew();
         }
-        read_cloth();
+        read_cloth(straight ? BLUE_FILE : CURTAIN_FILE, straight ? BLUE_BMP : CURTAIN_BMP);
     }
 }
 
@@ -366,8 +458,12 @@ void game_guy_curtains_draw(Gfx** gfx, s32 ended) {
     } else {
         gEXMatrixGroupNoInterpolate((*gfx)++, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
         gSPMatrix((*gfx)++, &units, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_PUSH);
-        gSPDisplayList((*gfx)++, draw[0]);
-        gSPDisplayList((*gfx)++, draw[1]);
+        if (straight) {
+            gSPDisplayList((*gfx)++, straight_draw);
+        } else {
+            gSPDisplayList((*gfx)++, draw[0]);
+            gSPDisplayList((*gfx)++, draw[1]);
+        }
         gSPPopMatrix((*gfx)++, G_MTX_MODELVIEW);
         gEXPopMatrixGroup((*gfx)++, G_MTX_MODELVIEW);
     }
