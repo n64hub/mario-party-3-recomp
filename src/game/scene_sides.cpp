@@ -25,15 +25,13 @@ namespace {
 
     // patches/slot_synch.h's.
     constexpr int32_t SIDE_COLUMNS = 42;
-    constexpr int32_t SIDES_W = 64;
-    constexpr int32_t SIDES_CLOUD = 44;
-    constexpr int32_t SKY_ROWS = 81;
-    constexpr int32_t CLOUD_COLUMNS = 20;
+    constexpr int32_t SIDE_PIECES = 3;
+    constexpr int32_t SIDES_W = SIDE_COLUMNS + 2;
 
-    // The rows of a texture 64 texels wide that the RDP's texture memory holds, and those drawn of them: the last is
-    // what the one before it is filtered with.
-    constexpr int32_t ROWS_LOADED = 32;
-    constexpr int32_t ROWS_DRAWN = 31;
+    // The rows of a texture SIDES_W texels wide that the RDP's texture memory holds (2048 texels), and those drawn of
+    // them: the last is what the one before it is filtered with.
+    constexpr int32_t ROWS_LOADED = 46;
+    constexpr int32_t ROWS_DRAWN = 45;
 
     constexpr gpr OVERLAY = (gpr)(int32_t)0x800CE200;
     constexpr int32_t SLOT_SYNCH = 0x14;
@@ -112,9 +110,9 @@ extern "C" void mp3_scene_sides_start(uint8_t* rdram, gpr gfx, gpr sprite) {
         return;
     }
     float zoom = side_widest / (4.0f / 3.0f);
-    // How far past the picture's edge the window reaches, in the picture's pixels, and the repeats that cover it.
+    // How far past the picture's edge the window reaches, in the picture's pixels, and the pieces that cover it.
     float past = SCREEN_H / 2.0f * aspect / zoom - HALF;
-    int32_t repeats = std::min((int32_t)std::ceil(past / SIDE_COLUMNS), 16);
+    int32_t pieces = std::min((int32_t)std::ceil(past / SIDE_COLUMNS), 16);
 
     std::vector<GfxCommand> out(5);
     gEXEnable(&out[0]);
@@ -131,23 +129,22 @@ extern "C" void mp3_scene_sides_start(uint8_t* rdram, gpr gfx, gpr sprite) {
     command(out, 0xE200001C, 0x0F0A4000);          // gDPSetRenderMode(G_RM_OPA_SURF, G_RM_OPA_SURF2)
     command(out, 0xFCFFFFFF, 0xFFFCF279);          // gDPSetCombineMode(G_CC_DECALRGBA, G_CC_DECALRGBA)
     for (int32_t side = 0; side < 2; side++) {
-        uint32_t texture = side_textures + side * SIDES_W * SCREEN_H * 2;
-        for (int32_t top = 0; top < SCREEN_H; top += ROWS_DRAWN) {
-            int32_t bottom = std::min(top + ROWS_DRAWN, SCREEN_H);
-            load(out, texture, top);
-            for (int32_t k = 0; k < repeats; k++) {
-                int32_t x = (side == 0) ? -(k + 1) * SIDE_COLUMNS : SCREEN_W + k * SIDE_COLUMNS;
-                piece(out, x, SIDE_COLUMNS, top, bottom, 1, zoom);
+        // The first texture is the piece next to the picture, the others the ones past it by turns.
+        for (int32_t which = 0; which < std::min(pieces, SIDE_PIECES); which++) {
+            uint32_t texture = side_textures + (side * SIDE_PIECES + which) * SIDES_W * SCREEN_H * 2;
+            for (int32_t top = 0; top < SCREEN_H; top += ROWS_DRAWN) {
+                int32_t bottom = std::min(top + ROWS_DRAWN, SCREEN_H);
+                load(out, texture, top);
+                for (int32_t k = which; k < pieces; k += (which == 0) ? pieces : (SIDE_PIECES - 1)) {
+                    int32_t x = (side == 0) ? -(k + 1) * SIDE_COLUMNS : SCREEN_W + k * SIDE_COLUMNS;
+                    piece(out, x, SIDE_COLUMNS, top, bottom, 1, zoom);
+                }
+                if (which == 0) {
+                    // One column more under the picture, whose edge column may cover its outermost pixel in part.
+                    piece(out, (side == 0) ? 0 : SCREEN_W - 1, 1, top, bottom, (side == 0) ? SIDE_COLUMNS : 1, zoom);
+                }
+                command(out, 0xE7000000, 0);
             }
-            // One column more under the picture, whose edge column may cover its outermost pixel in part.
-            int32_t under = (side == 0) ? 0 : SCREEN_W - 1;
-            piece(out, under, 1, top, bottom, (side == 0) ? 1 : SIDE_COLUMNS, zoom);
-            if (top < SKY_ROWS) {
-                int32_t sky = std::min(bottom, SKY_ROWS);
-                piece(out, (side == 0) ? -CLOUD_COLUMNS : SCREEN_W, CLOUD_COLUMNS, top, sky, SIDES_CLOUD, zoom);
-                piece(out, under, 1, top, sky, (side == 0) ? SIDES_CLOUD + CLOUD_COLUMNS - 1 : SIDES_CLOUD, zoom);
-            }
-            command(out, 0xE7000000, 0);
         }
     }
     size_t n = out.size();
