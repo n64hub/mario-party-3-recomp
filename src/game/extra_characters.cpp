@@ -17,6 +17,7 @@
 // - movements of single minigames and scenes, in three directories all characters share (SHARED_MOVES).
 // - pictures and textures of its head and its name (HEADS), one file a character, by its number, or one sheet.
 // - models of single minigames that its head is a part of, or all of it (PIECES), one file a character.
+// - its club in Chip Shot Challenge (CLUB_FIRST), one file a character.
 //
 // An extra character has a model and a few movements. The others are those of the game's players made over for its build
 // (retarget.h). The rest of what it lacks is made too: a hand to carry things with, shut eyes, a picture of it (models.h).
@@ -52,6 +53,15 @@ namespace {
         {6, 22, 72, 72}, {6, 29, 116, 119},
     };
 
+    // Chip Shot Challenge: a character's golf club, and the movements it makes with it, over the ball and the swing, which
+    // no other minigame has. The club is as long as the players' hands are high, and an extra character's hands are lower.
+    constexpr uint32_t GOLF_DIR = 60, CLUB_FIRST = 10, ADDRESS = 0x5E, SWING = 0x5F;
+    // So its club is smaller, and it holds it higher: hands that float by `lift`, arms on its shoulders further to the
+    // front by `reach` degrees. With these the club's head is on the ground over the ball, as the players' are.
+    struct Golf {
+        float size, lift, reach;
+    };
+
     struct Place {
         uint32_t dir, file;
         int number = 0; // of the picture or the texture
@@ -67,6 +77,7 @@ namespace {
         int hand;
         std::array<float, 3> hook;
         Build build;
+        Golf golf;
         Dye dye;
         // Pictures of it, none (directory 0) for one made from the model: its face with its eyes shut, its head and all of
         // it, cut out.
@@ -83,20 +94,22 @@ namespace {
     const Build TOAD = {0, 6, {1}, {4}, {3}, {5}, 2, true, false};
     const Build BABY_BOWSER = {0, 6, {1, 2}, {4, 5}, {7}, {8}, 3, true, true};
     const Build BELLTOP = {0, 3, {7}, {11}, {1}, {2}, 10, true, true};
+    constexpr Golf TOAD_GOLF = {0.55f, 20, 0}, BABY_BOWSER_GOLF = {0.85f, 0, 0}, BELLTOP_GOLF = {0.65f, 0, 38};
     constexpr const char* TOAD_IS = "Always up for a party!";
     constexpr const char* BABY_BOWSER_IS = "Little rascal!";
     const Character CHARACTER[mp3_extra::Count] = {
-        {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, {340, 372, 220}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
-        {"Battle T", "Ready for a battle!", {10, 40}, {}, -1, {}, TOAD, {}, {FACES_DIR, BLINKS, 1}, NONE, NONE},
-        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 275}, {10, 256},
-            {19, 305}, {53, 6}},
-        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 0}, {10, 256},
-            {19, 305}, {53, 6}},
-        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, {70, 175, 220}, {10, 256},
-            {19, 305}, {53, 6}},
+        {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, TOAD_GOLF, {340, 372, 220}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
+        {"Battle T", "Ready for a battle!", {10, 40}, {}, -1, {}, TOAD, TOAD_GOLF, {}, {FACES_DIR, BLINKS, 1}, NONE, NONE},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, BABY_BOWSER_GOLF,
+            {70, 175, 275}, {10, 256}, {19, 305}, {53, 6}},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, BABY_BOWSER_GOLF,
+            {70, 175, 0}, {10, 256}, {19, 305}, {53, 6}},
+        {"Baby Bowser", BABY_BOWSER_IS, {10, 238}, {}, 2, {-20, 0, 0}, BABY_BOWSER, BABY_BOWSER_GOLF,
+            {70, 175, 220}, {10, 256}, {19, 305}, {53, 6}},
         {"Belltop", "Starts every duel!\nHe pays the winner in coins.", {10, 283}, {8, 9, 11, 12}, 7, {-75, 0, 0},
-            BELLTOP, {}, NONE, NONE, NONE, 0.49f, false},
-        {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, {340, 372, 46}, {FACES_DIR, BLINKS, 1}, {19, 296}, {53, 3}},
+            BELLTOP, BELLTOP_GOLF, {}, NONE, NONE, NONE, 0.49f, false},
+        {"Toad", TOAD_IS, {10, 0}, {}, -1, {}, TOAD, TOAD_GOLF, {340, 372, 46}, {FACES_DIR, BLINKS, 1}, {19, 296},
+            {53, 3}},
     };
 
     enum class How {
@@ -180,6 +193,10 @@ namespace {
             if (m.chr == chr && m.dir == dir && file >= m.first && file <= m.last) return &m;
         }
         return nullptr;
+    }
+
+    bool is_club(int chr, uint32_t dir, uint32_t file) {
+        return dir == GOLF_DIR && file == CLUB_FIRST + uint32_t(chr);
     }
 
     Picture picture(Rom rom, Place at) {
@@ -365,9 +382,15 @@ namespace {
         // Its own movements are Mario's; one of a minigame is that of the character it plays as, whose place in it it
         // takes.
         uint32_t from = own ? OWN[0] : OWN[chr];
+        std::vector<Joint> joints = mp3::read_joints(model);
+        Build build = c.build;
+        if (own && (file == ADDRESS || file == SWING) && !joints.empty()) {
+            build.reach = c.golf.reach;
+            for (int hand : {build.right_arm.back(), build.left_arm.back()}) joints[hand].move[1] += c.golf.lift;
+        }
         return mp3::retarget(mp3::read_file(rom, own ? from : dir, file),
                              mp3::read_joints(mp3::read_file(rom, from, MODEL_LOW)), own ? HUMAN : build_of(chr),
-                             mp3::read_joints(model), c.build);
+                             joints, build);
     }
 
     using Vec = std::array<float, 3>;
@@ -546,7 +569,7 @@ void mp3_extra::write(Rom rom, Picture& p, Box box, const std::string& words) {
 
 bool mp3_extra::shows(int chr, uint32_t dir, uint32_t file) {
     return (dir == OWN[chr] && file <= FACES) || moves_of(chr, dir, file) || head_of(chr, dir, file) ||
-        piece_of(chr, dir, file);
+        piece_of(chr, dir, file) || is_club(chr, dir, file);
 }
 
 std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, uint32_t file) {
@@ -557,6 +580,7 @@ std::vector<uint8_t> mp3_extra::make(Rom rom, const Plays& plays, uint32_t dir, 
         if (const Piece* piece = piece_of(chr, dir, file)) {
             return piece_file(rom, c, *piece, chr, mp3::read_file(rom, dir, file));
         }
+        if (is_club(chr, dir, file)) return mp3::scaled(mp3::read_file(rom, dir, file), c.golf.size);
         const Head* h = head_of(chr, dir, file);
         if (!h) return body_file(rom, c, chr, dir, file);
         if (out.empty()) out = mp3::read_file(rom, dir, file);
