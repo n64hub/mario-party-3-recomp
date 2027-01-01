@@ -1,10 +1,10 @@
 // The red stage curtains at a wide window's sides in Game Guy's Roulette (omovl 0x42), Lucky 7 (0x43) and Sweet
-// Surprise (0x45), and in Messy Memory (0x1D), Picture Imperfect (0x1E) and Pipe Cleaners (0x27). They are made for 4:3:
-// the 3D or the picture ends at the screen's sides, and what is in it reaches the top and bottom, so nothing of them can
-// be cut to fill a wider window. Each is drawn at 4:3 whole (widescreen.c's curtain_scenes, which says why of each), and
-// the window's sides past it are two curtains pulled back, as at the sides of Mario Party's Slot Machine: a darker one
-// hanging straight behind, its inner edge over the picture's side by a few pixels (so no seam shows between them), and a
-// brighter one in front, gathered at a tie and flaring out under it.
+// Surprise (0x45), and in Messy Memory (0x1D), Picture Imperfect (0x1E), Pipe Cleaners (0x27) and Winner's Wheel (0x3B).
+// They are made for 4:3: the 3D or the picture ends at the screen's sides, and what is in it reaches the top and
+// bottom, so nothing of them can be cut to fill a wider window. Each is drawn at 4:3 whole (widescreen.c's
+// curtain_scenes, which says why of each), and the window's sides past it are two curtains pulled back, as at the sides
+// of Mario Party's Slot Machine: a darker one hanging straight behind, its inner edge over the picture's side by a few
+// pixels (so no seam shows between them), and a brighter one in front, gathered at a tie and flaring out under it.
 //
 // Their cloth is the game's own, the pleats with the gold hem of Curtain Call's curtains (CURTAIN_FILE's texture
 // CURTAIN_BMP, 32x32 texels of 16 colours), read from the player's ROM as a scene starts. A pleat is one texture wide,
@@ -21,11 +21,21 @@
 // scissor from the window's left edge to its right is theirs alone. Nothing of them is the game's state: their mesh and
 // their display lists are made once, the same for every window, and the file is read and let go of whatever the
 // window's shape, so the game's heap is the same on every PC (online play).
+//
+// In Winner's Wheel they part as it opens. It starts close up on the wheel, and once the wheel's lights are lit its
+// camera moves back until the whole stage is in view: func_80109130_winners_wheel takes the camera's distance, CZoom,
+// from WHEEL_NEAR to WHEEL_FAR in 30 of the game's frames. The curtains start CLOSED pixels further in, over the
+// picture's sides, and are drawn aside as far as the camera has come, to stand where the other scenes' do as it stops.
+// Each is drawn in to its outer end, which stays where it is, so a window of any width is covered all the while. They go
+// by the distance the game has and keep nothing of their own, so they can't come apart from the camera.
 
 #include "patches.h"
 #include "game/data.h"
 #include "rt64_extended_gbi.h"
 #include "../lib/mario-party-engine/patches/camera_view.h"
+
+extern s16 D_800D418E_main; // which of a frame's three sets of camera matrices is this frame's
+extern f32 CZoom;
 
 f32 mp_aspect_ratio(void);
 s32 recomp_bg_zoom_2d(void);
@@ -58,19 +68,31 @@ void guMtxF2L(float mf[4][4], Mtx* m);
 #define TIE 152.0f
 #define SIDES 2
 #define COLUMNS ((BACK_PLEATS + 1) + (FRONT_PLEATS + 1))
-// The commands of a side's pleats (a load of vertices and seven pairs of quads each, two triangles a command), and
-// those around them.
-#define COMMANDS (SIDES * (BACK_PLEATS + FRONT_PLEATS) * ROWS + 96)
+// The commands of a side's pleats: a load of vertices and fourteen quads each, two triangles a command, and the end.
+#define COMMANDS ((BACK_PLEATS + FRONT_PLEATS) * ROWS + 1)
+// Winner's Wheel's camera, close up and with the whole stage in view, and how far in the curtains are close up: short of
+// the wheel, whose rim is 55 pixels from 4:3's sides then.
+#define WHEEL 0x3B
+#define WHEEL_NEAR 1800.0f
+#define WHEEL_FAR 2887.1f
+#define CLOSED 40.0f
+// The matrix groups of the curtains that part, one a side, so RT64 draws them between the game's frames too.
+#define PART_GROUP 0x43555200
+#define FRAMES 3
 
 static s32 hung; // whether the scene playing has the curtains, and the sides are theirs and not black
 static s32 front; // whether they are over the sprites in front of the 3D too
+static s32 parts; // whether they part with Winner's Wheel's camera
 static s32 sewn; // whether the mesh and the lists are made
 static u16 cloth[CLOTH * CLOTH] __attribute__((aligned(8)));
 static Vtx mesh[SIDES][COLUMNS][ROWS];
-static Gfx draw[COMMANDS];
+static Gfx ready[80];
+static Gfx draw[SIDES][COMMANDS];
+static Gfx done[24];
 static Gfx restore[16];
 static Mtx projection;
 static Mtx units;
+static Mtx parted[FRAMES][SIDES];
 static Vp viewport = { { { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 }, { SCREEN_W * 2, SCREEN_H * 2, G_MAXZ / 2, 0 } } };
 
 static u32 be32(const u8* p) {
@@ -202,23 +224,33 @@ static Gfx* draw_curtain(Gfx* gfx, Vtx (*columns)[ROWS], s32 pleats) {
     return gfx;
 }
 
-static void sew(void) {
+// A side's matrix, its curtains drawn in pixels further in: the mesh's units to pixels, and wider about FAR.
+static void place(Mtx* mtx, s32 side, f32 in) {
+    f32 wider = (FAR + in) / FAR;
     f32 m[4][4];
-    Gfx* gfx = draw;
-    s32 side;
     s32 i;
     s32 j;
+
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 4; j++) {
+            m[i][j] = (i == j) ? 1.0f : 0.0f;
+        }
+    }
+    m[0][0] = wider / UNIT;
+    m[1][1] = 1.0f / UNIT;
+    m[3][0] = (side == 0) ? in : (SCREEN_W - SCREEN_W * wider - in);
+    guMtxF2L(m, mtx);
+}
+
+static void sew(void) {
+    Gfx* gfx = ready;
+    s32 side;
 
     for (side = 0; side < SIDES; side++) {
         sew_curtain(side, mesh[side], BACK_PLEATS, back_shape, back_light, sizeof(back_light));
         sew_curtain(side, mesh[side] + BACK_PLEATS + 1, FRONT_PLEATS, front_shape, front_light, sizeof(front_light));
     }
-    for (i = 0; i < 4; i++) {
-        for (j = 0; j < 4; j++) {
-            m[i][j] = (i == j) ? ((i < 2) ? (1.0f / UNIT) : 1.0f) : 0.0f;
-        }
-    }
-    guMtxF2L(m, &units);
+    place(&units, 0, 0.0f);
     // At this scale every entry is a whole number, so the projection is exact (the engine's board_back.c says why).
     guOrtho(&projection, 0, SCREEN_W, SCREEN_H, 0, -1, 1, 480.0f);
 
@@ -235,8 +267,6 @@ static void sew(void) {
                    G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_ORDER_LINEAR, G_EX_EDIT_NONE, G_EX_ASPECT_ADJUST,
                    G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
     gSPMatrix(gfx++, &projection, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-    gEXMatrixGroupNoInterpolate(gfx++, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
-    gSPMatrix(gfx++, &units, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_PUSH);
     gEXPushGeometryMode(gfx++);
     gSPClearGeometryMode(gfx++, G_ZBUFFER | G_CULL_BOTH | G_LIGHTING | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR);
     gSPSetGeometryMode(gfx++, G_SHADE | G_SHADING_SMOOTH);
@@ -256,16 +286,20 @@ static void sew(void) {
     gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     gDPLoadTextureBlock(gfx++, cloth, G_IM_FMT_RGBA, G_IM_SIZ_16b, CLOTH, CLOTH, 0, G_TX_NOMIRROR | G_TX_CLAMP,
                         G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    gSPEndDisplayList(gfx++);
+
     for (side = 0; side < SIDES; side++) {
-        gfx = draw_curtain(gfx, mesh[side], BACK_PLEATS);
+        gfx = draw_curtain(draw[side], mesh[side], BACK_PLEATS);
         gfx = draw_curtain(gfx, mesh[side] + BACK_PLEATS + 1, FRONT_PLEATS);
+        gSPEndDisplayList(gfx++);
     }
+
+    gfx = done;
+    gEXEnable(gfx++);
     gDPPipeSync(gfx++);
     gEXPopCombineMode(gfx++);
     gEXPopOtherMode(gfx++);
     gEXPopGeometryMode(gfx++);
-    gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
-    gEXPopMatrixGroup(gfx++, G_MTX_MODELVIEW);
     // RT64's own group for a projection in place of the curtains' (the engine's board_back_end says why not a pop).
     gEXMatrixGroup(gfx++, G_EX_ID_AUTO, G_EX_INTERPOLATE_DECOMPOSE, G_EX_NOPUSH, G_MTX_PROJECTION, G_EX_COMPONENT_AUTO,
                    G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO, G_EX_COMPONENT_AUTO,
@@ -283,9 +317,10 @@ static void sew(void) {
 }
 
 // widescreen.c's: a scene starts, with the curtains at its sides or without, over the sprites in front or under them.
-void game_guy_curtains_hang(s32 curtains, s32 in_front) {
+void game_guy_curtains_hang(s32 overlay, s32 curtains, s32 in_front) {
     hung = curtains && recomp_bg_zoom_2d();
     front = in_front;
+    parts = (overlay == WHEEL);
     if (curtains) {
         if (!sewn) {
             sew();
@@ -294,13 +329,48 @@ void game_guy_curtains_hang(s32 curtains, s32 in_front) {
     }
 }
 
+// The curtains that part, as far in as Winner's Wheel's camera is close.
+static Gfx* draw_parted(Gfx* gfx) {
+    f32 back = (CZoom - WHEEL_NEAR) / (WHEEL_FAR - WHEEL_NEAR);
+    f32 in;
+    s32 side;
+
+    back = (back < 0.0f) ? 0.0f : ((back > 1.0f) ? 1.0f : back);
+    in = eased(CLOSED, 0.0f, back);
+    for (side = 0; side < SIDES; side++) {
+        Mtx* mtx = &parted[D_800D418E_main][side];
+
+        place(mtx, side, in);
+        gEXMatrixGroupDecomposed(gfx++, PART_GROUP + side, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_COMPONENT_INTERPOLATE,
+                                 G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_SKIP,
+                                 G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_ORDER_LINEAR,
+                                 G_EX_EDIT_NONE, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
+        gSPMatrix(gfx++, mtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_PUSH);
+        gSPDisplayList(gfx++, draw[side]);
+        gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
+        gEXPopMatrixGroup(gfx++, G_MTX_MODELVIEW);
+    }
+    return gfx;
+}
+
 // us.toml's hooks at the start of func_80054658_main (ended 0) and at its end (1), with the address of the display
 // list's pointer it draws through.
 void game_guy_curtains_draw(Gfx** gfx, s32 ended) {
     if (!hung || (ended != front) || (mp_aspect_ratio() <= NARROWEST)) {
         return;
     }
-    gSPDisplayList((*gfx)++, draw);
+    gSPDisplayList((*gfx)++, ready);
+    if (parts && (D_800D418E_main >= 0) && (D_800D418E_main < FRAMES)) {
+        *gfx = draw_parted(*gfx);
+    } else {
+        gEXMatrixGroupNoInterpolate((*gfx)++, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
+        gSPMatrix((*gfx)++, &units, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_PUSH);
+        gSPDisplayList((*gfx)++, draw[0]);
+        gSPDisplayList((*gfx)++, draw[1]);
+        gSPPopMatrix((*gfx)++, G_MTX_MODELVIEW);
+        gEXPopMatrixGroup((*gfx)++, G_MTX_MODELVIEW);
+    }
+    gSPDisplayList((*gfx)++, done);
     // Under a sideways wipe, its triangle again after a viewport set, before the scissor goes back (the engine's
     // camera_view_span).
     camera_view_span(gfx);
