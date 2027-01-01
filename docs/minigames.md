@@ -41,7 +41,7 @@ issues.
 | Thwomp Pull (0x08) | zoomed to 1.78: the halves' sky top and the course's near snow | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Thwomp+Pull%22) |
 | River Raiders (0x09) | zoomed to 1.78: the river's banks at the top and bottom | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22River+Raiders%22) |
 | Tidal Toss (0x0A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Tidal+Toss%22) |
-| Eatsa Pizza (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eatsa+Pizza%22) |
+| Eatsa Pizza (0x0B) | curtains: a painting made for 4:3, drawn whole | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eatsa+Pizza%22) |
 | Baby Bowser Broadside (0x0C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Baby+Bowser+Broadside%22) |
 | Pump, Pump and Away (0x0D) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Pump%2C+Pump+and+Away%22) |
 | Hyper Hydrants (0x0E) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Hyper+Hydrants%22) |
