@@ -469,8 +469,10 @@ typedef struct {
 #define START_PITCH 4
 #define START_PLAYER 0x200
 
-// @recomp An extra character speaks with its own voice and not with that of the one it plays as.
-extern s32 mp3_extra_voice(s32 id, s32* pitch);
+// The sound played for sound id, and its pitch. Weak: a program this one is part of (Mario Party Trinity) has its own.
+__attribute__((weak)) s32 voice_for(s32 id, s32* pitch) {
+    return id;
+}
 
 static __attribute__((noinline)) s32 voice_started(s32 id, StartOptions* options) {
     return voice_new(func_80007080_main(id, options->flags != 0 ? options : NULL), id,
@@ -479,7 +481,7 @@ static __attribute__((noinline)) s32 voice_started(s32 id, StartOptions* options
 
 static s32 voice_start(s32 id, StartOptions* options) {
     s32 v;
-    id = mp3_extra_voice(id, &options->pitch);
+    id = voice_for(id, &options->pitch);
     if (options->pitch != 0) {
         options->flags |= START_PITCH;
     }
@@ -601,7 +603,7 @@ RECOMP_PATCH void func_80007DD8_main(s32 v) {
 RECOMP_PATCH s32 func_8004AD8C_main(s16 id) {
     u8* m = func_8000704C_main();
     s32 pitch;
-    s32 r = func_8000793C_main(mp3_extra_voice(id, &pitch));
+    s32 r = func_8000793C_main(voice_for(id, &pitch));
     if (r != -1 && m != NULL) {
         voice_stop_real(m, r);
     }

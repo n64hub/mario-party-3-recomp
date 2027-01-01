@@ -534,30 +534,6 @@
       }
     },
     {
-      "id": "party_extras",
-      "label": "Party Extras",
-      "help": "What this program adds to the party, in one switch. On: more characters to pick for a party, from the game's next start, each marked Experimental there until it is well tested. An online match has the game's own characters. Off: the party as on the console.",
-      "in": "general",
-      "group": "General",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "party_extras": "\"Off\""
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "party_extras": "\"On\""
-          }
-        }
-      ],
-      "defaults": {
-        "party_extras": "\"Off\""
-      }
-    },
-    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",

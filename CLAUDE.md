@@ -48,6 +48,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   changing how the game plays. USA only. Fixes to what the player sees are in scope too, and are no option: where the
   game's own drawing shows badly in the recomp (a seam, a gap, a line that breaks up at some resolution), a patch makes
   it look right, even when that changes what the game draws (River Raiders' river pieces, M.P.I.Q.'s stalk segments).
+- This recomp keeps to Mario Party 3 as it was made. A feature that adds content (characters, items, boards, modes) goes
+  into Mario Party Trinity (n64hub/mario-party-trinity-recomp), which builds on this one. What a player installs
+  themselves, such as a character mod, works here too.
 - The code the Mario Party recomps share is `lib/mario-party-engine` (n64hub/mario-party-engine): the process
   scheduler's patches and natives, a camera's view, a board's background and its HUD past 4:3 and `gen_syms.py`,
   written once against this game's names in `patches/engine_names.h` (the HUD's against the addresses its `us.toml`
@@ -133,30 +136,12 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   playing) the high one's face texture name, which the low model's would not find in it
   (`src/game/character_models.cpp`). A scene keeps the option's value from when it sets its 3D up
   (func_800222B0_main).
-- **What shapes a party** is chosen where the party is set up, not on the General tab; an option that isn't about one
-  party is an ordinary setting. The character select has a bar over its panel for what is the whole party's
-  (`patches/select_bar.c`), which Start opens, and Start or B closes. In it Z turns New Characters on and off, Off by
-  default (`src/game/party_extras.cpp`, a hidden option of the General tab), and Mario Party Trinity adds a line for
-  the party's outfit, changed with L and R.
-- **Extra characters.** Made from the player's own ROM and nothing else (`src/game/extra_characters.cpp`): a model the
-  game has of the character, the game's movements turned to its joints (`retarget.cpp`;
-  a model file has one of its own too, which a scene goes back to: a player's is it standing, so one made for a story
-  scene, `stands = false`, gets that), and its head and name in the
-  pictures (`pictures.cpp`). Each has a square on a party's character select (`patches/extra_squares.c`), in a
-  third row that comes and goes with New Characters, and then plays as
-  one of the eight that nobody picked, whose files, names and pictures become its own. What minigames have in each
-  character's colour (a ball, a boat, a flag) is in the extra one's own, the same in every party (`COLOURS`; `THINGS`,
-  made from Luigi's file whoever it plays as). Its voice lines are its own too, as the game
-  starts each sound effect (`patches/frame_facts.c` asks `mp3_extra::voice`): the bank has four calls of Toad's, one
-  laugh of Baby Bowser's and none of Belltop's, who says Game Guy's laugh, so a loss or a hurt is theirs at another pitch.
-  The select says Experimental under each new one until it is well tested (`tested` in its row, set then).
 - **Character mods.** Characters from ROM-patch packs a player installs by hand with `tools/mods/character_pack.py` into
   `character_mods/` beside the saves. `src/game/character_mods.cpp` writes a worn skin's changes into the runtime's ROM
   and main's memory, `patches/character_mods.c` reads its files from past the ROM's 32 MiB, and `patches/skins.c` is the
-  choice on the character select. Mario Party Trinity offers its outfits there too (`set_looks`): each character's own
-  on L and R, and those for the whole party in the bar. Not `mods/`,
-  the runtime's own `.nrm` mods. `docs/character_mods.md` says what a pack is. Neither these nor the extra characters
-  are there in an online match.
+  choice on the character select. Mario Party Trinity has more on that screen, its own: `patches/skins.h` and
+  `src/game/character_mods.h` are where it takes hold. Not `mods/`, the runtime's own `.nrm` mods.
+  `docs/character_mods.md` says what a pack is. None is there in an online match.
 - **Skips.** Options of the General tab, each Original by default (`src/game/skips.cpp`): Startup Logos, Mode Rules,
   Board Introduction, Quick Bank, Quick Shop, Quick Boo, Quick Game Guy and Quick Doors leave out words and scenes,
   and none changes how fast the game runs. A new one says Experimental beside its name until it is well tested

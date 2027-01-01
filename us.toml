@@ -2047,9 +2047,9 @@ before_vram = 0x80009AC0
 text = "{ void mp3_mods_boot(uint8_t*); mp3_mods_boot(rdram); }"
 
 # Skins (patches/skins.c), while there are any to pick (mp3_skins_on): the character select (func_80111650_msetup) opens
-# with no character in a skin, its sprite group (16, in a0) has room for four more characters, the labels of four
-# cursors and the bar over the panel, and each cursor's pressed buttons (s4, its work in s2) go to skins_buttons first, which gives those that
-# the game goes on with.
+# with no character in a skin, its sprite group (16, in a0) has room for the labels of four cursors, and after them for
+# what a program this one is part of has there (patches/skins.h), and each cursor's pressed buttons (s4, its work in s2)
+# go to skins_buttons first, which gives those that the game goes on with.
 [[patches.hook]]
 func = "func_80111650_msetup"
 before_vram = 0x80111650
@@ -2072,218 +2072,21 @@ func = "func_80110954_msetup"
 before_vram = 0x80110F98
 text = "{ int mp3_skins_on(void); void skins_buttons(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context skins_ctx = *ctx; skins_ctx.r4 = ctx->r18; skins_ctx.r5 = ctx->r20; skins_buttons(rdram, &skins_ctx); ctx->r20 = skins_ctx.r2; } }"
 
-# Each frame of a cursor's, as it ends: the bar opens and closes (patches/select_bar.c), and the third row under it.
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x8011160C
-text = "{ int mp3_skins_on(void); void bar_step(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = MEM_H(0x14, ctx->r18); bar_step(rdram, &c); } }"
-
-# The extra characters' squares (patches/extra_squares.c). The screen's eight tiles are made, their array in its frame at
-# 0x68 and their places at 0x150: from here on it takes both from squares_make's, wherever it takes their address.
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x801119D8
-text = "{ int mp3_skins_on(void); void squares_make(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r29 + 0x68; c.r5 = ctx->r29 + 0x150; c.r6 = MEM_H(0x19E, ctx->r29); squares_make(rdram, &c); } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111A44
-text = "{ int mp3_skins_on(void); void squares_tiles(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r3; squares_tiles(rdram, &c); ctx->r3 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111AF8
-text = "{ int mp3_skins_on(void); void squares_tiles(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r21; squares_tiles(rdram, &c); ctx->r21 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111DF4
-text = "{ int mp3_skins_on(void); void squares_tiles(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r18; squares_tiles(rdram, &c); ctx->r18 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111EC4
-text = "{ int mp3_skins_on(void); void squares_tiles(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r21; squares_tiles(rdram, &c); ctx->r21 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111B48
-text = "{ int mp3_skins_on(void); void squares_places(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r2; squares_places(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111E5C
-text = "{ int mp3_skins_on(void); void squares_places(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r2; squares_places(rdram, &c); ctx->r2 = c.r2; } }"
-
-# The panel behind them (Hu3DModelPosSet's y, and its model in a0; Hu3DModelScaleSet as it opens and once it has) reaches the third row, or the
-# labels under the second, and a party's stands in front of the star under it (z in a3).
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111C28
-text = "{ int mp3_skins_on(void); void squares_panel_y(uint8_t*, recomp_context*); void squares_panel_z(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r6; c.r5 = ctx->r4; squares_panel_y(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r7; squares_panel_z(rdram, &c); ctx->r7 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_8010E52C_msetup"
-before_vram = 0x8010E760
-text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); void squares_panel_depth(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; c = *ctx; c.r4 = ctx->r7; squares_panel_depth(rdram, &c); ctx->r7 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_8010E52C_msetup"
-before_vram = 0x8010E86C
-text = "{ int mp3_skins_on(void); void squares_panel_scale(uint8_t*, recomp_context*); void squares_panel_width(uint8_t*, recomp_context*); void squares_panel_depth(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_panel_scale(rdram, &c); ctx->r6 = c.r2; c = *ctx; c.r4 = ctx->r5; squares_panel_width(rdram, &c); ctx->r5 = c.r2; c = *ctx; c.r4 = ctx->r7; squares_panel_depth(rdram, &c); ctx->r7 = c.r2; } }"
-
-# Their portraits show, fade in and out and go with the game's.
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111C7C
-text = "{ int mp3_skins_on(void); void squares_show(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx;  squares_show(rdram, &c); } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111CE0
-text = "{ int mp3_skins_on(void); void squares_fade(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r16; c.r5 = 0; squares_fade(rdram, &c); } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80111D30
-text = "{ int mp3_skins_on(void); void squares_fade(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = 0x100; c.r5 = 0; squares_fade(rdram, &c); } }"
-
+# The screen closes: each frame as it does, its end, and its sprites gone.
 [[patches.hook]]
 func = "func_80111650_msetup"
 before_vram = 0x801125E8
-text = "{ int mp3_skins_on(void); void squares_fade(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r16; c.r5 = 1; squares_fade(rdram, &c); } }"
+text = "{ int mp3_skins_on(void); void skins_fade(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r16; skins_fade(rdram, &c); } }"
 
 [[patches.hook]]
 func = "func_80111650_msetup"
 before_vram = 0x80112630
-text = "{ int mp3_skins_on(void); void squares_hide(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx;  squares_hide(rdram, &c); } }"
+text = "{ int mp3_skins_on(void); void skins_hide(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; skins_hide(rdram, &c); } }"
 
 [[patches.hook]]
 func = "func_80111650_msetup"
 before_vram = 0x8011278C
-text = "{ int mp3_skins_on(void); void squares_close(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx;  squares_close(rdram, &c); } }"
-
-# A tile's character, where the screen looks it up in its table of eight, and its loops over the tiles.
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80112068
-text = "{ int mp3_skins_on(void); void squares_code(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r2; squares_code(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x801121C0
-text = "{ int mp3_skins_on(void); void squares_code(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r2; squares_code(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80112384
-text = "{ int mp3_skins_on(void); void squares_code(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r18; c.r5 = ctx->r2; squares_code(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x801124F8
-text = "{ int mp3_skins_on(void); void squares_code(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r2; squares_code(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x8011204C
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x801121F0
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80112280
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r18; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x8011228C
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r18; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80112368
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r18; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80112528
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x801111BC
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r17; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x801111E4
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r17; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x801111F0
-text = "{ int mp3_skins_on(void); void squares_more(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r17; c.r5 = ctx->r2; squares_more(rdram, &c); ctx->r2 = c.r2; } }"
-
-# The choice is made (D_8011AA34 has the four players' characters), or the player went back (-1 in the screen's work).
-[[patches.hook]]
-func = "func_80111650_msetup"
-before_vram = 0x80112550
-text = "{ int mp3_skins_on(void); void squares_done(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = (gpr)(int32_t)0x8011AA34; c.r5 = MEM_H(4, MEM_W(0x18C, ctx->r29)) < 0; squares_done(rdram, &c); } }"
-
-# A cursor on one of them: the guide's words come from a table of eight (skins_buttons tells the extra one's in the same
-# frame), the sound of a pick from another, and the search for the next tile takes which are free as an array of its own.
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x80110F30
-text = "{ int mp3_skins_on(void); if (mp3_skins_on() && (int16_t)ctx->r19 >= 8) { ctx->r2 = ctx->r8; } }"
-
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x801110BC
-text = "{ int mp3_skins_on(void); void squares_sound(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r4; squares_sound(rdram, &c); ctx->r4 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x801110F4
-text = "{ int mp3_skins_on(void); void squares_sound(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r4; squares_sound(rdram, &c); ctx->r4 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x801112CC
-text = "{ int mp3_skins_on(void); void squares_taken(uint8_t*, recomp_context*); void squares_count(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; squares_taken(rdram, &c); ctx->r5 = c.r2; c = *ctx; squares_count(rdram, &c); ctx->r6 = c.r2; } }"
-
-[[patches.hook]]
-func = "func_80110954_msetup"
-before_vram = 0x801112D4
-text = "{ int mp3_skins_on(void); void squares_next(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r2; c.r5 = ctx->r16; c.r6 = ctx->r20; squares_next(rdram, &c); ctx->r2 = c.r2; } }"
-
-# An extra character plays as one of the eight, which the game's save has: where the mode select reads a saved party, for
-# the heads on its panel and to go on with it, the party has its extra characters again. The saved duel's heads, which are
-# next to those, have none, nor has the mode select as it opens.
-[[patches.hook]]
-func = "func_8010C094_modesel"
-before_vram = 0x8010C0B8
-text = "{ void mp3_extras_continue(uint8_t*); mp3_extras_continue(rdram); }"
-
-[[patches.hook]]
-func = "func_8010C094_modesel"
-before_vram = 0x8010C470
-text = "{ void mp3_extras_leave(uint8_t*); mp3_extras_leave(rdram); }"
-
-[[patches.hook]]
-func = "func_80107CEC_modesel"
-before_vram = 0x80108698
-text = "{ void mp3_extras_continue(uint8_t*); mp3_extras_continue(rdram); }"
-
-[[patches.hook]]
-func = "func_801059A0_modesel"
-before_vram = 0x801059A0
-text = "{ void mp3_extras_leave(uint8_t*); mp3_extras_leave(rdram); }"
+text = "{ int mp3_skins_on(void); void skins_close(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; skins_close(rdram, &c); } }"
 
 # START and FINISH come together from letters that fly in from around the screen: func_80038934_main and
 # func_8003C644_main give each letter its start, an x and a y from the screen's middle (tables at 0x800A1380 and
@@ -2333,31 +2136,6 @@ text = "{ float mp3_play_widening(void); ctx->f2.fl *= mp3_play_widening(); }"
 func = "func_80108190_crazy_cogs"
 before_vram = 0x80108350
 text = "{ float mp3_play_widening(void); ctx->f2.fl *= mp3_play_widening(); }"
-
-# The signs that say who won or lost a minigame have the characters' names in main's memory (patches/character_mods.c).
-[[patches.hook]]
-func = "GMesCreate"
-before_vram = 0x80036C4C
-text = "{ int mp3_skins_on(void); void signs_name(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; signs_name(rdram, &c); } }"
-
-# A board's wins by character (the castle's green computer and the Millennium Star's suggestion show them): an extra
-# character's is not one for the character in whose place it plays. The game played is counted all the same.
-[[patches.hook]]
-func = "GWCharPlayNumInc"
-before_vram = 0x80035DA4
-text = "{ int mp3_extra_in_place(int); if (mp3_extra_in_place((int16_t)ctx->r5)) return; }"
-
-# Two more places have names of their own, in wide letters: the board's lists of players ("Who's your opponent?"), whose
-# text func_8005FBA4_main reads, and the sign of a text given to it (type 0x19), "LUIGI LOST!" after Game Guy's games.
-[[patches.hook]]
-func = "func_8005FBA4_main"
-before_vram = 0x8005FBA4
-text = "{ int mp3_skins_on(void); void wide_text(uint8_t*, recomp_context*); if (mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; wide_text(rdram, &c); ctx->r5 = c.r2; } }"
-
-[[patches.hook]]
-func = "GMesCreate"
-before_vram = 0x80036C50
-text = "{ int mp3_skins_on(void); void wide_text(uint8_t*, recomp_context*); if ((ctx->r4 & 0xFFFF) == 0x19 && mp3_skins_on()) { recomp_context c = *ctx; c.r4 = ctx->r5; wide_text(rdram, &c); ctx->r5 = c.r2; } }"
 
 # Startup Logos (src/game/skips.cpp): the boot overlay's logo process (func_80105C80_ovl_boot), once its stack frame is
 # set up, says the logos are over (D_800D530C_main, which func_80105AF0_ovl_boot waits for) and goes to its last loop.
