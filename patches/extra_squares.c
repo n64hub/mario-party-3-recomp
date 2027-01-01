@@ -1,4 +1,5 @@
-// The extra characters' squares on a party's character select (func_80111650_msetup), in a third row under the game's two.
+// The extra characters' squares on the character select (func_80111650_msetup) of a party and of the Mini-Game Room, in a
+// third row under the game's two.
 // src/game/extra_characters.cpp holds the characters. The bar over the panel (patches/select_bar.c) turns them on and off
 // while the select is up: the panel grows by the row and the portraits come in, or the other way.
 //
@@ -20,13 +21,14 @@ s32 mp3_new_characters(s32 set);
 s32 mp3_label(s32 kind, s32 chr);
 s32 mp3_extra_portrait(s32 square, s32 dim);
 s32 mp3_extra_pick(s32 square);
-void mp3_extras_play(u8* characters, s32 cancelled);
+void mp3_extras_play(u8* characters, s32 cancelled, s32 kept);
 
 #define UP 0x0800
 #define DOWN 0x0400
 #define HIDDEN 0x8000
 #define UNDER_CURSOR 0x10
 #define PARTY 0
+#define ROOM 5 // the Mini-Game Room from Party Mode; from Story Mode it is 6, where player 1 is the story's character
 #define PANEL_Z -280.0f
 #define PANEL_Y 300.0f
 #define PANEL_STRETCH 0.48f // of its height, that the panel grows with a third row
@@ -76,6 +78,10 @@ s32 squares_party(void) {
     return D_8011A938_msetup == PARTY;
 }
 
+s32 squares_choices(void) {
+    return squares_party() || D_8011A938_msetup == ROOM;
+}
+
 // The panel for as much of the row as there is. It keeps its top where it was, but for panel_down: its middle goes down by
 // half of what it grows. It comes nearer along the camera's own lines, as much smaller as it is nearer: the picture of it
 // stays the same, and what stands between the two places is behind it.
@@ -93,7 +99,7 @@ static void panel_measure(void) {
     panel_grows = PANEL_STRETCH * grows / row_height;
     panel_z = PANEL_Z;
     panel_near = 1.0f;
-    if (squares_party() && eye->z > PANEL_NEAR_Z) {
+    if (squares_choices() && eye->z > PANEL_NEAR_Z) {
         panel_near = (eye->z - PANEL_NEAR_Z) / (eye->z - PANEL_Z);
         panel_y = eye->y + (panel_y - eye->y) * panel_near;
         panel_z = PANEL_NEAR_Z;
@@ -155,7 +161,7 @@ static void portraits_show(s32 show) {
 }
 
 void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
-    s32 count = squares_party() ? mp3_extras() : 0;
+    s32 count = squares_choices() ? mp3_extras() : 0;
     s32 i, dim, middle, x;
 
     made = 0;
@@ -170,7 +176,7 @@ void squares_make(SkinTile* own, s16 (*own_places)[2], s32 group) {
     panel_wide = 1.0f;
     panel_down = 0;
     row_height = own_places[TILES - 1][1] - own_places[0][1];
-    for (i = 0; squares_party() && i < TILES; i++) {
+    for (i = 0; squares_choices() && i < TILES; i++) {
         if (mp3_looks(i, 0) > 0) {
             panel_wide = PANEL_WIDE;
             break;
@@ -410,10 +416,11 @@ void squares_hide(void) {
     skins_hide(screen_group);
 }
 
-// The players' characters are known, or the player went back.
+// The players' characters are known, or the player went back. Only a party is saved and gone on with, its new characters
+// with it.
 void squares_done(u8* characters, s32 cancelled) {
     if (made) {
-        mp3_extras_play(characters, cancelled);
+        mp3_extras_play(characters, cancelled, squares_party());
     }
 }
 

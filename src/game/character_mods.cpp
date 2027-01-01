@@ -776,8 +776,8 @@ extern "C" void mp3_skin_name(uint8_t* rdram, recomp_context* ctx) {
     if (description) put_text(rdram, description, k->description, 80);
 }
 
-// s32 mp3_new_characters(s32 set): whether a party's character select shows the extra squares, after `set` when that is 0 or
-// 1. -1 when there are none to show.
+// s32 mp3_new_characters(s32 set): whether the character select of a party and of the Mini-Game Room shows the extra
+// squares, after `set` when that is 0 or 1. -1 when there are none to show.
 extern "C" void mp3_new_characters(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     const int set = int(ctx->r4);
@@ -787,7 +787,7 @@ extern "C" void mp3_new_characters(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = mp3_party_extras::on();
 }
 
-// s32 mp3_extras(void): how many extra squares a party's character select can have.
+// s32 mp3_extras(void): how many extra squares such a select can have.
 extern "C" void mp3_extras(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = active ? square_count() : 0;
@@ -842,9 +842,10 @@ extern "C" void mp3_extra_pick(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = mp3_extra::voice(picked, mp3_extra::LAUGH + 1).id;
 }
 
-// void mp3_extras_play(u8* characters, s32 cancelled): the four players' characters as picked. One from 8 on is the
+// void mp3_extras_play(u8* characters, s32 cancelled, s32 kept): the four players' characters as picked. One from 8 on is the
 // extra square's, and becomes that of the eight its character plays as, one that nobody has. Four can always be: there
-// are four players, and at most three have others.
+// are four players, and at most three have others. `kept`: a party's, whose save is gone on with. The Mini-Game Room's are
+// for the room alone, and a saved party of the same four keeps its own.
 extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
     gpr characters = ctx->r4;
     bool cancelled = ctx->r5 != 0;
@@ -867,8 +868,10 @@ extern "C" void mp3_extras_play(uint8_t* rdram, recomp_context* ctx) {
         }
     }
     if (cancelled) return;
-    auto key = party(rdram, [&](int i) { return MEM_BU(i, characters); });
-    if (extra_of == NO_EXTRAS) parties.erase(key); else parties[key] = extra_of;
+    if (ctx->r6 != 0) {
+        auto key = party(rdram, [&](int i) { return MEM_BU(i, characters); });
+        if (extra_of == NO_EXTRAS) parties.erase(key); else parties[key] = extra_of;
+    }
     wear(rdram);
     save_worn();
 }
