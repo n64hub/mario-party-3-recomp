@@ -570,7 +570,7 @@ namespace {
         return mp3::grafted(out, piece.body, graft);
     }
 
-    // The pictures of a file in that colour, as light to each other as they were.
+    // The pictures of a file in that colour, their darker parts darker still, so that a white one shows on white.
     Bytes in_colour(const Bytes& theirs, uint32_t colour) {
         std::vector<Picture> all = mp3::read_pictures(theirs);
         std::map<int, Picture> changed;
@@ -581,7 +581,7 @@ namespace {
             for (uint32_t& c : all[i].rgba) {
                 if ((c & 255) == 0) continue;
                 uint32_t to = c & 255;
-                for (int k = 8; k <= 24; k += 8) to |= (colour >> k & 255) * light(c) / most << k;
+                for (int k = 8; k <= 24; k += 8) to |= (colour >> k & 255) * light(c) / most * light(c) / most << k;
                 c = to;
             }
             changed[int(i)] = all[i];
