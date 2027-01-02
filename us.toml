@@ -1475,6 +1475,33 @@ func = "func_80106514_tidal_toss"
 before_vram = 0x8010658C
 text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } reach; reach.u = (uint32_t)ctx->r6; reach.f *= mp3_play_widening(); ctx->r6 = (gpr)(int32_t)reach.u; }"
 
+# Crowd Cover's Toads past a wide window's sides (src/game/netplay.cpp, mp3_play_widening): once the round is over they
+# run straight off to the left or right, 8 a frame, and func_80108238_crowd_cover hides each one 500 from the middle,
+# just past 4:3's sides, so in a wider window they vanished in mid-step on the desk
+# (n64hub/mario-party-trinity-recomp#1151). Both ends moved out by as much as the picture is wider: 500.0 and -500.0 in
+# f2. While the round is on, other limits keep them on the paper, and those stay. At 4:3 the same.
+[[patches.hook]]
+func = "func_80108238_crowd_cover"
+before_vram = 0x801084F0
+text = "{ float mp3_play_widening(void); ctx->f2.d *= (double)mp3_play_widening(); }"
+
+[[patches.hook]]
+func = "func_80108238_crowd_cover"
+before_vram = 0x80108530
+text = "{ float mp3_play_widening(void); ctx->f2.d *= (double)mp3_play_widening(); }"
+
+# ... and they are drawn all the way there: func_8010B8A8_crowd_cover leaves out a model further than 640 (f4) from the
+# point the camera looks at, which a wide window's sides are past. Only to the sides: f4 is 640 again for the depth.
+[[patches.hook]]
+func = "func_8010B8A8_crowd_cover"
+before_vram = 0x8010B8E4
+text = "{ float mp3_play_widening(void); ctx->f4.d *= (double)mp3_play_widening(); }"
+
+[[patches.hook]]
+func = "func_8010B8A8_crowd_cover"
+before_vram = 0x8010B8FC
+text = "ctx->f4.d = 640.0;"
+
 # The battle minigame results' Goomba past a wide window's sides (src/game/netplay.cpp, mp3_play_widening): he swings
 # in at one top corner, drops the players' coins and out at the other, waits there a second, and swings back to
 # throw a leftover coin to one of them. The swing's ends are 728 to 739 from the middle, just past 4:3's sides (657: the
