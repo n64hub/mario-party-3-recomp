@@ -89,6 +89,13 @@
 //   showed its straight edges inside the sides with only the outer one past them. Both go on straight towards the
 //   camera to z 1224 (4896, 104 from it, where they are wider than any window), their light repeating along them as
 //   it does. The genie and the player are drawn by the other camera.
+// - 0x3C, Hey, Batter, Batter!: the purple front of the field (0x5D0001's attribute 5), three triangles that meet at
+//   the field's middle and end at z 498, where the fence behind the batter stands. The opening's camera looks past that
+//   fence from behind it, and a 16:9 window showed the sky under the field's end at its bottom left. The two corners
+//   there go on as far again from the field's middle, the sand going on at its own size.
+// - 0x26, Cheep Cheep Chase: the doorway at the goal's far end (0x470002's one face with no picture), a flat grey as
+//   light as the arch's stones, which 4:3 keeps past its right side and a wide window showed as the winner walks up to
+//   it. It takes the model's own dark blue (its material 8, colour 0F0E3B), as the dark past a door.
 
 #include "patches.h"
 #include "game/hmfman.h"
@@ -120,6 +127,8 @@ enum {
     PICK_FAR_X_OUT, // PICK_FAR's corners, out along x by their own x times the gain (`axis`'s second for those in
                     // front, z over 0) and along z by their own z times `axis`'s first; the texture of every
                     // corner of the attribute by `map`
+    PICK_Z_MIDDLE, // PICK_Z's corners, in faces with a corner at the model's middle (x 0, z 0): on from that one
+    PAINT_PLAIN, // no corner moves: the faces with no picture (attribute -1) take the model's material `value`
 };
 
 // Which of the attribute's texture clamps become mirrors, or repeats.
@@ -179,6 +188,8 @@ static const Widening widenings[] = {
     { 0x320000, 0, PICK_FAR_X_OUT, FALSE, 1600.0f, 1.8f, { 0.75f, 3.5f }, sand_map },
     { 0x360005, -1, PICK_X_SCALE, FALSE, 0.0f, 2.0f },
     { 0x360005, -1, PICK_Z_MAX, FALSE, 0.0f, 0.4f },
+    { 0x5D0001, 5, PICK_Z_MIDDLE, FALSE, 498.3f, 1.0f },
+    { 0x470002, -1, PAINT_PLAIN, FALSE, 8.0f, 0.0f },
     { 0x1301F6, 1, PICK_Z, FALSE, 1000.0f, 0.064f },
     { 0x1301F6, 2, PICK_Z, FALSE, 1000.0f, 0.064f },
 };
@@ -347,6 +358,13 @@ static void widen(u8* data, s32 file) {
             if ((wd->attr >= 0) && (attr != wd->attr)) {
                 continue;
             }
+            if (wd->pick == PAINT_PLAIN) {
+                // A corner's material is the two bytes after its vertex.
+                for (k = 0; (k < c) && (attr == -1); k++) {
+                    wr16(corner[k] + 2, (s32)wd->value);
+                }
+                continue;
+            }
             if (wd->pick == PICK_FAR_X_OUT) {
                 f32 uv[CORNERS][2];
 
@@ -472,7 +490,7 @@ static void widen(u8* data, s32 file) {
                     pick[k] = (pos[k][0] > wd->value);
                 } else if (wd->pick == PICK_X_BETWEEN) {
                     pick[k] = (pos[k][0] > wd->value) && (pos[k][0] < wd->axis[0]);
-                } else if ((wd->pick == PICK_Z_FLARE) || (wd->pick == PICK_Z)) {
+                } else if ((wd->pick == PICK_Z_FLARE) || (wd->pick == PICK_Z) || (wd->pick == PICK_Z_MIDDLE)) {
                     f32 z = pos[k][2] - wd->value;
                     pick[k] = (z > -1.0f) && (z < 1.0f);
                 } else if (wd->pick == PICK_FAR) {
@@ -497,6 +515,13 @@ static void widen(u8* data, s32 file) {
                     in = (k + 1) % c;
                     if (pick[in]) {
                         continue;
+                    }
+                }
+                if (wd->pick == PICK_Z_MIDDLE) {
+                    for (i = 0; i < c; i++) {
+                        if ((pos[i][0] * pos[i][0] + pos[i][2] * pos[i][2]) < 1.0f) {
+                            in = i;
+                        }
                     }
                 }
                 // O moves by d, and its texture coordinates on from I's by `along` face lengths: a flare moves O out
