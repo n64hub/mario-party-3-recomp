@@ -54,3 +54,4 @@ mp_netplay_go_on = 0x8F0000EC;
 recomp_hud_scene_patches = 0x8F0000F0;
 recomp_hud_scene_shade = 0x8F0000F4;
 mp3_scene_sides = 0x8F0000F8;
+mp_netplay_turn_add = 0x8F0000FC;
