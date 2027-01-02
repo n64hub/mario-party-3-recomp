@@ -77,6 +77,9 @@ u16 picture_texel(const Picture* p, s32 side, s32 column, s32 y) {
         x = (x == SCREEN_W - 1) ? (x - 1) : x;
         y = (y == 0) ? 1 : y;
     }
+    if ((p->front_texels != NULL) && (y >= p->front_top)) {
+        return p->front_palette[p->front_texels[(y - p->front_top) * SCREEN_W + x]];
+    }
     return p->palette[p->texels[y * SCREEN_W + x]];
 }
 
@@ -469,21 +472,36 @@ void painted_sides_lay(const Picture* p, s32 side, const Cover* cover, Row* rows
     }
 }
 
-// A sprite's data at 0x84 (its frames, 12 bytes each, at +0, its palette at +0xC, its bits a texel at +0x18), the frame
-// shown an s16 at 0x90: its texels, then its width and height, u16s.
-s32 painted_sides_picture(Picture* picture, const u8* sprite) {
-    const u8* data = *(const u8**)(sprite + 0x84);
-    const u8* frame;
+// A picture's data (its frames, 12 bytes each, at +0, its palette at +0xC, its bits a texel at +0x18): a frame's texels,
+// then its width and height, u16s. Whether it is as wide as the screen, `rows` rows high and CI8.
+static s32 picture_data(const u8* data, s32 frame, s32 rows, const u8** texels, const u16** palette) {
+    const u8* at;
 
     if ((data == NULL) || (*(const u8**)data == NULL)) {
         return FALSE;
     }
-    frame = *(const u8**)data + *(const s16*)(sprite + 0x90) * 12;
-    picture->texels = *(const u8**)frame;
-    picture->palette = *(const u16**)(data + 0xC);
+    at = *(const u8**)data + frame * 12;
+    *texels = *(const u8**)at;
+    *palette = *(const u16**)(data + 0xC);
+    return (*(const u16*)(at + 4) == SCREEN_W) && (*(const u16*)(at + 6) == rows) &&
+           (*(const u16*)(data + 0x18) == 8) && (*texels != NULL) && (*palette != NULL);
+}
+
+// A sprite's data is at 0x84, the frame shown an s16 at 0x90.
+s32 painted_sides_picture_rows(Picture* picture, const u8* sprite, s32 rows) {
     picture->edges_again = FALSE;
-    return (*(const u16*)(frame + 4) == SCREEN_W) && (*(const u16*)(frame + 6) == SCREEN_H) &&
-           (*(const u16*)(data + 0x18) == 8) && (picture->texels != NULL) && (picture->palette != NULL);
+    picture->front_texels = NULL;
+    return picture_data(*(const u8**)(sprite + 0x84), *(const s16*)(sprite + 0x90), rows, &picture->texels,
+                        &picture->palette);
+}
+
+s32 painted_sides_picture(Picture* picture, const u8* sprite) {
+    return painted_sides_picture_rows(picture, sprite, SCREEN_H);
+}
+
+s32 painted_sides_front(Picture* picture, const u8* data, s32 top) {
+    picture->front_top = top;
+    return picture_data(data, 0, SCREEN_H - top, &picture->front_texels, &picture->front_palette);
 }
 
 s32 painted_sides_begin(Painting* painting, const Picture* picture, s32 spare) {
