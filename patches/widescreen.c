@@ -638,6 +638,11 @@ static const SceneCentre zoom_centres[] = {
 //   Spinies 3D on them. Left to fill the window the rink was an oval, 1.33 times as wide at 16:9, and its wall was not
 //   where they stop (n64hub/mario-party-trinity-recomp#1113). ice_rink_sides.c paints the snow, the end of the
 //   tower's shadow and a few more of the pines past its sides.
+// - 0x2D, Merry-Go-Chomp, 0: the circus floor with the opening the pillar sinks into is painted, the pillar 3D in it.
+//   Left to fill the window the opening was 1.33 times as wide at 16:9 and the pillar no wider, a dark hole round it
+//   (n64hub/mario-party-trinity-recomp#1141). merry_go_chomp_sides.c paints the floor, the fence and the tent past its
+//   sides; the floor's front, drawn in strips by the minigame over the pillar, is held with the scene by us.toml's
+//   hooks on func_80106054_merry_go_chomp.
 // - 0x2A, Stacked Deck, and 0x2B, Three Door Monty: no pattern of a width of its own carries their pictures on, so
 //   blocks of them do (scene_patches.c), 0 here. Zoomed, Stacked Deck 1.78 times and Three Door Monty 1.55, the first
 //   lost the tops of its three ? marks and the floor's front, the second the castle's roofs and the cobbles' front, and
@@ -656,7 +661,7 @@ typedef struct {
 } HeldScene;
 
 static const HeldScene held_scenes[] = { { 0x05, 0 }, { 0x06, 31 }, { 0x19, 0 }, { 0x29, 0 }, { 0x2A, 0 },
-                                         { 0x2B, 0 }, { 0x2F, 0 },  { 0x38, 0 }, { 0x39, 0 } };
+                                         { 0x2B, 0 }, { 0x2D, 0 },  { 0x2F, 0 }, { 0x38, 0 }, { 0x39, 0 } };
 
 // The scenes of zoomed_scenes whose 2D picture goes on past its sides in a window wider than it is zoomed to, rather
 // than end at black: a texture for each side made from the picture's own (src/game/scene_sides.cpp draws them), the 3D
