@@ -391,7 +391,7 @@
     },
     {
       "id": "board_intro",
-      "label": "Board Introduction (Experimental)",
+      "label": "Board Introduction",
       "help": "What comes before the first turn of a Battle Royal board. Original: the board's title, the rules, the dice for the order and the star's place. Skip: only the star's place, then the first turn, the players in a random order with their 10 coins.",
       "in": "general",
       "group": "General",
@@ -415,7 +415,7 @@
     },
     {
       "id": "quick_bank",
-      "label": "Quick Bank (Experimental)",
+      "label": "Quick Bank",
       "help": "Passing a Koopa Bank. Original: the Koopa stops you and asks. On: you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever.",
       "in": "general",
       "group": "General",
@@ -439,7 +439,7 @@
     },
     {
       "id": "quick_shop",
-      "label": "Quick Shop (Experimental)",
+      "label": "Quick Shop",
       "help": "Reaching Toad's or Baby Bowser's shop. Original: you are greeted, and asked if you want to go in. On: its items show right away, and you walk past when you have no room, too few coins or it is the last turn.",
       "in": "general",
       "group": "General",
@@ -463,7 +463,7 @@
     },
     {
       "id": "quick_boo",
-      "label": "Quick Boo (Experimental)",
+      "label": "Quick Boo",
       "help": "Reaching Boo. Original: as on the console. On: Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is still told how to chase Boo away.",
       "in": "general",
       "group": "General",
@@ -487,7 +487,7 @@
     },
     {
       "id": "quick_game_guy",
-      "label": "Quick Game Guy (Experimental)",
+      "label": "Quick Game Guy",
       "help": "What Game Guy says, on his space or for a Lucky Charm. Original: his speeches, and a welcome to his minigame. On: one line that all your coins are at stake, or that you have none, and the minigame's name for its welcome.",
       "in": "general",
       "group": "General",
@@ -511,7 +511,7 @@
     },
     {
       "id": "quick_doors",
-      "label": "Quick Doors (Experimental)",
+      "label": "Quick Doors",
       "help": "Reaching a locked door on a board. Original: you are told about it each time. On: without a Skeleton Key nothing is said, and with one you are only asked whether to use it.",
       "in": "general",
       "group": "General",

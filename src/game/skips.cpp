@@ -47,35 +47,35 @@ namespace {
          "What comes before the first turn of a Battle Royal board.<br/>"
          "<b>Original:</b> the board's title, the rules, the dice for the order and the star's place. "
          "<b>Skip:</b> only the star's place, then the first turn, the players in a random order with their 10 coins.",
-         "Skip", false, false},
+         "Skip", true, false},
         {"quick_bank", "Quick Bank",
          "Passing a Koopa Bank.<br/>"
          "<b>Original:</b> the Koopa stops you and asks. "
          "<b>On:</b> you pay your 5 coins as you walk on. Landing on it, or holding a Koopa Kard, is as ever.",
-         "On", false, false},
+         "On", true, false},
         {"quick_shop", "Quick Shop",
          "Reaching Toad's or Baby Bowser's shop.<br/>"
          "<b>Original:</b> you are greeted, and asked if you want to go in. "
          "<b>On:</b> its items show right away, and you walk past when you have no room, too few coins or it is the last "
          "turn.",
-         "On", false, false},
+         "On", true, false},
         {"quick_boo", "Quick Boo",
          "Reaching Boo.<br/>"
          "<b>Original:</b> as on the console. "
          "<b>On:</b> Boo asks what to steal and from whom, and leaves out the rest of the talk. A player being robbed is "
          "still told how to chase Boo away.",
-         "On", false, false},
+         "On", true, false},
         {"quick_game_guy", "Quick Game Guy",
          "What Game Guy says, on his space or for a Lucky Charm.<br/>"
          "<b>Original:</b> his speeches, and a welcome to his minigame. "
          "<b>On:</b> one line that all your coins are at stake, or that you have none, and the minigame's name for its "
          "welcome.",
-         "On", false, false},
+         "On", true, false},
         {"quick_doors", "Quick Doors",
          "Reaching a locked door on a board.<br/>"
          "<b>Original:</b> you are told about it each time. "
          "<b>On:</b> without a Skeleton Key nothing is said, and with one you are only asked whether to use it.",
-         "On", false, false},
+         "On", true, false},
     };
 
     bool set(const Skip& skip) {
