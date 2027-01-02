@@ -101,6 +101,9 @@
 0c087009 00000cff fcffffff fffcf279 0ccb540b
 # Missed by plays of chrome test build: page-sound-queue 277e2f1, chrome test build: page-sound-queue cf01f00.
 005049d9 00080cbf fcff97ff ff2dfeff 0ccb540c
+# Missed by plays of chrome main c1bbe98.
+0f0a4000 00080cff fc127e24 fffff9fc 0ccb5408
+00504240 00080cff fcffffff fffe793c 08000008
 section chilly
 00553078 00088c3f fc127e24 fffff3f9 0ccb540c
 00504f50 00080c3f fc30fe61 44fe7339 088a000c
