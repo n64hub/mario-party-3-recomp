@@ -75,7 +75,7 @@ issues.
 | Stacked Deck (0x2A) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Stacked+Deck%22) |
 | Three Door Monty (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Three+Door+Monty%22) |
 | Rockin' Raceway (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Rockin%27+Raceway%22) |
-| Merry-Go-Chomp (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Merry-Go-Chomp%22) |
+| Merry-Go-Chomp (0x2D) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Merry-Go-Chomp%22) |
 | Slap Down (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Slap+Down%22) |
 | Storm Chasers (0x2F) | fills | played | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Storm+Chasers%22) |
 | Eye Sore (0x30) | fills to 1.95: the rooms' walls, fading to black | auto | [search](https://github.com/n64hub/mario-party-3-recomp/issues?q=is%3Aissue+%22Eye+Sore%22) |

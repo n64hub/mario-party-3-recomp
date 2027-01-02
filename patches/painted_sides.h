@@ -4,7 +4,8 @@
 #include "patches.h"
 
 // The ground of a held scene's 320x240 picture carried on past 4:3's sides, painted from the picture's own pixels
-// (painted_sides.c): Storm Chasers' canyon and sand (storm_chasers_sides.c), Ice Rink Risk's snow (ice_rink_sides.c).
+// (painted_sides.c): Storm Chasers' canyon and sand (storm_chasers_sides.c), Ice Rink Risk's snow (ice_rink_sides.c),
+// Merry-Go-Chomp's circus (merry_go_chomp_sides.c).
 
 #define SCREEN_W 320
 #define SCREEN_H 240
@@ -29,11 +30,15 @@ typedef struct {
 } Colour;
 
 // The picture: its texels (CI8) and palette, and whether its last column is to be the one before it again and its first
-// line the second one (Ice Rink Risk's have pixels there that are not its ground).
+// line the second one (Ice Rink Risk's have pixels there that are not its ground). Its rows from `front_top` on are
+// another picture's, with a palette of its own, where there is one (Merry-Go-Chomp's floor in front of its pillar).
 typedef struct {
     const u8* texels;
     const u16* palette;
     s32 edges_again;
+    const u8* front_texels;
+    const u16* front_palette;
+    s16 front_top;
 } Picture;
 
 // How one kind of ground is laid: the parts of the picture that have only it, the screen's rows it covers, its pieces'
@@ -85,6 +90,9 @@ typedef struct {
 // whether the sprite is a picture to paint sides for; whether they are still to be painted, with `spare` rows besides;
 // once the scene has painted them, painted_sides_finish; and their draw (Ice Rink Risk's is at the function's end).
 s32 painted_sides_picture(Picture* picture, const u8* sprite);
+// The same for a sprite whose picture is `rows` rows high, and for the front of a picture, from its own data.
+s32 painted_sides_picture_rows(Picture* picture, const u8* sprite, s32 rows);
+s32 painted_sides_front(Picture* picture, const u8* data, s32 top);
 s32 painted_sides_begin(Painting* painting, const Picture* picture, s32 spare);
 void painted_sides_finish(const Painting* painting, const Picture* picture);
 void painted_sides_draw(Gfx** gfx);
