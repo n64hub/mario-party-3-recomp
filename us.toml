@@ -2001,6 +2001,21 @@ func = "func_80107858_awful_tower"
 before_vram = 0x80108878
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800D1FF4); }"
 
+# Awful Tower's backdrop is a picture 114 texels wide (0 to 113), drawn in strips whose tile func_80107858_awful_tower
+# lets run to texel 114, which is the next row's first: the fourth quarter, 91 columns from texel 25, showed the
+# picture's left edge in the screen's last two columns (a TV's overscan hid them), beside its right one. The tile ends
+# at the picture's last texel instead, so that column goes on to the screen's edge. v0 is the tile's last texel, in
+# quarter texels, as the G_SETTILESIZE of each of the function's two kinds of picture is put together.
+[[patches.hook]]
+func = "func_80107858_awful_tower"
+before_vram = 0x80108080
+text = "{ ctx->r2 = 0x001C4000; }"
+
+[[patches.hook]]
+func = "func_80107858_awful_tower"
+before_vram = 0x8010820C
+text = "{ ctx->r2 = 0x001C4000; }"
+
 # Picking Panic's fruit counters, a box in each half's top right, are the HUD. func_80109C00_picking_panic draws the
 # boxes in its loop from 0x8010A0B8 to 0x8010A358 (each half's scissor, then the box), and the cherry and count in each
 # in its loop from 0x8010A4E0 to 0x8010ACE0. The zoomed picture ends before the first (0x8010A050) and starts again

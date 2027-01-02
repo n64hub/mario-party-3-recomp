@@ -1,0 +1,1 @@
+- **Awful Tower no longer shows a strip of another picture at the right edge of the screen.** The trees behind the fourth player ended two columns short, and the left end of their picture showed there, in every window shape. A TV hid those columns.

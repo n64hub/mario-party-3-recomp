@@ -685,8 +685,6 @@ static const ShortScene short_scenes[] = {
 // - 0x0F, Picking Panic: the red and yellow stripe between the teams' halves goes up to the screen's top line and down
 //   to its bottom one as the halves join for the winners, and stays on the last two lines under them. While the
 //   winners' half grows, the screen's last column is a thin pale blue line down the shrinking half's trees.
-// - 0x25, Awful Tower: the rightmost quarter (the fourth player's) shows another picture in the screen's last two
-//   columns, beside its tower's backdrop.
 typedef struct {
     u8 overlay;
     u8 edges[4];
@@ -694,7 +692,6 @@ typedef struct {
 
 static const OverscanScene overscan_scenes[] = {
     { 0x0F, { 2, 2, 0, 1 } },
-    { 0x25, { 0, 0, 0, 2 } },
 };
 
 // The scenes that split the screen between players whose pieces reach a wide window's sides (split_piece), each
