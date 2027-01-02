@@ -1475,6 +1475,24 @@ func = "func_80106514_tidal_toss"
 before_vram = 0x8010658C
 text = "{ float mp3_play_widening(void); union { uint32_t u; float f; } reach; reach.u = (uint32_t)ctx->r6; reach.f *= mp3_play_widening(); ctx->r6 = (gpr)(int32_t)reach.u; }"
 
+# Crowd Cover's Toads, as they leave the drawing, walk off a window wider than 4:3 before they go
+# (n64hub/mario-party-trinity-recomp#1151): the x past which func_80108238 hides each (500, and -500 on the left) and
+# how far to each side func_8010B8A8 draws them (640) are as much further out as the window the game plays by is wider.
+[[patches.hook]]
+func = "func_80108238_crowd_cover"
+before_vram = 0x801084F0
+text = "{ float mp3_play_widening(void); ctx->f2.d *= mp3_play_widening(); }"
+
+[[patches.hook]]
+func = "func_80108238_crowd_cover"
+before_vram = 0x80108530
+text = "{ float mp3_play_widening(void); ctx->f2.d *= mp3_play_widening(); }"
+
+[[patches.hook]]
+func = "func_8010B8A8_crowd_cover"
+before_vram = 0x8010B8F4
+text = "{ float mp3_play_widening(void); float further = (float)ctx->f4.d * (mp3_play_widening() - 1.0f); ctx->f26.fl -= further; ctx->f24.fl += further; }"
+
 # The battle minigame results' Goomba past a wide window's sides (src/game/netplay.cpp, mp3_play_widening): he swings
 # in at one top corner, drops the players' coins and out at the other, waits there a second, and swings back to
 # throw a leftover coin to one of them. The swing's ends are 728 to 739 from the middle, just past 4:3's sides (657: the
